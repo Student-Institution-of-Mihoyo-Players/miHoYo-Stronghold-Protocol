@@ -209,7 +209,8 @@ test('all eight characters compose with their shared bonds, traits and English t
     }
   }
   assert.deepEqual(built.data.bonds[B('girls_band')].thresholds, [1, 4]);
-  for (const name of ['ten_thousand_stars', 'stellaron_hunters', 'little_giants'])
+  assert.deepEqual(built.data.bonds[B('ten_thousand_stars')].thresholds, [2, 3, 5]);
+  for (const name of ['stellaron_hunters', 'little_giants'])
     assert.deepEqual(built.data.bonds[B(name)].thresholds, [2, 3]);
 });
 

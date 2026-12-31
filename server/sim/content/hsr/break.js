@@ -2,6 +2,8 @@
 import { bondState, unitBonds } from '../support/index.js';
 
 const TOUGHNESS_EPSILON = 1e-8;
+const BREAK_BASE = 4000;
+const SUPER_BREAK_BASE = 6; // per point of Toughness Reduction
 const ids = ['bond_x_currency_roster_test_break', 'bond_x_currency_protocol_break'];
 export function hasBreak(unit) {
   return unit.kind === 'op' && unitBonds(unit).some((id) => ids.includes(id));
@@ -81,7 +83,7 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
   const bonus =
     (member ? (bb?.base_break_dmg ?? 0.35) + (bb?.break_dmg_per_stack ?? 0.008) * layers : 0) + (bonuses.damage ?? 0);
   const multiplier = (1 + ((bonuses.effect ?? 0) + aura.effect) / 100) * (1 + bonus);
-  const superBase = 5 * reduction * multiplier;
+  const superBase = SUPER_BREAK_BASE * reduction * multiplier;
   if (target.toughnessRecovering) {
     const scale = (five ? 1.5 : member ? 1 : 0) + (bonuses.superBreak ?? 0);
     return payout(battle, source, target, superBase * scale, 'hsr:superBreak');
@@ -97,7 +99,7 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
   if (target.toughness === 0) {
     target.toughnessRecovering = true;
     battle.applyStatus(target, 'stun', { source, duration: 2, force: true, resistApplied: true });
-    dealt = payout(battle, source, target, 3000 * multiplier, 'hsr:break');
+    dealt = payout(battle, source, target, BREAK_BASE * multiplier, 'hsr:break');
   }
   if (five) dealt += payout(battle, source, target, superBase * 0.5, 'hsr:superBreak');
   return dealt;

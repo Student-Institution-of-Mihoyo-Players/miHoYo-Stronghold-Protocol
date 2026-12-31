@@ -1,4 +1,4 @@
-import { bondTier, directMods, isElite, isMember } from '../support/index.js';
+import { bondLayers, bondTier, directMods, isElite, isMember } from '../support/index.js';
 
 const ID = 'bond_x_currency_protocol_ten_thousand_stars';
 
@@ -23,10 +23,9 @@ export function install(battle) {
   // but grant the bonus only when each Elite deploys (including redeploys).
   const bonuses = new Map();
   for (const { playerId, units } of battle.players) {
-    if (bondTier(battle, playerId, ID) < 2) continue;
+    if (bondTier(battle, playerId, ID) < 3) continue;
     const elites = units.filter((u) => u.kind === 'op' && isElite(u));
-    // [ASSUMED] The plugin's base rate is provisionally 5% per Elite.
-    const base = bb.bonus_per_elite * elites.length;
+    const base = (bb.bonus_per_elite + bb.bonus_per_stack * bondLayers(battle, playerId, ID)) * elites.length;
     for (const unit of elites) bonuses.set(unit, isMember(battle, unit, ID) ? base * bb.member_multiplier : base);
   }
   if (!bonuses.size) return;

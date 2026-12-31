@@ -228,7 +228,7 @@ test('enemies take 10% more damage only while they are broken and in her range',
   near(hit(h, d, e), 100, 'not broken');
   near(
     loss(e, () => breakIt(h, d, e)),
-    3300,
+    4400,
     'the Break itself',
   );
   near(hit(h, d, e), 110, 'broken');
@@ -238,7 +238,7 @@ test('enemies take 10% more damage only while they are broken and in her range',
   near(hit(h, d, e, { type: 'true', fixedTrue: true }), 100, 'fixed True DMG');
   near(
     loss(e, () => h.b.reduceToughness(d, e, 10, { superBreak: 1 })),
-    55,
+    66,
     'Super Break',
   );
   const { x, y } = e;
@@ -307,8 +307,8 @@ test('the skill gives +50 Break Effect and +50% Break Efficiency to allies in ra
     recover(e);
     return loss(e, () => breakIt(h, u, e));
   };
-  near(dmg(ally), 4500, '3000 x 1.5');
-  near(dmg(far), 3000, 'uncovered');
+  near(dmg(ally), 6000, '4000 x 1.5');
+  near(dmg(far), 4000, 'uncovered');
   assert.ok(!h.b.enemies.some((x) => x.findBuff(AURA)));
 
   // Leaving and entering her range, summons included.

@@ -27,7 +27,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 - [Follow-Up (追击)](modules/bonds/follow-up/README.md) grants adjacent ATK SPD at 2 members, accumulates KO at 3 and adds damage-based KO at 5.
 - [Girls Band (少女乐队)](modules/bonds/girls-band/README.md) performs a solo with exactly one member or a full ensemble with four.
 - [Little Giants (小小巨人)](modules/bonds/little-giants/README.md) grants nearby allies DMG and Shelter. Three members extend coverage to diagonals.
-- [Dreamweave (梦境交织)](modules/bonds/dreamweave/README.md) links living members to share ATK and slow and damage enemies on contact. At five members they also share ATK SPD.
+- [Dreamweave (梦境交织)](modules/bonds/dreamweave/README.md) links living members to share ATK and slow and damage enemies on contact. At five members they also gain ATK SPD.
 - [Defender (守护)](modules/bonds/guard/README.md) grants allied DEF at 2 members and protects each squad character on their first knock-out at 3.
 - `modules/bonds/area-attack/`: [AoE ATK (群攻)](modules/bonds/area-attack/README.md) grants field ATK, spreads debuffs and extends their duration at 2/3/5 members.
 - `assets/bonds/elation.png`: Elation bond and Miracle Log icon.
@@ -55,20 +55,23 @@ Sunday belongs to Trailblaze Silver Rail and Phantasmoon Games (faction bonds) a
 
 ### Phantasmoon Games (幻月游戏)
 
-The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs02fb4702) lists 火花, 真珠, 星期日, 绯英, 银狼LV.999, 千冶•刃 and 不死途. Two distinct members on the board or regular Bench (excluding the temporary Bench) activate the bond. Every 10 persistent layers award 1 Fund, with unpaid milestones from inactive periods paid once on activation. At three or more members, the bond also gains 1 layer per distinct actual member on the board or regular Bench at the start of preparation. Virtual member bonuses (including Harmony) contribute to activation and tier thresholds, but not to layer generation, and characters on the temporary Bench remain excluded.
+The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs02fb4702) lists 火花, 真珠, 星期日, 绯英, 银狼LV.999, 千冶•刃 and 不死途. Two distinct members on the board or regular Bench (excluding the temporary Bench) activate the bond. Every 10 layers award 1 Fund, once per milestone, with unpaid milestones from inactive periods paid once on activation. At three or more members, the bond also gains 1 layer per distinct actual member on the board or regular Bench at the start of preparation. Virtual member bonuses (including Harmony) contribute to activation and tier thresholds, but not to layer generation, and characters on the temporary Bench remain excluded.
 
-[ASSUMED] As with 远见, normal and elite copies count together, and a milestone reached at the preparation deadline pays at the start of the next round.
+Temporary layers reach milestones as well: when a battle starts, the layers it starts with count, including the floor from a four-member Girls Band. Reaching the same milestone again later pays nothing.
+
+[ASSUMED] As with 远见, normal and elite copies count together. A milestone reached at the preparation deadline or by temporary layers pays at the start of the next round.
 
 ### Thousand Stars Guild (千星商会)
 
 The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs05fb4705) lists 托帕&账账, 真珠, 知更鸟•晴歌, 爻光, 砂金•戏浪 and 翡翠. The shared ID is `bond_x_currency_protocol_ten_thousand_stars`. The roster uses the existing character traits for layers.
 
-- Two distinct members on the board or regular Bench activate the Guild. After each refresh, gain one free refresh with probability `min(100%, 20% + 0.4% × layers)`. Upgrading any character also grants one free refresh.
-- At three members, count each player's starting Elite operators once, including Elite command reserves. Summons and other Bench units do not count. Elites gain ATK and Max HP when they enter combat. Defeat, withdrawal and redeployment never change the count. Guild Elites receive 1.5 times the bonus.
+- Two distinct members on the board or regular Bench activate the Guild. After each refresh, gain one free refresh with probability `min(100%, 20% + 0.4% × layers)`.
+- At three members, upgrading any character also grants one free refresh.
+- At five members, count each player's starting Elite operators once, including Elite command reserves. Summons and other Bench units do not count. Elites gain ATK and Max HP when they enter combat. Defeat, withdrawal and redeployment never change the count. Guild Elites receive 1.5 times the bonus.
 
 [ASSUMED] Normal and Elite copies count once for activation, and temporary Bench overflow does not count. Manual refreshes qualify even when free or when other free charges remain (the 200-layer self-sustaining loop is intentional). Upgrades include merges and direct promotions, checked against bond activation after recalculating the board and Bench.
 
-[ASSUMED] The provisional `bonus_per_elite` in [the bond record](modules/bonds/thousand-stars-guild/bond.json) is 5% for both ATK and Max HP. With two starting Elites and one Elite command reserve, Guild Elites gain 22.5% and other Elites gain 15%.
+Each counted Elite is worth `4% + 0.1% × layers` of both ATK and Max HP ([bond record](modules/bonds/thousand-stars-guild/bond.json)). With two starting Elites, one Elite command reserve and 10 layers, Guild Elites gain 22.5% and other Elites gain 15%.
 
 ### Energy (能量)
 

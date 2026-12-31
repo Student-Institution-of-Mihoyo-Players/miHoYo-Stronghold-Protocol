@@ -388,7 +388,7 @@ test('HP changes of allies heal a living Pollux and otherwise charge Castorice',
   assert.deepEqual(h.b.errors, []);
 });
 
-test('the skill redeploys Pollux, attacks two enemies and ends when Pollux falls', async (t) => {
+test('the skill redeploys a fallen Pollux, attacks two enemies and ends when Pollux falls', async (t) => {
   const { h, cas, dragon } = await castoriceField(t);
   const old = dragon();
   const enemies = [0, 1, 2].map(() => h.spawn(DUMMY_STILL, { pos: [10, 4] }));
@@ -396,9 +396,17 @@ test('the skill redeploys Pollux, attacks two enemies and ends when Pollux falls
   assert.ok(old.hp < 1900);
   cas.skill.gainSp(29, 'talent');
   h.step(2);
-  assert.ok(cas.skill.active, 'replacing Pollux does not end the skill');
+  assert.ok(cas.skill.active);
+  assert.ok(dragon() === old && old.hp < 1900, 'a living Pollux stays as it is');
+  assert.ok(h.runUntil(() => !old.alive, 8));
+  assert.equal(cas.skill.active, false);
+
+  h.run(9);
+  cas.skill.gainSp(29, 'talent');
+  h.step(2);
+  assert.ok(cas.skill.active);
   const fresh = dragon();
-  assert.ok(!old.alive && fresh !== old);
+  assert.ok(fresh && fresh !== old);
   assert.deepEqual([fresh.tileR, fresh.tileC, fresh.hp], [10, 3, 1900], 'a fresh one on the prep tile');
   const struck = new Set();
   h.b.on('damageApplied', ({ source, target }) => source === cas && struck.add(target));
@@ -417,13 +425,20 @@ test('the skill redeploys Pollux, attacks two enemies and ends when Pollux falls
   h.b.kill(cas, enemies[0]);
   assert.equal(dragon(), undefined, 'Pollux leaves with Castorice');
 
-  // [ASSUMED] Without a prep placement it takes a free ground tile.
+  // Never placed in prep: no Pollux, and the skill still adds the second target.
   const bare = await castoriceField(t, { units: [] });
   assert.equal(bare.dragon(), undefined);
-  bare.h.spawn(DUMMY_STILL, { pos: [10, 3] });
+  for (let i = 0; i < 3; i++) bare.h.spawn(DUMMY_STILL, { pos: [10, 3] });
   bare.cas.skill.gainSp(29, 'talent');
   bare.h.step(2);
-  assert.ok(bare.dragon());
+  assert.ok(bare.cas.skill.active);
+  const both = new Set();
+  bare.h.b.on('damageApplied', ({ source, target }) => source === bare.cas && both.add(target));
+  bare.cas.atkCd = 0;
+  bare.h.run(0.8);
+  assert.equal(both.size, 2);
+  assert.equal(bare.dragon(), undefined);
+  assert.ok(bare.cas.skill.active);
   for (const field of [h, bare.h]) assert.deepEqual(field.b.errors, []);
 });
 

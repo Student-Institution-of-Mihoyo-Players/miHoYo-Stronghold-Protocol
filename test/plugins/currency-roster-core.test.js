@@ -1049,7 +1049,7 @@ test('Toughness follows a single deployed Break member in the composed roster', 
   assert.ok(boss);
   assert.deepEqual(
     h.b.snapshot().toughness.find((row) => row[0] === boss.id),
-    [boss.id, 2000, 2000],
+    [boss.id, 4000, 4000],
   );
   h.b.retreat(h.unit(2), { reason: 'test' });
   assert.equal(h.b.snapshot().toughness, undefined);
@@ -1116,7 +1116,7 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   const solo = spawn();
   solo.toughness = 1;
   hit(op, solo);
-  expectExtras(op, [['break', 3000]]);
+  expectExtras(op, [['break', 4000]]);
   hit(op, solo);
   expectExtras(op, []);
 
@@ -1141,10 +1141,10 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   expectExtras(op, []);
   enemy.toughness = 1;
   hit(op, enemy);
-  expectExtras(op, [['break', 4770]]);
+  expectExtras(op, [['break', 6360]]);
   near(enemy.toughness, 0);
   assert.ok(enemy.s.flags.stun);
-  const super3 = 5 * 15.6 * 1.59;
+  const super3 = 6 * 15.6 * 1.59;
   near(reduceToughness(b, op, enemy, 10), super3);
   expectExtras(op, [['superBreak', super3]]);
   near(enemy.toughness, 0);
@@ -1170,17 +1170,17 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   assert.ok(mixed.s.flags.stun);
   assert.equal(mixed.toughnessRecovering, true);
   expectExtras(outsider, [
-    ['break', 3000],
-    ['superBreak', 12.5],
+    ['break', 4000],
+    ['superBreak', 15],
   ]);
 
   // Five members: unbroken Super Break is 50% and every eligible outsider damage instance reduces by 5.
   const boss = spawn('boss');
   bonds[id] = { active: true, tier: 2, layers: 30 };
-  assert.equal(boss.toughness, 2000);
+  assert.equal(boss.toughness, 4000);
   hit(op, boss);
-  expectExtras(op, [['superBreak', 5 * 15.6 * 0.5 * 1.59]]);
-  near(boss.toughness, 2000 - 15.6);
+  expectExtras(op, [['superBreak', 6 * 15.6 * 0.5 * 1.59]]);
+  near(boss.toughness, 4000 - 15.6);
   const beforeOutside = boss.toughness;
   // Multiple independent damage instances in the same attack all count.
   hit(outsider, boss, { attackId: 601 });
@@ -1189,7 +1189,7 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   hit(outsider, boss, { isAttack: false, isSkill: true });
   expectExtras(
     outsider,
-    Array.from({ length: 3 }, () => ['superBreak', 12.5]),
+    Array.from({ length: 3 }, () => ['superBreak', 15]),
   );
   near(boss.toughness, beforeOutside - 15);
   // Dot and real damage must not count as attack damage, even when marked as skills.
@@ -1205,28 +1205,28 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   const credit = outsider.stats.dmg;
   const direct = hit(outsider, boss);
   expectExtras(outsider, [
-    ['break', 3000],
-    ['superBreak', 12.5],
+    ['break', 4000],
+    ['superBreak', 15],
   ]);
-  near(outsider.stats.dmg - credit - direct, 3012.5);
+  near(outsider.stats.dmg - credit - direct, 4015);
   assert.equal(boss.toughness, 0);
   assert.ok(boss.s.flags.stun);
   hit(outsider, boss, { isAttack: false, isSkill: true });
-  expectExtras(outsider, [['superBreak', 37.5]]);
+  expectExtras(outsider, [['superBreak', 45]]);
   near(boss.toughness, 0);
   const second = spawn();
   second.toughness = 1;
   hit(op, second);
   expectExtras(op, [
-    ['break', 4770],
-    ['superBreak', 62.01],
+    ['break', 6360],
+    ['superBreak', 74.412],
   ]);
   hit(op, second);
-  expectExtras(op, [['superBreak', 186.03]]);
+  expectExtras(op, [['superBreak', 223.236]]);
 
   // Verify the same formula also preserves caller-provided kit bonuses and target-side generic vulnerability.
   const bonus = { effect: 100, efficiency: 1.5, superBreak: 0.5 };
-  const super5 = 5 * 30 * 3.06 * 2 * 2 * 1.59;
+  const super5 = 6 * 30 * 3.06 * 2 * 2 * 1.59;
   const opCredit = op.stats.dmg;
   near(reduceToughness(b, op, boss, 30, bonus), super5);
   expectExtras(op, [['superBreak', super5]]);
@@ -1236,11 +1236,11 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   expectExtras(op, [['superBreak', super5 * 1.1]]);
   h.step(61);
   assert.ok(!boss.s.flags.stun);
-  near(boss.toughness, (400 * 61) / 30);
+  near(boss.toughness, (800 * 61) / 30);
   h.step(88);
   assert.ok(boss.toughnessRecovering);
   h.step();
-  assert.equal(boss.toughness, 2000);
+  assert.equal(boss.toughness, 4000);
   assert.equal(boss.toughnessRecovering, false);
   assert.deepEqual(b.errors, []);
 });

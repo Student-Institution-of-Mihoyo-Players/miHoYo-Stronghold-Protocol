@@ -10,7 +10,6 @@
       "tier": 5,
       "bonds": [
         "bond_x_currency_protocol_stellar_travelers",
-        "bond_x_currency_protocol_counter",
         "bond_x_currency_protocol_little_giants"
       ]
     },
@@ -96,20 +95,6 @@
                 {
                   "layers": {
                     "bond": "bond_x_currency_protocol_stellar_travelers",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_counter"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_counter",
                     "amount": 1
                   }
                 }

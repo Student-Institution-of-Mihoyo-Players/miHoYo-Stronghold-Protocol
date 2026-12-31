@@ -72,7 +72,7 @@
     {
       "skillId": "skx_hsr_castorice_doom_shriek",
       "name": "亡喉怒哮，苏生之颂铃",
-      "desc": "开启时，令【死龙】立刻重新部署。持续期间内，可以同时攻击2名敌方单位。【死龙】倒下时，结束技能。持续30秒，冷却9秒。",
+      "desc": "开启时，若【死龙】已被击倒，则重新部署之。持续期间内，可以同时攻击2名敌方单位。【死龙】倒下时，结束技能。持续30秒，冷却9秒。",
       "skillType": "AUTO",
       "spType": "INCREASE_WITH_TIME",
       "duration": 30,

@@ -92,7 +92,8 @@
       "category": "阵营",
       "thresholds": [
         2,
-        3
+        3,
+        5
       ],
       "members": [
         "托帕&账账",
@@ -322,9 +323,7 @@
         2,
         3
       ],
-      "members": [
-        "克拉拉"
-      ]
+      "members": []
     },
     {
       "name": "能量",
@@ -393,7 +392,6 @@
       "profession": "重装",
       "bonds": [
         "星间旅人",
-        "反击",
         "小小巨人"
       ],
       "template": 1,
@@ -409,7 +407,6 @@
       ],
       "template": 3,
       "optionalBonds": [
-        "反击",
         "连击",
         "召唤",
         "守护"

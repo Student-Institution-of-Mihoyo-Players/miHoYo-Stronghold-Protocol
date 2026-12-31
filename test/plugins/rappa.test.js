@@ -244,8 +244,8 @@ test('broken enemies take 50% Super Break from the enhanced attacks only', () =>
   h.runUntil(() => !r.skill.active, 5);
   const sup = hits.filter((x) => x[1] === 'hsr:superBreak');
   assert.equal(sup.length, 3);
-  // 5 x 50 Toughness Reduction x 50%
-  for (const x of sup) near(x[2], 125, 'Super Break', 0.01);
+  // 6 x 50 Toughness Reduction x 50%
+  for (const x of sup) near(x[2], 150, 'Super Break', 0.01);
 });
 
 test('a Break in range by anyone gives 3 Energy and +10% to the next cast, without a limit', () => {

@@ -29,11 +29,11 @@ export function installDreamweave(battle) {
     active.clear();
     for (const { playerId } of owners) {
       const tier = bondTier(battle, playerId, ID);
-      // [ASSUMED] The provisional layer growth and damage scale are in the bond blackboard.
-      const ratio = bb.base_atk + bb.atk_per_stack * bondLayers(battle, playerId, ID);
+      const layers = bondLayers(battle, playerId, ID);
+      const ratio = bb.base_atk + bb.atk_per_stack * layers;
+      const speed = tier >= 2 ? bb.base_aspd + bb.aspd_per_stack * layers : 0;
       const members = [];
-      let totalAtk = 0,
-        totalSpeed = 0;
+      let totalAtk = 0;
       for (const unit of bondMembers(battle, playerId, ID, { fieldOnly: true })) {
         if (!tier || unit.commandReserveFor != null) {
           share(battle, unit, 0, 0);
@@ -42,16 +42,13 @@ export function installDreamweave(battle) {
         // [ASSUMED] Include other buffs but exclude Dreamweave to prevent feedback.
         // Unit.s is replaced whenever any modifier changes.
         if (donors.get(unit)?.stats !== unit.s)
-          donors.set(unit, { stats: unit.s, value: unit.attackStatsWithout(SHARE) });
-        const { atk, aspd } = donors.get(unit).value;
-        totalAtk += atk;
-        totalSpeed += aspd;
+          donors.set(unit, { stats: unit.s, atk: unit.attackStatsWithout(SHARE).atk });
+        totalAtk += donors.get(unit).atk;
         members.push(unit);
       }
       for (let i = 0; i < members.length; i++) {
         const a = members[i];
-        const { atk, aspd } = donors.get(a).value;
-        share(battle, a, (totalAtk - atk) * ratio, tier >= 2 ? (totalSpeed - aspd) * bb.aspd_ratio : 0);
+        share(battle, a, (totalAtk - donors.get(a).atk) * ratio, speed);
         const token = a.mem.longNight;
         if (token) {
           const key = a.id + ':' + token.id;

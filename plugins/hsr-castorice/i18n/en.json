@@ -7,14 +7,14 @@
         "name": "Castorice",
         "skill": {
           "name": "Doomshriek, Bell of Resurgence",
-          "desc": "Immediately redeploys the Dead Dragon. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
-          "descRaw": "Immediately redeploys the Dead Dragon. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
+          "desc": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
+          "descRaw": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
         },
         "skills": [
           {
             "name": "Doomshriek, Bell of Resurgence",
-            "desc": "Immediately redeploys the Dead Dragon. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
-            "descRaw": "Immediately redeploys the Dead Dragon. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
+            "desc": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
+            "descRaw": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
           }
         ],
         "trait": {
@@ -33,14 +33,14 @@
         "name": "Castorice",
         "skill": {
           "name": "Doomshriek, Bell of Resurgence",
-          "desc": "Immediately redeploys the Dead Dragon. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
-          "descRaw": "Immediately redeploys the Dead Dragon. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
+          "desc": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
+          "descRaw": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
         },
         "skills": [
           {
             "name": "Doomshriek, Bell of Resurgence",
-            "desc": "Immediately redeploys the Dead Dragon. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
-            "descRaw": "Immediately redeploys the Dead Dragon. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
+            "desc": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
+            "descRaw": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
           }
         ],
         "trait": {

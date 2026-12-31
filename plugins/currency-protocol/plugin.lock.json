@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "6ff229bdfb9f58f7aac5e5f475dbbca3de8baeb40b4c83683f869a7e7a63c01d",
-      "bytes": 11960
+      "sha256": "d9d405487da19500a0fd9009bcc5a46dd30d4f6556b2a17a08b02945e82a4c6f",
+      "bytes": 12215
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -145,20 +145,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "7653b858ab536bf291b34c2f9bee8a4aa8a42dabdd48e38bce3da9c38dab0605",
-      "bytes": 20269
+      "sha256": "d3493b95b8ec8cc39af4f363ee36e0bdc130d37182679e574c517fd40cda5775",
+      "bytes": 20390
     },
     "i18n/ja.json": {
-      "sha256": "d0e7b76fbeda746b4fad715a3d96c5737d9926f89806770c54f8daccda63e702",
-      "bytes": 21390
+      "sha256": "bc2c5766001b128a0cb53760a96894174e5530b977950af739003448c6ecf5d6",
+      "bytes": 21609
     },
     "i18n/ko.json": {
-      "sha256": "58deb790972f52bf5ee4613610e29b2b4b8a9142d712b532af3014f81256fe28",
-      "bytes": 21395
+      "sha256": "03eb2365b1ebf0b13154fb88587700754fca17efe49ad512489c08d1d2244e60",
+      "bytes": 21556
     },
     "i18n/zh-TW.json": {
-      "sha256": "540285c18f87c7de98d55222ec32ea04640cc29cdfe700d32f6be9a8bee9102e",
-      "bytes": 17809
+      "sha256": "8a7ce8e8cd09c7132332707d511c306b1ec67caccf304abee6a7c06e4a7d829f",
+      "bytes": 18008
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -189,16 +189,16 @@
       "bytes": 858
     },
     "modules/bonds/dreamweave/README.md": {
-      "sha256": "c63505f7188fc09dcd9f1d5bd82a26360f880e99efb72d2db8b307cdfdf48c73",
-      "bytes": 2401
+      "sha256": "c1a29729a81184cb0816f339070ccc9a351e3c01a2a58437b01a5387fc769194",
+      "bytes": 2348
     },
     "modules/bonds/dreamweave/bond.json": {
-      "sha256": "e1193eca16eb76e2c4aedca544451493fa6d34e7d2ab022900592873d9f6bae4",
-      "bytes": 1881
+      "sha256": "b08bd60e0389d874189f6dc0e7fec011f9a60b5a0bffc66c49958ccc6847ee59",
+      "bytes": 2040
     },
     "modules/bonds/elation/bond.json": {
-      "sha256": "d62909305b64db4a71e72779e725b57b36c90cbc45628b9191061e82f4ab9881",
-      "bytes": 1072
+      "sha256": "d4a3247037607c14b5c1e26433a9b6bd576f2f9cbac6b865c229337fe1ba4472",
+      "bytes": 1086
     },
     "modules/bonds/energy/bond.json": {
       "sha256": "5ae085c6107b23f9d1735720f022b2ed8a675ad96b2ca32dc6db25e2f758043c",
@@ -261,8 +261,8 @@
       "bytes": 2027
     },
     "modules/bonds/phantasmoon-games/bond.json": {
-      "sha256": "89d8e4ee7d44fcdb7443041e48a7cf75d7a53a220c5410d7bc8583a138600dbf",
-      "bytes": 739
+      "sha256": "4d34e26f9b417fb06590d70f93f8bffe9d644365e9b73d74499f7cf4ee9b21ff",
+      "bytes": 800
     },
     "modules/bonds/roster-bonds.json": {
       "sha256": "3f589aa0ea931c51304f4f988e7f8c7641fc173434d8304e1101968111175ccb",
@@ -297,8 +297,8 @@
       "bytes": 2117
     },
     "modules/bonds/thousand-stars-guild/bond.json": {
-      "sha256": "f89f8006e33b8daf1023fb310fa3916283690229f71dbe861ddd29ee3ffedfd0",
-      "bytes": 1124
+      "sha256": "006a115f857b1e2f976ec59931634ad8eeef28e657490266466c58f48bf41198",
+      "bytes": 1481
     },
     "modules/bonds/trailblaze-silver-rail/README.md": {
       "sha256": "5b453285d53fd0a777f32689d0610ec41e2a6ab80013c6c1bd6bf03caab4ab5c",

@@ -62,10 +62,10 @@
       },
       "bond_x_currency_protocol_dreamweave": {
         "name": "Dreamweave",
-        "desc": "<2 Members> A Thread links each pair of living Dreamweave members in your squad. Linked members grant each other 20% of their own ATK (+0.1% per layer). Enemies touching a Thread move 20% slower. On contact and every second thereafter, each endpoint deals Arts DMG equal to 100% of its ATK.\n<5 Members> Linked members also grant each other 10% of their own ATK SPD.",
-        "descRaw": "<@autochess.dgreen><2 Members></> A Thread links each pair of living Dreamweave members in your squad. Linked members grant each other <@ba.vup>20%</> of their own ATK (+<@ba.vup>0.1%</> per layer). Enemies touching a Thread move <@ba.vup>20%</> slower. On contact and every second thereafter, each endpoint deals Arts DMG equal to <@ba.vup>100%</> of its ATK.\n<@autochess.dgreen><5 Members></> Linked members also grant each other <@ba.vup>10%</> of their own ATK SPD.",
-        "effectDesc": "<2 Members> Linked members grant each other {0:0.0%} of their own ATK.\n<5 Members> They also grant each other 10% of their own ATK SPD.",
-        "effectDescRaw": "<@autochess.dgreen><2 Members></> Linked members grant each other <@ba.vup>{0:0.0%}</> of their own ATK.\n<@autochess.dgreen><5 Members></> They also grant each other <@ba.vup>10%</> of their own ATK SPD."
+        "desc": "<2 Members> A Thread links each pair of living Dreamweave members in your squad. Linked members grant each other 20% of their own ATK (+0.4% per layer). Enemies touching a Thread move 20% slower. On contact and every second thereafter, each endpoint deals Arts DMG equal to 100% of its ATK.\n<5 Members> Members gain 20 ATK SPD (+0.4 per layer).",
+        "descRaw": "<@autochess.dgreen><2 Members></> A Thread links each pair of living Dreamweave members in your squad. Linked members grant each other <@ba.vup>20%</> of their own ATK (+<@ba.vup>0.4%</> per layer). Enemies touching a Thread move <@ba.vup>20%</> slower. On contact and every second thereafter, each endpoint deals Arts DMG equal to <@ba.vup>100%</> of its ATK.\n<@autochess.dgreen><5 Members></> Members gain <@ba.vup>20</> ATK SPD (+<@ba.vup>0.4</> per layer).",
+        "effectDesc": "<2 Members> Linked members grant each other {0:0.0%} of their own ATK.\n<5 Members> Members gain {1:0.0} ATK SPD.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></> Linked members grant each other <@ba.vup>{0:0.0%}</> of their own ATK.\n<@autochess.dgreen><5 Members></> Members gain <@ba.vup>{1:0.0}</> ATK SPD."
       },
       "bond_x_currency_protocol_combo": {
         "name": "Combo",
@@ -80,12 +80,12 @@
       },
       "bond_x_currency_protocol_ten_thousand_stars": {
         "name": "Thousand Stars Guild",
-        "desc": "Guild members on the Bench count toward activation. Each character counts once.\n<2 Members> Each manual shop refresh has a 20% chance to grant 1 free refresh, plus 0.4 percentage points per layer. Gain 1 free refresh whenever any character becomes Elite.\n<3 Members> On deployment, your Elites gain 5% ATK and Max HP per Elite in your starting lineup, including command reserves. Elite Guild members receive 50% more of this bonus.",
-        "effectDesc": "<After refreshing> {0:0.0%} chance to gain 1 free refresh."
+        "desc": "Guild members on the Bench count toward activation. Each character counts once.\n<2 Members> Each manual shop refresh has a 20% chance to grant 1 free refresh, plus 0.4 percentage points per layer.\n<3 Members> Gain 1 free refresh whenever any character becomes Elite.\n<5 Members> On deployment, your Elites gain 4% ATK and Max HP (plus 0.1 percentage points per layer) per Elite in your starting lineup, including command reserves. Elite Guild members receive 50% more of this bonus.",
+        "effectDesc": "<After refreshing> {0:0.0%} chance to gain 1 free refresh.\n<5 Members> Elites gain {1:0.0%} ATK and Max HP per Elite."
       },
       "bond_x_currency_protocol_phantasmoon_games": {
         "name": "Phantasmoon Games",
-        "desc": "Phantasmoon Games members on the Bench also count toward activation. Each character counts once.\n<Every 10 layers> Gain 1 Fund.\n<3 Members> At the start of preparation, Phantasmoon Games gains 1 layer per member."
+        "desc": "Phantasmoon Games members on the Bench also count toward activation. Each character counts once.\n<Every 10 layers> Gain 1 Fund. Temporary layers count too, once per milestone.\n<3 Members> At the start of preparation, Phantasmoon Games gains 1 layer per character counted for this bond."
       },
       "bond_x_currency_protocol_energy": {
         "name": "Energy",
@@ -93,7 +93,7 @@
       },
       "bond_x_currency_protocol_elation": {
         "name": "Elation",
-        "desc": "<3 Members>Every 30s after first contact, Aha Instant converts Basic ATK DMG (including enhanced Basic ATKs) and direct Skill DMG (excluding DoT) dealt by 【Elation】 characters into Elation DMG with the same multiplier for 14s (40% ATK becomes 40% of the base DMG). Duration and base DMG (800) increase with bond layers.\nWhen 【Elation】 characters gain Energy, the team gains equal Punchline. Elation DMG increases with Punchline and doubles at 300. Aha Instant consumes all Punchline when it ends. Each ordinary shop refresh with an unfrozen character slot and no retained Miracle has a 25% chance to offer 1 Elation Miracle.\n<5 Members>Stronger Elation Miracles can appear. Retain 50% of Punchline when Aha Instant ends."
+        "desc": "<3 Members>Every 30s after first contact, Aha Instant converts Basic ATK DMG (including enhanced Basic ATKs) and direct Skill DMG (excluding DoT) dealt by 【Elation】 characters into Elation DMG with the same multiplier for 14s (40% ATK becomes 40% of the base DMG). Duration (up to 30s) and base DMG (800) increase with bond layers.\nWhen 【Elation】 characters gain Energy, the team gains equal Punchline. Elation DMG increases with Punchline and doubles at 300. Aha Instant consumes all Punchline when it ends. Each ordinary shop refresh with an unfrozen character slot and no retained Miracle has a 25% chance to offer 1 Elation Miracle.\n<5 Members>Stronger Elation Miracles can appear. Retain 50% of Punchline when Aha Instant ends."
       },
       "bond_x_currency_protocol_high_cloud_quintet": {
         "name": "High-Cloud Quintet",

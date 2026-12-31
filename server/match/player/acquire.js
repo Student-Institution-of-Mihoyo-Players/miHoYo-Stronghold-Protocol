@@ -14,9 +14,9 @@ import { onMerge } from '../botEmotes.js';
 
 // [ASSUMED] Both merging copies and promoting in place count as upgrades,
 // checked against bond activation after recomputing the board and Bench.
-// Receiving an already-Elite character does not.
+// Receiving an already-Elite character does not. Needs the three-member tier.
 function rewardGuildPromotion(ps) {
-  if (!ps.bonds.bond_x_currency_protocol_ten_thousand_stars?.active) return;
+  if (!(ps.bonds.bond_x_currency_protocol_ten_thousand_stars?.tier >= 2)) return;
   ps.shop.freeRefreshes++;
   ps.dirty();
 }

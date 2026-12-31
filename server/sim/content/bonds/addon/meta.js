@@ -28,6 +28,7 @@ const C_VISI_PAID = 'bondaddon:visi:paid';
 const C_VISI_DISC = 'bondaddon:visi:disc';
 const C_MIRA_PAID = 'bondaddon:mira:paid';
 const PHANTASMOON = 'bond_x_currency_protocol_phantasmoon_games';
+const GIRLS_BAND = 'bond_x_currency_protocol_girls_band';
 const C_PHANTASMOON_PAID = 'bondaddon:phantasmoon:paid';
 const C_PREP_ENDED = 'bondaddon:prepEndedRound';
 /** Hooks on which owed milestones are caught up (besides the bond's own onLayers): onActiveBonds when the bond lights up. */
@@ -53,19 +54,22 @@ function buff(ctx, bondId, key) {
   return {};
 }
 
-/** Pay "every `layer` layers +`count` funds" up to the current layers (only while active). */
-function settleCoins(ctx, bondId, counterKey, label) {
+/**
+ * Pay "every `layer` layers +`count` funds" up to the current layers (only while active). `battleLayers`: the layers a
+ * battle starts with, temporary ones included. What they reach is paid with the next income.
+ */
+function settleCoins(ctx, bondId, counterKey, label, battleLayers = 0) {
   if (!ctx.bondActive(bondId)) return 0;
   const p = buff(ctx, bondId, 'bond_layer_gain_coin');
   const step = n(p.layer),
     count = n(p.count);
   if (!(step > 0) || !(count > 0)) return 0;
-  const due = Math.floor(ctx.layers(bondId) / step);
+  const due = Math.floor(Math.max(ctx.layers(bondId), battleLayers) / step);
   const paid = ctx.counter(counterKey);
   if (due <= paid) return 0;
   ctx.setCounter(counterKey, due);
   const gain = (due - paid) * count;
-  if (prepEnded(ctx)) {
+  if (battleLayers > 0 || prepEnded(ctx)) {
     ctx.addPendingFunds(gain);
     ctx.toast(msg('【{label}】层数达成，下回合开始时获得{gain}资金', { label: dn(label), gain }), 'info');
   } else {
@@ -171,10 +175,19 @@ export function registerMeta(registry) {
   const payPhantasmoon = (ctx) => settleCoins(ctx, PHANTASMOON, C_PHANTASMOON_PAID, '幻月游戏');
   registry.bond(PHANTASMOON, {
     ...settler(PHANTASMOON, payPhantasmoon),
+    onBattleStart(ctx, ev) {
+      if (ev.preview) return;
+      // Temporary layers reach milestones too: a deployment choice's, and the floor of a four-member Girls Band
+      // (Battle._addPlayer raises the live copy the same way). A paid milestone never pays again.
+      const bonds = ev.input?.bonds;
+      const band = bonds?.[GIRLS_BAND];
+      const layers = Math.max(n(bonds?.[PHANTASMOON]?.layers), band?.active && band.tier === 2 ? n(band.layers) : 0);
+      settleCoins(ctx, PHANTASMOON, C_PHANTASMOON_PAID, '幻月游戏', layers);
+    },
     onPrepStart(ctx) {
       payPhantasmoon(ctx);
       if (!(ctx.bond(PHANTASMOON)?.tier >= 2)) return;
-      // Count distinct actual members on the board and regular Bench (excluding temp Bench and virtual bonuses).
+      // The bond counts characters: distinct actual members on the board and regular Bench (excluding temp Bench and virtual bonuses).
       const members = new Set();
       for (const piece of [...ctx.board(), ...ctx.hand()]) {
         if (piece?.kind === 'chess' && ctx.pieceBonds(piece.uid).includes(PHANTASMOON)) {

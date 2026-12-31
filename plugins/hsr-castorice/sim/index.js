@@ -9,7 +9,7 @@ const { COLS, ROWS } = constants;
 
 const live = (unit) => !!unit && unit.alive && unit.deployed;
 
-/** The free ground tile for a dragon the player did not place: in her range first, then the nearest one. */
+/** The free ground tile for a dragon whose prep tile is taken: in her range first, then the nearest one. */
 function freeTile(battle, owner) {
   let best = null;
   for (let r = 0; r < ROWS; r++)
@@ -115,13 +115,9 @@ export default function setup(sp) {
         targeting: { maxTargets: 2 },
         onStart({ battle, unit }) {
           const state = unit.mem.castorice;
-          const old = state.dragon;
-          if (live(old)) {
-            state.dragon = null; // its leaving must not end this skill
-            battle.retreat(old, { permanent: true, reason: 'expired' });
-          }
           const { home } = state;
-          if (home && battle.spawnToken(unit, TOKEN, home.r, home.c, { dir: home.dir })) return;
+          if (!home || live(state.dragon)) return; // never placed in prep, or still standing
+          if (battle.spawnToken(unit, TOKEN, home.r, home.c, { dir: home.dir })) return;
           const tile = freeTile(battle, unit);
           if (tile) battle.spawnToken(unit, TOKEN, tile.r, tile.c, { dir: unit.dir });
         },

@@ -44,7 +44,7 @@ for (const bond of source.bonds) {
     [...bond.members].sort(),
     bond.name,
   );
-  // Two members (反击, which is being retired) cannot cover all three templates.
+  // 反击 is retired and has no members left, so it cannot cover all three templates.
   assert.equal(
     new Set(bond.members.map((name) => source.characters.find((c) => c.name === name).template)).size,
     Math.min(3, bond.members.length),
