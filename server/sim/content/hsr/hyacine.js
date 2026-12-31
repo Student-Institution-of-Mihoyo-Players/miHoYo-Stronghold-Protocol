@@ -46,7 +46,6 @@ function flyTowards(battle, unit, x, y, distance) {
 
 export function hyacineKit(bb) {
   let ica = null;
-  let home = null; // the prep tile: { row, col, dir }
   let stop = 0; // which of the player's characters Little Ica visits next
   let rescueReady = true;
   let nextPulse = 0;
@@ -72,15 +71,14 @@ export function hyacineKit(bb) {
     token.markDirty();
   }
 
-  /** A fresh Little Ica on its prep tile, or above Hyacine when the player did not place it. */
-  function redeployIca(battle, unit) {
-    if (onField(ica)) battle.retreat(ica, { permanent: true, reason: 'expired' });
-    const { row, col, dir } = home ?? { row: unit.tileR, col: unit.tileC, dir: unit.dir };
-    ica = battle.spawnToken(unit, ICA, row, col, {
+  /** A fresh Little Ica above Hyacine, unless it is still on the field. */
+  function deployIca(battle, unit) {
+    if (onField(ica)) return;
+    ica = battle.spawnToken(unit, ICA, unit.tileR, unit.tileC, {
       // The engine's option for a summon that shares tiles and is moved and blocks by its exact position.
       lethaniaPursuit: true,
-      position: { x: col, y: row },
-      dir,
+      position: { x: unit.tileC, y: unit.tileR },
+      dir: unit.dir,
       kit: { trait: { noAttack: true }, install: (_battle, token) => prepare(token) },
     });
   }
@@ -103,22 +101,6 @@ export function hyacineKit(bb) {
 
   return {
     install(battle, unit) {
-      const placed = battle.allyUnits.find((u) => u.kind === 'token' && u.defId === ICA && u.ownerUnit === unit);
-      if (placed) {
-        ica = placed;
-        home = { row: placed.homeR, col: placed.homeC, dir: placed.dir };
-        battle.makeRoaming(placed);
-      }
-      battle.on(
-        'deploy',
-        ({ unit: arrived }) => {
-          if (arrived !== ica) return;
-          // Deployed after its Hyacine already left (joint defence).
-          if (!onField(unit)) battle.retreat(arrived, { permanent: true, reason: 'expired' });
-          else prepare(arrived);
-        },
-        { owner: unit },
-      );
       battle.on(
         'death',
         ({ unit: departed }) => {
@@ -179,7 +161,7 @@ export function hyacineKit(bb) {
       onStart({ battle, unit }) {
         rescueReady = true;
         nextPulse = battle.time + 1;
-        redeployIca(battle, unit);
+        deployIca(battle, unit);
         syncAura(battle, unit, battle.alliesInGrid(unit));
       },
       onEnd({ battle, unit, reason }) {

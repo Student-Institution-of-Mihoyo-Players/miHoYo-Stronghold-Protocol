@@ -853,7 +853,6 @@ test('Defender redeploys Hyacine after Little Ica has been retired, and her skil
       bonds: { [id]: { active: true, tier: 2, layers: 30, count: 3 } },
       units: [
         { uid: 1, chessId, row: 10, col: 5, dir: 'RIGHT' },
-        { kind: 'token', uid: 2, tokenId: 'token_x_hsr_hyacine_ica', ownerUid: 1, row: 10, col: 4 },
         { uid: 3, chessId: 'chess_x_currency_roster_test_007_a', row: 10, col: 6, dir: 'RIGHT' },
       ],
     });
@@ -867,6 +866,9 @@ test('Defender redeploys Hyacine after Little Ica has been retired, and her skil
     });
     const companions = () =>
       h.b.allyUnits.filter((u) => u.ownerUnit === hyacine && u.defId === 'token_x_hsr_hyacine_ica' && u.alive);
+    // Only her skill deploys Little Ica.
+    hyacine.skill.gainSp(hyacine.skill.spCost, 'talent');
+    assert.equal(hyacine.skill.activate('test'), true);
     const [oldIca] = companions();
     assert.ok(oldIca);
     assert.equal(companions().length, 1);

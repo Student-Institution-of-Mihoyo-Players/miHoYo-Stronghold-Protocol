@@ -115,15 +115,6 @@ export class BattleSummons {
   }
 
   /**
-   * Let a summon the player placed roam like `lethaniaPursuit` ones: it takes no tile, moves freely and blocks by its
-   * exact position. Call it from the owner's kit install, before the summon is deployed. It starts at its board tile.
-   */
-  makeRoaming(u) {
-    u.mem.lethaniaPursuit = true;
-    this._lethaniaPursuers = true;
-  }
-
-  /**
    * Spawn a stage device (e.g. crates). opts: { hp, obstacle, obstacleKind, blockCnt, name, def, res, atk, bat, aspd }.
    * An `obstacle` device is an obstacle-like tile by default (`obstacleKind` 'crate': enemies route around it at cost
    * 1000 and, when it is the only way, walk into it, get blocked by it and break it — research 08 §3.1); 'block' makes

@@ -6,19 +6,19 @@
       "chess_x_hsr_hyacine_one_a": {
         "name": "Hyacine",
         "trait": {
-          "desc": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first. Little Ica can be deployed during prep.",
-          "descRaw": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first. Little Ica can be deployed during prep."
+          "desc": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first.",
+          "descRaw": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first."
         },
         "skill": {
           "name": "We Who Fly Into Twilight",
-          "desc": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
-          "descRaw": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
+          "desc": "On activation, deploys Little Ica on Hyacine's tile if it is not on the field or has been defeated. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
+          "descRaw": "On activation, deploys Little Ica on Hyacine's tile if it is not on the field or has been defeated. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
         },
         "skills": [
           {
             "name": "We Who Fly Into Twilight",
-            "desc": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
-            "descRaw": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
+            "desc": "On activation, deploys Little Ica on Hyacine's tile if it is not on the field or has been defeated. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
+            "descRaw": "On activation, deploys Little Ica on Hyacine's tile if it is not on the field or has been defeated. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
           }
         ],
         "talents": [
@@ -32,19 +32,19 @@
       "chess_x_hsr_hyacine_one_b": {
         "name": "Hyacine",
         "trait": {
-          "desc": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first. Little Ica can be deployed during prep.",
-          "descRaw": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first. Little Ica can be deployed during prep."
+          "desc": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first.",
+          "descRaw": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first."
         },
         "skill": {
           "name": "We Who Fly Into Twilight",
-          "desc": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
-          "descRaw": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
+          "desc": "On activation, deploys Little Ica on Hyacine's tile if it is not on the field or has been defeated. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
+          "descRaw": "On activation, deploys Little Ica on Hyacine's tile if it is not on the field or has been defeated. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
         },
         "skills": [
           {
             "name": "We Who Fly Into Twilight",
-            "desc": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
-            "descRaw": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
+            "desc": "On activation, deploys Little Ica on Hyacine's tile if it is not on the field or has been defeated. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
+            "descRaw": "On activation, deploys Little Ica on Hyacine's tile if it is not on the field or has been defeated. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
           }
         ],
         "talents": [
@@ -59,7 +59,7 @@
     "tokens": {
       "token_x_hsr_hyacine_ica": {
         "name": "Little Ica",
-        "desc": "Can only be deployed during prep, inside Hyacine's attack range, and roams the field in battle. Cannot attack, can be attacked, blocks 1 ground enemy. Leaves with Hyacine.",
+        "desc": "Deployed on Hyacine's tile when she casts her skill, then roams the field. Cannot attack, can be attacked, blocks 1 ground enemy. Leaves with Hyacine.",
         "variants": {
           "chess_x_hsr_hyacine_one_a": {
             "talents": [
