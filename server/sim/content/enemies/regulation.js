@@ -200,7 +200,11 @@ function kitMtrbty(ab) {
         a.paid = true;
         const u = c.target;
         if (disarm > 0 && u.alive) b.applyStatus(u, 'disarm', { duration: disarm, source: e });
-        if (u.skill && sp !== 0) u.skill.sp = Math.max(0, (u.skill.sp ?? 0) + sp);
+        if (u.skill && sp !== 0) {
+          const before = u.skill.spTotal;
+          u.skill.sp = Math.max(0, (u.skill.sp ?? 0) + sp);
+          if (before > u.skill.spTotal) b.emit('spLoss', { unit: u, amount: before - u.skill.spTotal });
+        }
         if (trap > 0 && u.kind === 'device' && u.alive) hurt(b, e, u, trap, 'arts');
       },
     },

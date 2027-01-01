@@ -302,6 +302,13 @@ export class SkillRuntime {
     if (this.spCost <= 0) this.charges = this.maxCharges;
   }
 
+  /** Report actual combat drains separately from deployment carry and skill costs. */
+  loseSp(amount) {
+    if (!(amount > 0)) return;
+    const before = this.spTotal;
+    this.setSpTotal(Math.max(0, before - amount));
+    if (before > this.spTotal) this.battle.emit('spLoss', { unit: this.unit, amount: before - this.spTotal });
+  }
   /**
    * Called on every (re)deployment. `carry` = { sp } for unite (联防) helpers: their 技力 at the end of their own combat
    * (unitsEnd `sp` = spTotal, rebuilt into charges here). Nothing else of the skill is carried — PRTS 卫戍协议/帮助 §联防阶段

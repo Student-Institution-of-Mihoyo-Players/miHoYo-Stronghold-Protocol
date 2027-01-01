@@ -1028,7 +1028,8 @@
         "击破"
       ],
       "template": 2,
-      "id": "055"
+      "id": "055",
+      "standalonePlugin": "hsr-boothill"
     },
     {
       "name": "那刻夏",
@@ -1051,7 +1052,8 @@
         "连击"
       ],
       "template": 3,
-      "id": "057"
+      "id": "057",
+      "standalonePlugin": "hsr-cerydra"
     },
     {
       "name": "长夜月",
@@ -1089,7 +1091,8 @@
         "守护"
       ],
       "template": 3,
-      "id": "060"
+      "id": "060",
+      "standalonePlugin": "hsr-pearl"
     }
   ]
 }

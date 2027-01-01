@@ -651,7 +651,7 @@ test('Defender bond composes the roster members and localized layer tooltip', as
   const members = records.filter(
     (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
   );
-  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['007', '024', '037', '060']);
+  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['007', '024', '037']);
   assert.deepEqual(set.data.bonds[id].thresholds, [2, 3]);
   // Exercise the real lobby bond counter: distinct base characters on the board, not copies or bench pieces.
   const gd = new GameData(set.data, 'mode_multi_normal');
@@ -1650,12 +1650,12 @@ test('Elation does not put new ordinary Miracles over frozen characters', (t) =>
 });
 
 test('Little Giants counts six roster characters, excludes duplicates and shows live bonuses', async (t) => {
-  const set = composed(t, ['hsr-sparkle'], true),
+  const set = composed(t, ['hsr-sparkle', 'hsr-cerydra'], true),
     id = 'bond_x_currency_protocol_little_giants';
   const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
   assert.deepEqual(
     members.map((x) => x.name).sort(),
-    ['花火', ...['克拉拉', '刻律德菈', '符玄', '藿藿', '缇宝'].map(shown)].sort(),
+    ['花火', '刻律德菈', ...['克拉拉', '符玄', '藿藿', '缇宝'].map(shown)].sort(),
   );
   const files = contentSetFiles(set);
   const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
@@ -1719,7 +1719,7 @@ test('Little Giants counts six roster characters, excludes duplicates and shows 
 });
 
 test('Little Giants expands diagonally, overlaps once, respects stronger Shelter and expires', (t) => {
-  const { data } = composed(t),
+  const { data } = composed(t, ['hsr-cerydra']),
     id = 'bond_x_currency_protocol_little_giants';
   const units = [
     [10, 3],
@@ -1736,7 +1736,7 @@ test('Little Giants expands diagonally, overlaps once, respects stronger Shelter
       row,
       col,
       uid: i + 1,
-      chessId: 'chess_x_currency_roster_test_' + (['002', '057'][i] ?? '020') + '_a',
+      chessId: rosterChess(data, (['002', '057'][i] ?? '020') + '_a'),
     })),
   });
   h.b.recordEvents = true;
@@ -1787,7 +1787,7 @@ test('Little Giants expands diagonally, overlaps once, respects stronger Shelter
 });
 
 function guildRoom(t, band) {
-  const set = composed(t, ['hsr-topaz'], true);
+  const set = composed(t, ['hsr-topaz', 'hsr-pearl'], true);
   const h = makeMatch({
     data: set.data,
     rules: set.rules,
@@ -1903,7 +1903,7 @@ test('Thousand Stars Guild checks post-recompute bond activation consistently fo
     const need = ps.gd.mergeCount(mergeId);
     for (let i = 0; i < need - 1; i++) add('002_a');
     while (ps.hand.includes(null)) add('010_a');
-    const pearl = ps.newPiece('chess', 'chess_x_currency_roster_test_060_a');
+    const pearl = ps.newPiece('chess', 'chess_x_hsr_pearl_one_a');
     assert.equal(ps.stow(pearl), 'temp');
     ps.recompute();
     assert.equal(ps.bonds[GUILD].active, false);
@@ -1918,7 +1918,7 @@ test('Thousand Stars Guild checks post-recompute bond activation consistently fo
   {
     const { ps, h, add } = guildRoom(t);
     add('048_a'); // Guild #1 on regular Bench
-    const pearlId = 'chess_x_currency_roster_test_060_a';
+    const pearlId = 'chess_x_hsr_pearl_one_a';
     const tile = legalTileFor(h.m, ps, pearlId);
     give(h.m, ps, pearlId, 'board', tile); // Guild #2 on board
     while (ps.hand.includes(null)) add('010_a');
@@ -1940,7 +1940,7 @@ test('Thousand Stars Guild checks post-recompute bond activation consistently fo
     add('048_a', 'board');
     const outsider = add('010_a', 'board');
     while (ps.hand.includes(null)) add('002_a');
-    const pearl = ps.newPiece('chess', 'chess_x_currency_roster_test_060_a');
+    const pearl = ps.newPiece('chess', 'chess_x_hsr_pearl_one_a');
     assert.equal(ps.stow(pearl), 'temp');
     ps.recompute();
     assert.equal(ps.bonds[GUILD].active, false);
@@ -1956,7 +1956,7 @@ test('Thousand Stars Guild checks post-recompute bond activation consistently fo
   {
     const { ps, h, add } = guildRoom(t);
     add('048_a', 'board');
-    const pearlId = 'chess_x_currency_roster_test_060_a';
+    const pearlId = 'chess_x_hsr_pearl_one_a';
     const tile = legalTileFor(h.m, ps, pearlId);
     give(h.m, ps, pearlId, 'board', tile);
     const outsider = add('010_a', 'board');
@@ -1996,7 +1996,7 @@ test('Thousand Stars Guild keeps each owner’s initial Elite bonus through defe
       b,
       guild: find('topaz_one_b'),
       other: find('010_b'),
-      normal: find('060_a'),
+      normal: find('pearl_one_a'),
       helper: b.getPlayer('helper').units[0],
     };
   };
@@ -2470,14 +2470,14 @@ test('Girls Band solo grants two layers once at prep start and uses match RNG fo
 });
 
 test('Galactic Voyager grants active bonds once and repeats eligible prep-end traits across factions', (t) => {
-  const set = composed(t, ['hsr-fugue', 'hsr-aventurine', 'hsr-natasha'], true);
+  const set = composed(t, ['hsr-boothill', 'hsr-fugue', 'hsr-aventurine', 'hsr-natasha'], true);
   const id = 'bond_x_currency_protocol_stellar_travelers';
   const br = 'bond_x_currency_protocol_break';
   const guard = 'bond_x_currency_protocol_guard';
   const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
   assert.deepEqual(
     members.map((c) => c.name).sort(),
-    ['娜塔莎', '砂金', '忘归人', ...['波提欧', '大黑塔', '罗刹', '克拉拉'].map(shown)].sort(),
+    ['娜塔莎', '砂金', '忘归人', '波提欧', ...['大黑塔', '罗刹', '克拉拉'].map(shown)].sort(),
   );
   const files = contentSetFiles(set);
   for (const lang of ['en', 'ja', 'ko', 'zh-TW']) {
@@ -2551,7 +2551,7 @@ test('Galactic Voyager grants active bonds once and repeats eligible prep-end tr
 const PHANTASMOON = 'bond_x_currency_protocol_phantasmoon_games';
 
 function phantasmoonRoom(t, script) {
-  const set = composed(t, ['hsr-sunday'], true);
+  const set = composed(t, ['hsr-sunday', 'hsr-pearl'], true);
   const h = makeMatch({
     data: set.data,
     rules: set.rules,
@@ -2642,7 +2642,7 @@ test('Phantasmoon Games counts distinct characters on board and Bench for activa
 test('Phantasmoon Games pays each permanent milestone once, including catch-up and the cap', (t) => {
   const { h, ps, add } = phantasmoonRoom(t);
   for (const slot of ps.hand) if (!slot) add('041_a');
-  const pearl = ps.newPiece('chess', 'chess_x_currency_roster_test_060_a');
+  const pearl = ps.newPiece('chess', 'chess_x_hsr_pearl_one_a');
   assert.equal(ps.stow(pearl), 'temp');
   ps.recompute();
   assert.equal(ps.bonds[PHANTASMOON].active, false);

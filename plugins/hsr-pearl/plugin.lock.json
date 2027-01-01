@@ -1,0 +1,137 @@
+{
+  "lock": 1,
+  "id": "hsr-pearl",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "84af833756904b6676f4b1b40408371c059e10b75f01d496d596dbde474cbfec",
+      "bytes": 536
+    },
+    "assets/art/pearl/avatar.webp": {
+      "sha256": "3941d4803bf4f55d2e4e5f39be31966f321d4099bde227bcf15c7f7031a2ea5b",
+      "bytes": 26234
+    },
+    "assets/art/pearl/illust.webp": {
+      "sha256": "9d5ee5e25cd1699b010764128d8c85e251bee1db520ace82c1205522084336f2",
+      "bytes": 298176
+    },
+    "assets/art/pearl/portrait.webp": {
+      "sha256": "65da0857dca1d7ab55fa258a56d589f283cb902d5304a83a7a4889d1f6217a0c",
+      "bytes": 114540
+    },
+    "assets/art/pearl/skill.png": {
+      "sha256": "d2d05e55632f48d112a67cf69d7aeff82093a066ee1a2357b7de89987ef2ed1b",
+      "bytes": 14561
+    },
+    "assets/spine/pearl/pearl.atlas": {
+      "sha256": "7f832aa7db03ff11102410952868e4830764b2fe0c6593b8a61c46b06f490eee",
+      "bytes": 98
+    },
+    "assets/spine/pearl/pearl.png": {
+      "sha256": "6d573353fa26060317462b94be10f5f105c9dcc255b3de63a034dd01c4ec413a",
+      "bytes": 163550
+    },
+    "assets/spine/pearl/pearl.skel": {
+      "sha256": "6a5433c3bfdabba509d987583b39bb5a44bf1b2f36389d4b2f187e0b4256a905",
+      "bytes": 10822
+    },
+    "data/operator.json": {
+      "sha256": "40b6639ce98aef22fe5845fda27519dee455ec659771e905cff18ce060a571ae",
+      "bytes": 1620
+    },
+    "data/trait.json": {
+      "sha256": "af64a3e56754f96c30f390990d7ecabc7bbd099e7b1c4bc152b90d894eac0620",
+      "bytes": 852
+    },
+    "i18n/en.json": {
+      "sha256": "baa734dd7c4e90e260d85602c905e9ccab02b4e74d75b6d925b55c5ffeeb2e48",
+      "bytes": 2702
+    },
+    "meta/index.js": {
+      "sha256": "f27df28faafa69c6da1a18dd198a2531e2292f29d515e5420a6b5a86226671df",
+      "bytes": 254
+    },
+    "plugin.json": {
+      "sha256": "ab6c368376b28ac41a9bab99667813fa4ecc1e558e15780b176668bab64424e8",
+      "bytes": 1599
+    },
+    "sim/index.js": {
+      "sha256": "9ea8e20285fff930e60790febb2b65523b9a0aeb14a98f32bcdf7a520df9934a",
+      "bytes": 1910
+    }
+  },
+  "spine": {
+    "assets/spine/pearl/pearl.skel": {
+      "sha256": "6a5433c3bfdabba509d987583b39bb5a44bf1b2f36389d4b2f187e0b4256a905",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2,
+        "AimRange": 2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -160.247,
+        "y": 0,
+        "width": 320.494,
+        "height": 330
+      }
+    }
+  }
+}

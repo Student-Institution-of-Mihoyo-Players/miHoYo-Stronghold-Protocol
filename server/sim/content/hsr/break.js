@@ -22,7 +22,6 @@ const basics = new Map([
   ['char_x_currency_roster_test_029', 10], // The Dahlia
   ['char_x_currency_roster_test_040', 10], // Firefly
   ['char_x_currency_roster_test_053', 10], // Fugue
-  ['char_x_currency_roster_test_055', 10], // Boothill
 ]);
 
 // Attribute kills and stats without inheriting attack hooks, crit or outgoing multipliers.
@@ -83,6 +82,7 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
   let dealt = 0;
   if (target.toughness === 0) {
     target.toughnessRecovering = true;
+    battle.emit('hsr:toughnessBroken', { source, target });
     battle.applyStatus(target, 'stun', { source, duration: 2, force: true, resistApplied: true });
     dealt = payout(battle, source, target, 3000 * multiplier, 'hsr:break');
   }

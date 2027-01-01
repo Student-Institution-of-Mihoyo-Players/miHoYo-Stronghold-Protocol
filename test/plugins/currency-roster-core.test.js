@@ -43,7 +43,7 @@ test('generated roster files match the source without rewriting them', () => {
       cwd: ROOT,
       encoding: 'utf8',
     }),
-    /Built 32 operators/,
+    /Built 29 operators/,
   );
 });
 
@@ -52,8 +52,8 @@ test('the design roster is the only visible shop roster in its test version', (t
   const gd = new GameData(data);
   const visible = gd.visibleChess.map((id) => gd.chess(id));
   const consoleOptions = testChessOptions(data.chess);
-  assert.equal(visible.length, 32);
-  assert.equal(consoleOptions.length, 64);
+  assert.equal(visible.length, 29);
+  assert.equal(consoleOptions.length, 58);
   const source = new DataSource(data);
   for (const rec of Object.values(data.chess).filter((c) => c.charId?.startsWith('char_x_currency_roster_test_'))) {
     assert.ok(rec.name.endsWith(UNIMPLEMENTED), rec.name);
@@ -98,7 +98,7 @@ test('the design roster is the only visible shop roster in its test version', (t
     3: '<释放技能时>所属的已激活盟约层数+1。',
   };
   const standalone = roster.characters.filter((c) => c.standalonePlugin);
-  assert.equal(standalone.length, 28);
+  assert.equal(standalone.length, 31);
   for (const { id, standalonePlugin } of standalone)
     assert.ok(fs.existsSync(path.join(ROOT, 'plugins', standalonePlugin, 'plugin.json')), id);
   for (const character of roster.characters) {
@@ -157,7 +157,7 @@ test('the design roster is the only visible shop roster in its test version', (t
   assert.ok(visible.every((c) => c.charId.startsWith('char_x_currency_roster_test_')));
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((cost) => visible.filter((c) => c.tier === cost).length),
-    [3, 7, 6, 9, 7],
+    [0, 7, 6, 9, 7],
   );
   assert.equal(visible.find((c) => c.name === shown('灵砂')).tier, 2);
   const art = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/plugin.json'), 'utf8')).assets
@@ -1045,7 +1045,7 @@ test('Toughness follows a single deployed Break member in the composed roster', 
 
 test('Break roster: tier-specific Toughness, Super Break payouts and percentage recovery', (t) => {
   const { data } = composed(t);
-  const names = ['波提欧', '雪衣', '乱破', '大丽花', '灵砂', '大丽花', '波提欧', '符玄'];
+  const names = ['大丽花', '雪衣', '乱破', '大丽花', '灵砂', '大丽花', '大丽花', '符玄'];
   const h = makeBattle({
     data: new DataSource(data),
     autoFinish: false,
@@ -1243,7 +1243,7 @@ test('roster heals use the designed base, splash ratio and ally eligibility', (t
         { uid: 1, chessId: 'chess_x_currency_roster_test_' + id + '_a', row: 10, col: 4 },
         { uid: 2, chessId: 'chess_x_currency_roster_test_002_a', row: 10, col: 5 },
         { uid: 3, chessId: 'chess_x_currency_roster_test_007_a', row: 10, col: 6 },
-        { uid: 4, chessId: 'chess_x_currency_roster_test_060_a', row: 9, col: 5 },
+        { uid: 4, chessId: 'chess_x_currency_roster_test_037_a', row: 9, col: 5 },
       ],
     });
     h.b.start();

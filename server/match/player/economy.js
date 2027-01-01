@@ -86,7 +86,7 @@ export class PlayerEconomy {
   }
 
   _rollChessSlot() {
-    const id = this.m.pool.roll(this.m.rngShop, { maxTier: this.shop.level });
+    const id = this.m.pool.roll(this.m.rngShop, { maxTier: Math.max(this.shop.level, this.m.pool.shopFloor ?? 1) });
     return id ? { kind: 'chess', id, basePrice: this.gd.chessPrice(id), frozen: false, sold: false } : null;
   }
 
@@ -170,7 +170,7 @@ export class PlayerEconomy {
       if (cur && cur.frozen) continue;
       if (hasBond(cur)) continue;
       const id = this.m.pool.roll(this.m.rngShop, {
-        maxTier: this.shop.level,
+        maxTier: Math.max(this.shop.level, this.m.pool.shopFloor ?? 1),
         filter: (cid) => {
           const rec = this.gd.chess(cid);
           return !!(rec && Array.isArray(rec.bonds) && rec.bonds.includes(job.bond));

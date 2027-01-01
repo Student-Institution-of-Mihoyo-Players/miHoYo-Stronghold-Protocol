@@ -5,7 +5,7 @@
     "zh": "崩坏：卫戍协议 · 阵容测试",
     "en": "Currency Protocol Roster Test"
   },
-  "version": "1.3.1",
+  "version": "1.3.2",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -440,48 +440,6 @@
             ]
           }
         }
-      },
-      "char_x_currency_roster_test_055": {
-        "avatar": "assets/art/055/avatar.webp",
-        "portrait": "assets/art/055/portrait.webp",
-        "illust": "assets/art/055/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/055/055.skel",
-            "atlas": "assets/spine/055/055.atlas",
-            "textures": [
-              "assets/spine/055/055.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_057": {
-        "avatar": "assets/art/057/avatar.webp",
-        "portrait": "assets/art/057/portrait.webp",
-        "illust": "assets/art/057/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/057/057.skel",
-            "atlas": "assets/spine/057/057.atlas",
-            "textures": [
-              "assets/spine/057/057.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_060": {
-        "avatar": "assets/art/060/avatar.webp",
-        "portrait": "assets/art/060/portrait.webp",
-        "illust": "assets/art/060/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/060/060.skel",
-            "atlas": "assets/spine/060/060.atlas",
-            "textures": [
-              "assets/spine/060/060.png"
-            ]
-          }
-        }
       }
     },
     "audio": {
@@ -572,15 +530,6 @@
             "ref": "char_140_whitew"
           },
           "char_x_currency_roster_test_051": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_055": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_057": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_060": {
             "ref": "char_140_whitew"
           }
         }

@@ -1,0 +1,94 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_boothill_one",
+  "name": "波提欧",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 1,
+    "bonds": ["bond_x_currency_protocol_stellar_travelers", "bond_x_currency_protocol_break"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_boothill_trait"],
+      "golden": ["garrison_x_hsr_boothill_trait_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1000,
+        "atk": 340,
+        "def": 75,
+        "aspd": 100,
+        "bat": 1.4,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [-1, 4],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [1, 4]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1280,
+        "atk": 425,
+        "def": 95,
+        "aspd": 100,
+        "bat": 1.4,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [-1, 4],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [1, 4]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_boothill_skill",
+      "name": "炽砾舞者的探戈",
+      "desc": "锁定一名敌人进入绝命对峙，持续20秒。波提欧对其伤害和削韧提高50%。目标被击破或倒下时提前结束技能并回复15点能量。结束后冷却12秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 20,
+      "spCost": 25,
+      "initSp": 10,
+      "bb": {
+        "end_cooldown": 12
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "左轮普攻削韧10点。技能开始或结束时，范围内所有友方单位（包括自己）击破特攻+10，最多5层。"
+  },
+  "kit": "generic"
+}

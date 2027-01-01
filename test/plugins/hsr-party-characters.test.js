@@ -41,8 +41,12 @@ const CAST = {
     bonds: ['elation', 'phantasmoon_games', 'stellaron_hunters'],
   },
 };
-const TRIO = ['topaz', 'jing-yuan', 'fugue'];
-const IDS = ['currency-protocol', ...TRIO.map((s) => 'hsr-' + s), ...Object.keys(CAST).map((slug) => `hsr-${slug}`)];
+const ADDITIONAL = ['topaz', 'jing-yuan', 'fugue', 'boothill', 'cerydra', 'pearl'];
+const IDS = [
+  'currency-protocol',
+  ...ADDITIONAL.map((s) => 'hsr-' + s),
+  ...Object.keys(CAST).map((slug) => `hsr-${slug}`),
+];
 const WALL = 'enemy_party_wall';
 const ELITE = 'enemy_party_elite';
 const ARMORED = 'enemy_party_armored';
@@ -258,7 +262,7 @@ test('every kit loads and fights in the SES sandbox', async (t) => {
       {
         playerId: 'p1',
         seat: 0,
-        units: [...Object.keys(CAST), ...TRIO].map((slug, i) => ({
+        units: [...Object.keys(CAST), ...ADDITIONAL].map((slug, i) => ({
           kind: 'chess',
           uid: i + 1,
           chessId: chess(slug),
@@ -876,7 +880,7 @@ test('Galactic Voyager repeats the prep-end trait of Aventurine inside his round
     put(chess('fugue')); // Fugue
     assert.equal(ps.bonds[id].tier, 1);
     assert.deepEqual(gain(7), [once, false], 'two members do not repeat');
-    put('chess_x_currency_roster_test_055_a'); // Boothill
+    put(chess('boothill')); // Boothill
     assert.equal(ps.bonds[id].tier, 2);
     assert.deepEqual(gain(7), [once * 2, true], 'three members repeat once');
     assert.deepEqual(gain(999), [16, false], 'both triggers share the cap');
@@ -1386,5 +1390,141 @@ test('Both forms grant Lightning-Lord in preparation and reserve Numby for comba
     assert.equal(pet.s.atk, form === 'a' ? 153 : 195);
     assert.equal(pet.s.maxHp, form === 'a' ? 500 : 632);
     assert.deepEqual(field.b.errors, []);
+  }
+});
+
+test('Boothill resolves duels on ally Break or death only once and caps inspiration', () => {
+  const h = battle(
+      [
+        ['b', 'boothill', 10, 4],
+        ['f', 'fugue', 10, 5],
+      ],
+      { [B('stellar_travelers')]: { tier: 1, active: true, count: 2, layers: 0 } },
+    ),
+    b = h.unit('b'),
+    f = h.unit('f');
+  h.b.flags.layerGainsEnabled = true;
+  b.atkCd = f.atkCd = 999;
+  const e = h.spawn(WALL, { pos: [10, 6] });
+  h.step();
+  e.toughness = e.toughnessMax = 100;
+  b.skill.setSpTotal(25);
+  assert.ok(b.skill.activate());
+  assert.equal(b.mem.duel, e);
+  assert.equal(f.mem.boothillStacks, 1);
+  near(h.b.dealDamage({ source: b, target: e, type: 'phys', amount: 100 }), 150, 'duel damage');
+  h.b.forceAttack(b, [e]);
+  h.runUntil(() => e.toughness < 100, 2);
+  near(e.toughness, 85, 'duel toughness');
+  h.b.reduceToughness(f, e, 100);
+  assert.equal(b.skill.active, false);
+  assert.equal(b.skill.spTotal, 15);
+  assert.equal(f.mem.boothillStacks, 2);
+  assert.ok(b.skill.activate('test', { extra: true }));
+  h.b.kill(e, f);
+  assert.equal(b.skill.active, false);
+  assert.equal(b.mem.boothillStacks, 4);
+  h.spawn(WALL, { pos: [10, 6] });
+  h.step();
+  assert.ok(b.skill.activate('test', { extra: true }));
+  b.skill.end();
+  assert.equal(b.mem.boothillStacks, 5);
+  assert.equal(h.b.getPlayer('p1').bonds[B('stellar_travelers')].layers, 1);
+});
+test('Cerydra grants adjacent merit and recasts without spending SP or resetting cooldown', () => {
+  const h = battle([
+    ['c', 'cerydra', 10, 4],
+    ['p', 'pearl', 9, 5],
+    ['f', 'fugue', 10, 6],
+  ]);
+  const c = h.unit('c'),
+    p = h.unit('p');
+  assert.ok(c.skill.activate('test', { extra: true }));
+  near(p.s.atk, 286, 'adjacent attack');
+  assert.equal(p.mem.merit, 1);
+  assert.equal(h.unit('f').mem.merit, undefined);
+  c.skill.end();
+  near(p.s.atk, 260, 'expired attack');
+  p.mem.merit = 5;
+  p.skill.activate('test', { extra: true });
+  p.skill.end();
+  assert.equal(p.mem.merit, 6);
+  p.skill.activate('test', { extra: true });
+  p.skill.end();
+  const cd = p.skill.cooldownUntil;
+  const casts = record(h, 'skillStart', (ctx) => (ctx.unit === p ? ctx.extra : undefined));
+  h.step(2);
+  assert.deepEqual(casts, [true]);
+  assert.equal(p.mem.merit, 0);
+  assert.equal(p.skill.spSpent, 0);
+  assert.ok(p.skill.spTotal >= 2);
+  p.skill.end();
+  assert.equal(p.skill.cooldownUntil, cd);
+});
+test('Pearl absorbs before shields, counts net energy and Punchline loss and restores block', () => {
+  const h = battle(
+      [
+        ['p', 'pearl', 10, 4],
+        ['f', 'fugue', 10, 5],
+      ],
+      ELATION_ON,
+    ),
+    p = h.unit('p'),
+    f = h.unit('f');
+  f.skill.loseSp(4);
+  assert.equal(p.mem.resistance, 80);
+  const shield = h.b.addBuff(f, { key: 'test', shield: 100, source: f });
+  h.b.dealDamage({ source: null, target: f, amount: 100, type: 'true' });
+  near(shield.shield, 60, 'shield only pays remainder');
+  near(p.mem.resistance, 20, 'remaining resistance');
+  p.hp = 1000;
+  p.skill.setSpTotal(10);
+  assert.ok(p.skill.activate());
+  near(p.hp, 1690, 'heal');
+  near(p.s.def, 364, 'def');
+  const mob = Array.from({ length: 5 }, () => h.spawn(WALL, { pos: [10, 4] }));
+  for (const enemy of mob) assert.ok(h.b._checkBlock(enemy));
+  near(p.mem.resistance, 220, 'spent energy');
+  p.skill.end();
+  assert.equal(p.s.blockCnt, 3);
+  assert.equal(h.b._checkBlock(h.spawn(WALL, { pos: [10, 4] })), false);
+  const team = h.b.elation.teams.get('p1');
+  team.points = 4;
+  team.until = h.b.time + 0.01;
+  h.step(2);
+  near(p.mem.resistance, 300, 'lost Punchline');
+});
+
+test('Pearl grants refreshes on acquisition and Cerydra raises only active bonds at prep end', (t) => {
+  for (const [form, n] of [
+    ['a', 1],
+    ['b', 2],
+  ]) {
+    const h = makeMatch({
+      data: built.data,
+      rules: built.rules,
+      mode: 'solo',
+      modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
+      test: true,
+      fake: true,
+    }).start();
+    t.after(() => h.m.dispose());
+    h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+    const ps = h.ps('p_0'),
+      before = ps.shop.freeRefreshes;
+    const piece = give(h.m, ps, chess('pearl', form), 'hand');
+    h.m.dispatch(ps, 'onGain', { piece });
+    assert.equal(ps.shop.freeRefreshes - before, n);
+    for (const id of [chess('cerydra', form), chess('sparkle')]) give(h.m, ps, id, 'board', legalTileFor(h.m, ps, id));
+    const bond = B('little_giants'),
+      start = ps.layers[bond] ?? 0;
+    assert.ok(ps.bonds[bond].active);
+    h.m.dispatcher.triggerGarrisons(
+      ps,
+      [...ps.board.values()].find((x) => x.id === chess('cerydra', form)),
+      'SERVER_PREP_FIN',
+    );
+    assert.equal(ps.layers[bond] - start, n);
+    assert.equal(ps.layers[B('combo')] ?? 0, 0);
   }
 });

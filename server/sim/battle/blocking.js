@@ -109,6 +109,7 @@ export class BattleBlocking {
     // ground enemies: only a ground unit that has not taken off (起飞 "不阻挡地面敌人": flag `liftoff`), standing on a tile
     // ground units can pass (not a fenced 围墙 / 围栏 tile)
     if (!fly && (!u.ground || us.flags.liftoff || this.grid.tile(u.tileR, u.tileC).pass !== 'ALL')) return false;
+    if (us.flags.unlimitedBlock) return true;
     const cap = us.blockCnt;
     if (cap <= 0) return false;
     let used = 0;

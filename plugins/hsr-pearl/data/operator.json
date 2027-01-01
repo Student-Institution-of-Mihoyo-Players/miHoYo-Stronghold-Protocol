@@ -1,0 +1,67 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_pearl_one",
+  "name": "真珠",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 1,
+    "bonds": [
+      "bond_x_currency_protocol_phantasmoon_games",
+      "bond_x_currency_protocol_ten_thousand_stars",
+      "bond_x_currency_protocol_guard"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_pearl_trait"],
+      "golden": ["garrison_x_hsr_pearl_trait_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 2300,
+        "atk": 260,
+        "def": 280,
+        "aspd": 100,
+        "bat": 1.5,
+        "blockCnt": 3
+      },
+      "rangeGrid": [[0, 0]]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2900,
+        "atk": 320,
+        "def": 350,
+        "aspd": 100,
+        "bat": 1.5,
+        "blockCnt": 3
+      },
+      "rangeGrid": [[0, 0]]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_pearl_skill",
+      "name": "鉴映灵魂的底色",
+      "desc": "恢复自身30%生命上限的生命。10秒内防御力+30%，阻挡所有敌人。结束后冷却6秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 10,
+      "spCost": 10,
+      "initSp": 2,
+      "bb": {
+        "end_cooldown": 6
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "stacks": { "resistance": "抵御值：{count}" },
+    "desc": "小队每失去1点笑点或友方角色每失去1点能量，获得20点抵御值。友方角色受伤时，先于护盾消耗抵御值抵挡60%的伤害。"
+  },
+  "kit": "generic"
+}

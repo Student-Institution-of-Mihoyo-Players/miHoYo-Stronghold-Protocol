@@ -135,6 +135,9 @@ const REQUIRED = [
     'hsr-topaz',
     'hsr-jing-yuan',
     'hsr-fugue',
+    'hsr-boothill',
+    'hsr-cerydra',
+    'hsr-pearl',
     'hsr-blade',
     'hsr-aventurine',
     'hsr-yao-guang',
@@ -149,7 +152,15 @@ const REQUIRED = [
       'sim/index.js',
       'i18n/en.json',
       ...(['hsr-castorice', 'hsr-topaz', 'hsr-jing-yuan'].includes(id) ? ['data/token.json'] : []),
-      ...(['hsr-topaz', 'hsr-fugue', 'hsr-aventurine', 'hsr-yao-guang', 'hsr-silver-wolf-lv999'].includes(id)
+      ...([
+        'hsr-topaz',
+        'hsr-fugue',
+        'hsr-cerydra',
+        'hsr-pearl',
+        'hsr-aventurine',
+        'hsr-yao-guang',
+        'hsr-silver-wolf-lv999',
+      ].includes(id)
         ? ['meta/index.js']
         : []),
     ].map((file) => `plugins/${id}/${file}`),

@@ -70,6 +70,7 @@ export function installElation(battle) {
     const tier = bondTier(battle, pid, ELATION);
     if (!tier) continue;
     const team = {
+      ownerId: pid,
       points: 0,
       until: 0,
       started: false,
@@ -82,7 +83,9 @@ export function installElation(battle) {
   const member = (u) => u?.kind === 'op' && u.side === 'ally' && isMember(battle, u, ELATION);
   const finish = (team) => {
     team.until = 0;
+    const before = team.points;
     team.points = team.tier >= 2 ? team.points * 0.5 : 0;
+    if (before > team.points) battle.emit('hsr:punchlineLoss', { ownerId: team.ownerId, amount: before - team.points });
   };
   battle.elation = {
     teams,

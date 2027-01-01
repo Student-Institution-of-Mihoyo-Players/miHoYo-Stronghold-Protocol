@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_pearl_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "<获得时>获得1次免费刷新。",
+        "descRaw": "<获得时>获得1次免费刷新。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_pearl_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "<获得时>获得2次免费刷新。",
+        "descRaw": "<获得时>获得2次免费刷新。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

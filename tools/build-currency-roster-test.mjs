@@ -82,7 +82,7 @@ const write = (name, doc) => {
 // Keep the full workbook above for membership checks. Standalone kits own both
 // forms and must never receive a second shop entry or a placeholder reward.
 const templates = source.characters.filter((c) => !c.standalonePlugin);
-assert.equal(templates.length, 32);
+assert.equal(templates.length, 29);
 const operators = templates.map((c) => {
   const id = c.id;
   const position = positions[c.profession.split('+')[0]];
@@ -191,7 +191,7 @@ const hide = Object.entries(chess)
   .map(([id]) => ({ op: 'set', file: 'chess', id, path: ['visible'], value: false }));
 assert.equal(hide.length, 282);
 // A few official strategy and choice rewards name an exact old chess ID instead of drawing from the shop.
-// Replace those fixed grants with test pieces of the same cost so this room does not award old roster members.
+// Replace those fixed grants with available test pieces so this room does not award old roster members.
 const replacements = new Map();
 const nextByTier = new Map();
 const fixedGrants = [];
@@ -201,13 +201,15 @@ for (const file of ['bands', 'choices', 'effects']) {
     if (typeof value === 'string' && /^chess_char_.*_a$/.test(value) && chess[value]) {
       if (!replacements.has(value)) {
         const tier = chess[value].tier;
+        // No tier-one placeholders remain. Keep choice pools valid even without script plugins.
+        const poolTier = tier === 1 ? 2 : tier;
         const candidates = operators
-          .filter((op) => op.chess.tier === tier)
+          .filter((op) => op.chess.tier === poolTier)
           .sort((a, b) => a.charId.localeCompare(b.charId));
-        const index = nextByTier.get(tier) ?? 0;
+        const index = nextByTier.get(poolTier) ?? 0;
         assert.ok(index < candidates.length, value);
         replacements.set(value, candidates[index].charId.replace(/^char_x_/, 'chess_x_') + '_a');
-        nextByTier.set(tier, index + 1);
+        nextByTier.set(poolTier, index + 1);
       }
       fixedGrants.push({ op: 'set', file, path, value: replacements.get(value) });
     } else if (value && typeof value === 'object') {
