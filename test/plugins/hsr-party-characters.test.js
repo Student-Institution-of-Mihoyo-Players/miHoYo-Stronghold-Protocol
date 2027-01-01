@@ -14,6 +14,7 @@ import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSe
 import { DataSource } from '../../server/sim/simdata.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { resetExtensions } from '../../server/sim/content/extensions.js';
+import { budgetUsed, charge } from '../../server/sim/content/dsl/budget.js';
 import { loadScripts } from '../../shared/plugins/scriptLoad.js';
 import { installOfficialBounds } from '../../shared/plugins/officialBounds.js';
 import { GEO, UF } from '../../shared/constants.js';
@@ -45,6 +46,7 @@ const TRIO = ['topaz', 'jing-yuan', 'fugue'];
 const IDS = ['currency-protocol', ...TRIO.map((s) => 'hsr-' + s), ...Object.keys(CAST).map((slug) => `hsr-${slug}`)];
 const WALL = 'enemy_party_wall';
 const ELITE = 'enemy_party_elite';
+const FLY = 'enemy_party_fly';
 const ARMORED = 'enemy_party_armored';
 const near = (a, b, message, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${message}: ${a} vs ${b}`);
 
@@ -111,6 +113,7 @@ before(async () => {
     {
       enemies: {
         [WALL]: enemyRec({ key: WALL, hp: 1e6, def: 0, res: 0, speed: 0, atk: 0 }),
+        [FLY]: enemyRec({ key: FLY, hp: 1e6, def: 0, res: 0, speed: 0, atk: 0, motion: 'FLY' }),
         [ELITE]: { ...enemyRec({ key: ELITE, hp: 1e6, def: 0, res: 0, speed: 0, atk: 0 }), rank: 'ELITE' },
         [ARMORED]: enemyRec({ key: ARMORED, hp: 1e6, def: 100, res: 0, speed: 0, atk: 0 }),
       },
@@ -278,6 +281,70 @@ test('every kit loads and fights in the SES sandbox', async (t) => {
     for (const row of snap.units) if (row[7] & UF.SKILL) casts.add(row[0]);
   }
   assert.ok(casts.size >= 2, 'timed skills start in the sandbox');
+
+  // Exercise the real token kit and shared battle dispatch through the production SES worker.
+  // Both sides have a durable ground target on the lower boss lane.
+  const players = ['L', 'R'].map((side, seat) => ({
+    playerId: side,
+    seat,
+    side,
+    units: [
+      { uid: side + 'topaz', kind: 'chess', chessId: chess('topaz'), row: 12, col: 4, dir: 'RIGHT' },
+      { uid: side + 'jing', kind: 'chess', chessId: chess('jing-yuan'), row: 12, col: 5, dir: 'RIGHT' },
+      {
+        uid: side + 'lord',
+        kind: 'token',
+        tokenId: 'token_x_hsr_jing_yuan_lightning_lord',
+        ownerUid: side + 'jing',
+        row: 12,
+        col: 6,
+        dir: 'RIGHT',
+      },
+    ],
+    bonds: {},
+  }));
+  await host.start({
+    v: 1,
+    seed: 11,
+    kind: 'boss',
+    fieldId: 'b:paired',
+    battleId: 'party-paired-sandbox',
+    stageId: 'act1autochess_m01',
+    rect: { r0: 2, r1: 5, c0: 0, c1: 20 },
+    timeLimit: 100,
+    players,
+    routes: [{ start: [5, 10], end: [2, 2], motion: 'WALK' }],
+    spawns: [6, 14].map((col) => ({
+      time: 0,
+      enemyKey: 'enemy_1001_bigbo',
+      routeIndex: 0,
+      pos: [5, col],
+    })),
+    enemyOverrides: { enemy_1001_bigbo: { stats: { maxHp: 1e6, moveSpeed: 0, atk: 0, def: 0, res: 0 } } },
+  });
+  const attacks = new Map();
+  const resumed = new Set();
+  for (let i = 0; i < 90; i++) {
+    const { ev, snap } = await host.step(30);
+    for (const e of ev) if (e[0] === 'atk') attacks.set(e[1], (attacks.get(e[1]) ?? 0) + 1);
+    for (const u of host.battle.fieldMeta().units.filter((u) => u.defId === chess('topaz'))) {
+      const row = snap.units.find((row) => row[0] === u.id);
+      if (i > 20 && row?.[5] > 0 && !(row[7] & UF.SKILL)) resumed.add(u.id);
+    }
+  }
+  const tokens = host.battle
+    .fieldMeta()
+    .units.filter((u) => [NUMBY, 'token_x_hsr_jing_yuan_lightning_lord'].includes(u.defId));
+  assert.equal(tokens.filter((u) => u.defId === NUMBY).length, 2);
+  assert.equal(tokens.filter((u) => u.defId !== NUMBY).length, 2);
+  for (const token of tokens) assert.ok(attacks.get(token.id) >= 3, token.defId);
+  assert.equal(resumed.size, 2, 'both Topaz copies regain SP outside a cast');
+  for (const id of ['hsr-topaz', 'hsr-jing-yuan']) {
+    const result = await host.rpc('budget', [id]);
+    assert.ok(!result.disabled, id);
+    assert.deepEqual(result.errors, []);
+    t.diagnostic('SES ' + id + ': ' + result.used + '/8000');
+  }
 });
 
 test('Sparxie gains 20 Punchline per cast, doubles it from her Energy and hits everyone in range', () => {
@@ -883,6 +950,18 @@ test('Galactic Voyager repeats the prep-end trait of Aventurine inside his round
   }
 });
 const NUMBY = 'token_x_hsr_topaz_numby';
+function spawnNumbyFixture(h, t, row, col) {
+  // Invoke the real first-cast summon path so the pet gets its production scoped attack kit.
+  // These fixtures exercise the ordinary patrol before enabling any enhanced charges.
+  const remaining = t.mem.topaz.remaining;
+  t.kit.skill.onStart({ battle: h.b, unit: t });
+  t.mem.topaz.remaining = remaining;
+  const pet = t.mem.topaz.pet;
+  assert.ok(pet?.alive);
+  assert.equal(pet.defId, NUMBY);
+  if (pet.tileR !== row || pet.tileC !== col) assert.ok(h.b.relocate(pet, row, col));
+  return pet;
+}
 function withNumby(form = 'a', extra = [], stage = flatStage()) {
   const h = battle(
     [],
@@ -899,7 +978,7 @@ function withNumby(form = 'a', extra = [], stage = flatStage()) {
       ],
     },
   );
-  assert.ok(h.b.spawnToken(h.unit('t'), NUMBY, 10, 5, { dir: 'RIGHT' }));
+  spawnNumbyFixture(h, h.unit('t'), 10, 5);
   return h;
 }
 test('Topaz deploys one Numby, transfers debt and expends three enhanced charges', () => {
@@ -938,6 +1017,41 @@ test('Topaz deploys one Numby, transfers debt and expends three enhanced charges
   assert.equal(t.skill.active, false);
   assert.deepEqual(b.errors, []);
 });
+
+test('shared Topaz debt dispatch preserves per-player marks on the same enemy', () => {
+  const h = battle(
+    [],
+    {},
+    {
+      kind: 'boss',
+      players: ['L', 'R'].map((side, seat) => ({
+        playerId: side,
+        seat,
+        side,
+        bonds: {},
+        units: [{ uid: side, kind: 'chess', chessId: chess('topaz'), row: 11, col: 4, dir: 'RIGHT' }],
+      })),
+    },
+  );
+  const left = h.unit('L'),
+    right = h.unit('R');
+  const a = h.spawn(WALL, { pos: [4, 5] }),
+    b = h.spawn(WALL, { pos: [4, 15] });
+  const dmg = (source, target) => h.b.dealDamage({ source, target, type: 'phys', amount: 100 });
+  near(dmg(left, a), 100, 'first mark');
+  near(dmg(right, a), 115, 'the earlier mark amplifies the second mark');
+  near(dmg(left, a), 100 * 1.15 * 1.15, 'both owners amplify the shared victim');
+  dmg(right, b);
+  near(dmg(left, a), 115, 'right player retargeting leaves the left mark');
+  near(dmg(right, b), 115, 'right player now marks the other victim');
+  h.b.retreat(right, { permanent: true });
+  h.step();
+  const before = budgetUsed(h.b, 'hsr-topaz');
+  near(dmg(right, b), 100, 'permanently removed owner no longer marks or amplifies a projectile hit');
+  assert.equal(budgetUsed(h.b, 'hsr-topaz'), before, 'removed owner and obsolete target leave the event scopes');
+  assert.deepEqual(h.b.errors, []);
+});
+
 test('Numby first appears when Topaz activates the skill', () => {
   const h = battle([['t', 'topaz', 10, 4]]),
     t = h.unit('t');
@@ -1142,7 +1256,7 @@ test('Jing Yuan restores the unchanged High-Cloud Quintet ASPD bonus after redep
 test('Numby walks around a fence to a reachable launch tile and spends all three charges', () => {
   const h = battle([['t', 'topaz', 11, 5]], {}, { stage: trioStage('act3autochess_m05') });
   const t = h.unit('t');
-  const pet = h.b.spawnToken(t, NUMBY, 10, 5, { dir: 'RIGHT' });
+  const pet = spawnNumbyFixture(h, t, 10, 5);
   assert.ok(pet?.alive);
   assert.equal(h.b.grid.groundPassable(11, 6), false);
   const target = h.spawn(WALL, { pos: [11, 7] });
@@ -1164,6 +1278,156 @@ test('Numby walks around a fence to a reachable launch tile and spends all three
   assert.ok(t.skill.spTotal > 0);
   assert.deepEqual(h.b.errors, []);
 });
+
+test('Numby spawns on the reachable side of a fence separating the entire range', () => {
+  const h = battle([['t', 'topaz', 10, 5]], {}, { stage: trioStage('act3autochess_m05') });
+  const t = h.unit('t');
+  assert.equal(h.b.grid.groundPassable(10, 6), false);
+  h.spawn(WALL, { pos: [10, 7] });
+  t.skill.gainSp(19, 'test');
+  h.run(0.2);
+  const pet = t.mem.topaz.pet;
+  assert.ok(pet?.alive);
+  assert.ok(pet.tileC >= 7, 'Numby must spawn across the fence');
+  assert.ok(h.runUntil(() => !t.skill.active, 32));
+  assert.equal(t.mem.topaz.remaining, 0);
+  h.run(0.2);
+  assert.ok(t.skill.spTotal > 0);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Numby preserves the original spawn choice without targetable ground enemies', () => {
+  for (const flying of [false, true]) {
+    const h = battle([['t', 'topaz', 10, 5]], {}, { stage: trioStage('act3autochess_m05') });
+    const t = h.unit('t');
+    if (flying) h.spawn(FLY, { pos: [10, 7] });
+    t.skill.gainSp(19, 'test');
+    h.run(0.2);
+    const pet = t.mem.topaz.pet;
+    assert.ok(pet?.alive);
+    assert.deepEqual([pet.tileR, pet.tileC], [9, 5]);
+    assert.equal(pet.stats.attacks, 0);
+    assert.equal(t.mem.topaz.remaining, 3);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('a cast authorizes only ground hits at the Lightning-Lord attack interval, in both forms', () => {
+  for (const [form, damage] of [
+    ['a', 178],
+    ['b', 223],
+  ]) {
+    const h = withLord(form);
+    const j = h.unit(1);
+    const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+    const sky = h.spawn(FLY, { pos: [11, 6] });
+    h.run(0.5);
+    j.skill.gainSp(30, 'test');
+    h.run(0.5);
+    assert.ok(!j.skill.active);
+    assert.equal(lord.stats.attacks, 0);
+    const ground = h.spawn(WALL, { pos: [11, 6] });
+    if (form === 'b') h.b.addBuff(lord, { key: 'test:aspd', mods: { aspd: 100 } });
+    near(lord.s.interval, form === 'a' ? 0.2 : 0.1, 'effective interval');
+    h.b.applyStatus(lord, 'stun', { duration: 1, source: ground });
+    h.run(0.6);
+    assert.ok(j.skill.active);
+    assert.equal(j.mem.traitStacks[0].count, 3);
+    assert.equal(lord.stats.attacks, 0);
+    const attacks = record(h, 'attack', ({ attacker }) => (attacker === lord ? h.b.time : undefined));
+    h.run(1);
+    assert.equal(lord.stats.attacks, 3);
+    assert.equal(attacks.length, 3);
+    near(attacks[1] - attacks[0], lord.s.interval, 'Lord cadence');
+    near(attacks[2] - attacks[1], lord.s.interval, 'Lord cadence');
+    near(1e6 - ground.hp, damage * 3, 'Lord physical damage', 0.01);
+    assert.equal(sky.hp, 1e6);
+    assert.equal(j.mem.traitStacks[0].count, 0);
+    assert.ok(!j.skill.active);
+    h.run(5);
+    assert.equal(lord.stats.attacks, 3);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('paired boss battle keeps both copies of Topaz and Jing Yuan functional through the 150-second overtime threshold', (t) => {
+  const players = ['L', 'R'].map((side, seat) => {
+    const units = ['topaz', 'jing-yuan', 'fugue', 'kafka', 'firefly', 'blade'].map((slug, i) => ({
+      uid: side + slug,
+      kind: 'chess',
+      chessId: chess(slug),
+      row: i < 4 ? 9 + i : 9 + i - 4,
+      col: i < 4 ? 4 : 5,
+      dir: 'RIGHT',
+    }));
+    units.push({
+      uid: side + 'lord',
+      kind: 'token',
+      tokenId: 'token_x_hsr_jing_yuan_lightning_lord',
+      ownerUid: side + 'jing-yuan',
+      row: 11,
+      col: 5,
+      dir: 'RIGHT',
+    });
+    return { playerId: side, seat, side, units, bonds: {} };
+  });
+  const h = battle([], {}, { kind: 'boss', players });
+  for (const col of [5, 15]) for (let row = 2; row <= 5; row++) h.spawn(WALL, { pos: [row, col] });
+  const topazes = players.map((p) => h.unit(p.side + 'topaz'));
+  const jings = players.map((p) => h.unit(p.side + 'jing-yuan'));
+  const topazEnds = new Map(topazes.map((u) => [u, 0]));
+  const bad = [];
+  h.b.on('skillEnd', ({ unit, reason }) => {
+    if (topazEnds.has(unit) && reason === 'spent') topazEnds.set(unit, topazEnds.get(unit) + 1);
+  });
+  h.b.on(
+    'attack',
+    ({ attacker }) => {
+      if (jings.includes(attacker.ownerUnit) && !attacker.ownerUnit.skill.active) bad.push(h.b.time);
+    },
+    { priority: 1000 },
+  );
+  h.run(90);
+  assert.deepEqual(h.b.errors, []);
+  t.diagnostic(
+    '90s: Topaz ' + budgetUsed(h.b, 'hsr-topaz') + '/8000; Jing Yuan ' + budgetUsed(h.b, 'hsr-jing-yuan') + '/8000',
+  );
+  h.run(60);
+  t.diagnostic(
+    'Topaz actions: ' +
+      budgetUsed(h.b, 'hsr-topaz') +
+      '/8000; Jing Yuan actions: ' +
+      budgetUsed(h.b, 'hsr-jing-yuan') +
+      '/8000',
+  );
+  assert.deepEqual(h.b.errors, []);
+  assert.deepEqual(bad, []);
+  for (const u of topazes)
+    assert.ok(topazEnds.get(u) >= 2, `expected at least two completed casts; got ${topazEnds.get(u)}`);
+  for (const u of jings) {
+    const lord = h.b.allyUnits.find((a) => a.ownerUnit === u && a.alive);
+    assert.ok(lord?.stats.attacks > 0, 'Lightning-Lord participates during casts');
+  }
+});
+
+test('Lightning-Lord stays idle after the plugin budget is disabled during an active cast', () => {
+  const h = withLord();
+  const j = h.unit(1);
+  const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  h.spawn(WALL, { pos: [10, 6] });
+  h.run(0.5);
+  j.skill.gainSp(30, 'test');
+  assert.ok(j.skill.activate('manual'));
+  const attacks = lord.stats.attacks;
+  const remaining = j.mem.traitStacks[0].count;
+  while (charge(h.b, j, 'hsr-jing-yuan') === true) {
+    // Exhaust the real guard, deliberately, rather than replacing the plugin hooks.
+  }
+  h.run(2);
+  assert.equal(lord.stats.attacks, attacks);
+  assert.equal(j.mem.traitStacks[0].count, remaining);
+});
+
 test('Jing Yuan retains banked hits when Lightning-Lord falls before the cast', () => {
   const h = withLord();
   const j = h.unit(1);

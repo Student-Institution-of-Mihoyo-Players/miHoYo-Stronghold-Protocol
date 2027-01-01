@@ -1110,8 +1110,11 @@ Historical settlement examples, source evidence and assumptions: [settlement con
 
 ## 5. Hook bus
 
-`battle.on(name, fn(ctx, battle), { priority=0, owner, once })` → handle; handlers run in descending priority, then
-registration order. `battle.off(handle)` / `battle.off(name, fn)` / `battle.offOwner(owner)` (also cancels timers);
+`battle.on(name, fn(ctx, battle), { priority=0, owner, once, sourceSet, targetSet })` → handle; handlers run in descending priority, then
+registration order. Optional native Sets `sourceSet` / `targetSet` restrict delivery to the exact unit objects in
+`ctx.source` / `ctx.target` (both must match if both are given; membership can change later). The engine checks
+these identities before invoking the handler, so an unrelated event neither spends a script callback action nor
+consumes a once-hook. These are identity scopes, not predicate callbacks. `battle.off(handle)` / `battle.off(name, fn)` / `battle.offOwner(owner)` (also cancels timers);
 `battle.emit(name, ctx)` (custom events allowed); `ctx.stopPropagation = true` stops later handlers.
 
 <!-- prettier-ignore -->

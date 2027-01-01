@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "bb070f48afa07ca4440bcd407fa11ce1aece792f6ea80e629d19254fc9266f54",
-      "bytes": 1009
+      "sha256": "7e6d12da8e60c354db9631d5e5e3e814f55dc7f6a1d396e135f90da275a1f024",
+      "bytes": 1078
     },
     "assets/art/jing-yuan/avatar.webp": {
       "sha256": "e164eea100f6527ba02ec04081862eac692edde45b6c36d6cd396dc32a966270",
@@ -41,8 +41,8 @@
       "bytes": 1900
     },
     "data/token.json": {
-      "sha256": "0ab7aaecff1dc41c46ae88c1f1c1b4e9b1992f7d1cca03a8446643d5545c3be5",
-      "bytes": 1825
+      "sha256": "bb2e6fe865db7d7b8ac1c6dd9d7f42804efe587c28faa957614c46cb7d5e5f4f",
+      "bytes": 1824
     },
     "data/trait.json": {
       "sha256": "6bb45082d165cfdc9cd24b4fe7166ad1d46661bd74621887dbfe5169029b1597",
@@ -57,8 +57,8 @@
       "bytes": 1655
     },
     "sim/index.js": {
-      "sha256": "96db2540c80cb9919c3fe2a606636c527d86c7a0b75824393911269f12ec2ea3",
-      "bytes": 3905
+      "sha256": "1715d75654dbcf9d374abd8c2c0d1faf4428ed5b772519941853cd10d6935b77",
+      "bytes": 4153
     }
   },
   "spine": {
