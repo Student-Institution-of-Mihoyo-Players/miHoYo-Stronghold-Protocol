@@ -157,6 +157,45 @@ function gitDiffSummary(root) {
   }
 }
 
+function sortPluginsByRequires(plugins, requiresById) {
+  const byId = new Map(plugins.map((p) => [p.id, p]));
+  const inDegree = new Map();
+  const dependents = new Map();
+  for (const p of plugins) {
+    inDegree.set(p.id, 0);
+    dependents.set(p.id, []);
+  }
+  for (const p of plugins) {
+    for (const dep of requiresById.get(p.id) || []) {
+      if (!byId.has(dep) || dep === p.id) continue;
+      inDegree.set(p.id, inDegree.get(p.id) + 1);
+      dependents.get(dep).push(p.id);
+    }
+  }
+  const ready = plugins
+    .filter((p) => inDegree.get(p.id) === 0)
+    .map((p) => p.id)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const ordered = [];
+  while (ready.length) {
+    const id = ready.shift();
+    ordered.push(byId.get(id));
+    for (const next of dependents.get(id)) {
+      const deg = inDegree.get(next) - 1;
+      inDegree.set(next, deg);
+      if (deg === 0) {
+        ready.push(next);
+        ready.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      }
+    }
+  }
+  if (ordered.length < plugins.length) {
+    const seen = new Set(ordered.map((p) => p.id));
+    for (const p of plugins) if (!seen.has(p.id)) ordered.push(p);
+  }
+  return ordered;
+}
+
 /**
  * Stage each plugin in an isolated directory (without live unlocked/extra media), run `packPlugin()` and
  * `checkPluginFolder()`, atomically apply updates with full backup/rollback, refresh dedicated release locks,
@@ -191,6 +230,8 @@ export async function applyAssetSync(root, staged, opts = {}) {
 
     /** @type {Map<string, { plugin: any, liveDir: string, stageDir: string, versionChanged: boolean, liveManifestData: Buffer | null, nextManifestData: Buffer | null }>} */
     const prepared = new Map();
+    /** @type {Map<string, string[]>} */
+    const requiresById = new Map();
 
     // 1. Construct clean per-plugin staging directories (only non-media files + verified bundle media).
     for (const p of staged.plugins) {
@@ -222,6 +263,10 @@ export async function applyAssetSync(root, staged, opts = {}) {
       const liveManifestBuf = fs.readFileSync(manifestPath);
       const liveManifestText = liveManifestBuf.toString('utf8');
       const manifestJson = JSON.parse(liveManifestText);
+      requiresById.set(
+        p.id,
+        manifestJson.requires && typeof manifestJson.requires === 'object' ? Object.keys(manifestJson.requires) : [],
+      );
       const versionChanged = manifestJson.version !== p.version;
       let nextManifestData = null;
       if (versionChanged) {
@@ -247,8 +292,9 @@ export async function applyAssetSync(root, staged, opts = {}) {
     }
 
     // 2. Run packPlugin (which also calls checkPluginFolder) on every clean staged directory BEFORE touching live files.
+    // Pack required dependencies first so dependents (e.g. currency-roster-test requiring a script plugin) see their fresh locks.
     const plannedPlugins = [];
-    for (const p of staged.plugins) {
+    for (const p of sortPluginsByRequires(staged.plugins, requiresById)) {
       const info = prepared.get(p.id);
       const packResult = packPluginFn(info.stageDir, {
         vanilla,
@@ -314,6 +360,7 @@ export async function applyAssetSync(root, staged, opts = {}) {
         liveDir: info.liveDir,
       });
     }
+    plannedPlugins.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
     const nextAssetsLockDoc = buildAssetsLockDoc(staged);
     const nextAssetsLockBuf = Buffer.from(`${JSON.stringify(nextAssetsLockDoc, null, 2)}\n`, 'utf8');

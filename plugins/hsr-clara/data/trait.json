@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_clara_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "整备期开始时，若同一行至少有3名角色，获得人数最多羁绊的1名角色。",
+        "descRaw": "整备期开始时，若同一行至少有3名角色，获得人数最多羁绊的1名角色。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_clara_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "整备期开始时，获得人数最多羁绊的1名角色。",
+        "descRaw": "整备期开始时，获得人数最多羁绊的1名角色。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

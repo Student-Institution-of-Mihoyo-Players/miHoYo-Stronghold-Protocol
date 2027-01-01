@@ -1,0 +1,133 @@
+{
+  "lock": 1,
+  "id": "hsr-pom-pom-king",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "3035c2185fdd945f6ea83bed7b1e7ccf78eafede4ac76f8e53f55ffde5c1e105",
+      "bytes": 948
+    },
+    "assets/art/010/avatar.webp": {
+      "sha256": "09628c813773e0248c4faa5563aabc9db9d557cc3af24a8b6a33087e4e20d898",
+      "bytes": 19070
+    },
+    "assets/art/010/illust.webp": {
+      "sha256": "284da0eed98f36b8ae0758326380245d97bc2d2728731852ca1237de1b15ad35",
+      "bytes": 69750
+    },
+    "assets/art/010/portrait.webp": {
+      "sha256": "81d40451151322dd1462f266e8b60effd2d0824ff2dc5d210c3c2e88c42e7081",
+      "bytes": 28252
+    },
+    "assets/spine/010/010.atlas": {
+      "sha256": "0c4ccab5c7638c4c9157df1d3a2c59579febe5fec87eb4280c590399abcbfb18",
+      "bytes": 97
+    },
+    "assets/spine/010/010.png": {
+      "sha256": "6c10094b21bf70571d11978257a2d1476728a8134cf2e96a8ad753a16ab64f7d",
+      "bytes": 524363
+    },
+    "assets/spine/010/010.skel": {
+      "sha256": "4f83d5fba859c50067b9d1306e6cf2698192592631602de6fe06c99e476a43c5",
+      "bytes": 10822
+    },
+    "data/operator.json": {
+      "sha256": "4ae7a51891b22105883a728b445ab1757f833b762e08ce9c8347788c50ba8c90",
+      "bytes": 1828
+    },
+    "data/trait.json": {
+      "sha256": "c4877f2fee5caa38ba84dc6511c30b3f23dba9c95bd6e5baf76cf9f4896d100a",
+      "bytes": 930
+    },
+    "i18n/en.json": {
+      "sha256": "0bb9acd5eb7dc3c9b50ca2fbf3ed4c991adc75ea9dc961c26e0e109253b27b93",
+      "bytes": 2226
+    },
+    "meta/index.js": {
+      "sha256": "1dd44f86d6b3c0c82e87ebc2feee43dd2b6f9e1fa4aaffb9549ac38d6abaf8c4",
+      "bytes": 731
+    },
+    "plugin.json": {
+      "sha256": "4be30be02e888f293cabc51ada4f8a648139f98ae914acd4feccb9caef70f79e",
+      "bytes": 1355
+    },
+    "sim/index.js": {
+      "sha256": "af7284afa98d3c155496a00ced118ca6731ee9bda4716d2b8fa5470a9937f562",
+      "bytes": 4727
+    }
+  },
+  "spine": {
+    "assets/spine/010/010.skel": {
+      "sha256": "4f83d5fba859c50067b9d1306e6cf2698192592631602de6fe06c99e476a43c5",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2,
+        "AimRange": 2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -165,
+        "y": 0,
+        "width": 330,
+        "height": 277.148
+      }
+    }
+  }
+}

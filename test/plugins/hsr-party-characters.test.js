@@ -44,7 +44,9 @@ const CAST = {
   },
 };
 const ADDITIONAL = ['topaz', 'jing-yuan', 'fugue', 'boothill', 'cerydra', 'pearl'];
+const TIER_FIVE = ['clara', 'xueyi', 'jade', 'phainon', 'ashveil', 'aha', 'pom-pom-king'];
 const IDS = [
+  ...TIER_FIVE.map((s) => 'hsr-' + s),
   'currency-protocol',
   ...ADDITIONAL.map((s) => 'hsr-' + s),
   ...Object.keys(CAST).map((slug) => `hsr-${slug}`),
@@ -267,7 +269,7 @@ test('every kit loads and fights in the SES sandbox', async (t) => {
       {
         playerId: 'p1',
         seat: 0,
-        units: [...Object.keys(CAST), ...ADDITIONAL].map((slug, i) => ({
+        units: [...Object.keys(CAST), ...ADDITIONAL, ...TIER_FIVE].map((slug, i) => ({
           kind: 'chess',
           uid: i + 1,
           chessId: chess(slug),
@@ -1956,4 +1958,234 @@ test('Pearl grants refreshes on acquisition and Cerydra raises only active bonds
     assert.equal(ps.layers[bond] - start, n);
     assert.equal(ps.layers[B('combo')] ?? 0, 0);
   }
+});
+
+test('Tier V archive forms compose with their own skills, assets and traits', () => {
+  for (const [i, slug] of TIER_FIVE.entries()) {
+    const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins', 'hsr-' + slug, 'plugin.lock.json'), 'utf8'));
+    const [rig] = Object.values(lock.spine);
+    for (const clip of ['Idle', 'AimRange', 'Start', 'Attack', 'Skill', 'Die'])
+      assert.ok(rig.animations[clip], slug + '/' + clip);
+    for (const art of ['avatar.webp', 'portrait.webp', 'illust.webp'])
+      assert.ok(
+        Object.keys(lock.files).some((file) => file.endsWith('/' + art)),
+        slug + '/' + art,
+      );
+    for (const form of ['a', 'b']) {
+      const rec = built.data.chess[chess(slug, form)];
+      assert.equal(rec.tier, 5);
+      assert.equal(rec.stats.blockCnt, [5, 2, 1, 1, 1, 1, 2][i]);
+      assert.equal(
+        rec.stats.maxHp,
+        (form === 'a' ? [4200, 2200, 2100, 2200, 1200, 1400, 1900] : [5290, 2750, 2650, 2770, 1510, 1750, 2375])[i],
+      );
+      assert.ok(built.data.garrisons[rec.garrisonIds[0]].desc);
+      assert.equal(rec.skill.spCost, [10, 30, 30, 100, 30, 67, 25][i]);
+    }
+  }
+});
+
+test('Clara counts only non-True damage to allies, spends 100 stacks and fires four times', () => {
+  const h = battle([['c', 'clara', 10, 4]]);
+  const c = h.unit('c'),
+    e = h.spawn(WALL, { pos: [10, 5] });
+  for (let i = 0; i < 101; i++) h.b.dealDamage({ source: e, target: c, type: 'arts', amount: 1 });
+  assert.equal(c.mem.claraCharge, 100);
+  c.skill.gainSp(99, 'talent');
+  h.step(2);
+  assert.equal(c.mem.claraCharge, 0);
+  assert.equal(c.s.atkScaleMul, 3);
+  h.b.dealDamage({ source: e, target: c, type: 'true', amount: 10 });
+  assert.equal(c.mem.claraCharge, 0);
+  h.step(190);
+  assert.equal(c.skill.active, false);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Xueyi holds the countdown once, roots enemies and releases them', () => {
+  const h = battle([
+    ['x', 'xueyi', 10, 4],
+    ['y', 'xueyi', 11, 4],
+  ]);
+  const e = h.spawn(WALL, { pos: [10, 5] });
+  const limit = h.b.timeLimit;
+  for (const id of ['x', 'y']) h.unit(id).skill.gainSp(99, 'talent');
+  h.step(4);
+  assert.ok(e.s.flags.noMove);
+  h.step(95);
+  assert.ok(!e.s.flags.noMove);
+  near(h.b.timeLimit - limit, 3, 'shared lock', 0.05);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Jade drains the ally ahead and echoes exactly one True hit to the healthiest mark', () => {
+  const h = battle([
+    ['j', 'jade', 10, 4],
+    ['c', 'clara', 10, 5],
+  ]);
+  const j = h.unit('j'),
+    c = h.unit('c'),
+    a = h.spawn(WALL, { pos: [10, 6] }),
+    b = h.spawn(WALL, { pos: [10, 7] });
+  j.skill.gainSp(99, 'talent');
+  h.step(35);
+  assert.ok(c.hp < c.s.maxHp && c.s.aspd > 100);
+  a.hp = 90000;
+  const before = b.hp;
+  h.b.dealDamage({ source: c, target: a, type: 'arts', amount: 100 });
+  near(before - b.hp, 20, 'echo');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Phainon converts only characters in the initial grid and meteors strike five times', () => {
+  const h = battle([
+    ['p', 'phainon', 10, 4],
+    ['c', 'clara', 10, 5],
+    ['out', 'jade', 10, 2],
+  ]);
+  const p = h.unit('p'),
+    c = h.unit('c');
+  h.spawn(WALL, { pos: [10, 6] });
+  const hits = record(h, 'damageApplied', (ctx) => (ctx.dmg.tags.includes('phainon:meteor') ? 1 : undefined));
+  p.skill.gainSp(150, 'talent');
+  h.step(3);
+  assert.equal(c.deployed, false);
+  assert.ok(h.unit('out').deployed);
+  assert.equal(p.s.blockCnt, 6);
+  h.step(152);
+  assert.equal(hits.length, 5);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Ashveil buffs allies in range and applies defense reduction on skill hits', () => {
+  const h = battle([
+    ['a', 'ashveil', 10, 4],
+    ['c', 'clara', 10, 5],
+  ]);
+  const a = h.unit('a'),
+    e = h.spawn(ARMORED, { pos: [10, 6] });
+  a.skill.gainSp(50, 'talent');
+  h.step(60);
+  near(h.unit('c').s.atk, 312, 'aura');
+  near(e.s.def, 70, 'defense');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Aha starts a Moment and settles its recorded Elation damage once', () => {
+  const h = battle([['a', 'aha', 10, 4]], ELATION_ON);
+  const a = h.unit('a'),
+    e = h.spawn(WALL, { pos: [10, 9] });
+  a.skill.gainSp(99, 'talent');
+  h.step(2);
+  const team = h.b.elation.teams.get('p1');
+  assert.ok(team.until > 0 && team.points >= 67);
+  h.b.emit('hsr:ahaMoment', { ownerId: 'p1', duration: 0.1 });
+  const value = h.b.dealDamage({ source: a, target: e, type: 'phys', amount: a.s.atk, isAttack: true });
+  const before = e.hp;
+  h.step(4);
+  near(before - e.hp, value * 0.1, 'finale');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Pom-Pom King dispatches a train in the facing lane and heals on impact', () => {
+  const h = battle(
+    [
+      ['p', 'pom-pom-king', 10, 4],
+      ['c', 'clara', 10, 5],
+    ],
+    { [B('express_rail')]: { active: true, count: 5, layers: 10 } },
+  );
+  const p = h.unit('p'),
+    c = h.unit('c'),
+    e = h.spawn(WALL, { pos: [10, 7] });
+  const impacts = record(h, 'hsr:trainImpact', (ctx) => ctx.enemy.id);
+  c.hp = 1000;
+  p.skill.gainSp(99, 'talent');
+  h.step(75);
+  assert.deepEqual(impacts, [e.id]);
+  assert.ok(c.hp >= 1320);
+  h.step(90);
+  assert.ok(p.findBuff('bond:trailblazeSilverRail:attack'));
+  assert.ok(e.findBuff('king:track'));
+  assert.deepEqual(h.b.errors, []);
+});
+
+function tierFivePrep(t) {
+  const h = makeMatch({
+    data: built.data,
+    rules: built.rules,
+    mode: 'solo',
+    modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  function deploy(slug, form = 'a') {
+    const id = chess(slug, form);
+    const tile = legalTileFor(h.m, ps, id);
+    const piece = give(h.m, ps, id, 'board', tile);
+    return { piece, tile };
+  }
+  return { h, ps, deploy, start: () => h.m.dispatch(ps, 'onPrepStart', {}) };
+}
+
+test('Tier V Coreflame consumes melee and ranged bench pieces and passes scaled stats into combat', (t) => {
+  const { h, ps, deploy } = tierFivePrep(t);
+  const {
+    piece,
+    tile: [row, col],
+  } = deploy('phainon', 'b');
+  const donor = give(h.m, ps, chess('clara'), 'hand');
+  assert.ok(ps.move(donor.uid, { area: 'board', row, col }, 'RIGHT').ok);
+  assert.equal(ps.find(donor.uid), null);
+  const rangedDonor = give(h.m, ps, chess('jade'), 'hand');
+  assert.ok(ps.move(rangedDonor.uid, { area: 'board', row, col }, 'RIGHT').ok);
+  assert.equal(ps.find(rangedDonor.uid), null);
+  const input = ps.battleInput();
+  const p = input.units.find((u) => u.uid === piece.uid);
+  near(p.coreflame.atkFlat, 156, 'atkFlat');
+  near(p.coreflame.hpFlat, 630, 'hpFlat');
+  near(p.coreflame.defFlat, 46.8, 'defFlat');
+  near(p.coreflame.blockCnt, 1.2, 'blockCnt');
+  const field = makeBattle({ data, stage: flatStage(), players: [input] });
+  field.step();
+  assert.equal(field.unit(piece.uid).s.blockCnt, 2);
+  assert.deepEqual(field.b.errors, []);
+});
+
+test('Tier V Jade makes exactly one purchase free and the Rail unlock grants one King', (t) => {
+  const { ps, deploy, start } = tierFivePrep(t);
+  deploy('jade');
+  start();
+  const slot = { kind: 'chess', id: chess('blade'), basePrice: 4, sold: false, frozen: false };
+  ps.shop.slots[0] = slot;
+  ps.funds = 0;
+  assert.equal(ps.priceOf(slot), 0);
+  assert.ok(ps.buy(0).ok);
+  assert.equal(ps.priceOf({ ...slot, sold: false }), 4);
+  const id = chess('pom-pom-king');
+  const copies = () => ps.allChess().filter((p) => p.id === id).length;
+  const before = copies();
+  ps.addLayers(B('express_rail'), 99);
+  assert.equal(ps._shopUnlocked(id), false);
+  ps.addLayers(B('express_rail'), 1);
+  assert.equal(ps._shopUnlocked(id), true);
+  ps.addLayers(B('express_rail'), 10);
+  assert.equal(copies(), before + 1);
+  deploy('pom-pom-king', 'b');
+  start();
+  assert.equal(ps.counters['silverRail:components'], 2);
+});
+
+test('Tier V elite Clara grants without a full row and elite Aha guarantees a special Miracle', (t) => {
+  const { ps, deploy, start } = tierFivePrep(t);
+  deploy('clara', 'b');
+  const before = ps.round.gainedChess;
+  start();
+  assert.equal(ps.round.gainedChess, before + 1);
+  ps.acquireChess(chess('aha', 'b'));
+  assert.ok(ps.refresh().ok);
+  assert.ok(ps.privateView().shop.slots.some((s) => s?.miracle?.grade === 'aha'));
 });

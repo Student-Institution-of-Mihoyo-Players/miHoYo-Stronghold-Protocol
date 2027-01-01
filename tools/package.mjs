@@ -261,6 +261,9 @@ const SUNDAY_FILES = [
   'i18n/en.json',
 ].map((file) => `plugins/hsr-sunday/${file}`);
 const HSR_META_SCRIPTS = new Set([
+  'hsr-clara',
+  'hsr-jade',
+  'hsr-pom-pom-king',
   'hsr-topaz',
   'hsr-fugue',
   'hsr-cerydra',
@@ -290,6 +293,13 @@ const HSR_NEW_CHARACTER_FILES = [
   'hsr-boothill',
   'hsr-cerydra',
   'hsr-pearl',
+  'hsr-clara',
+  'hsr-xueyi',
+  'hsr-jade',
+  'hsr-phainon',
+  'hsr-ashveil',
+  'hsr-aha',
+  'hsr-pom-pom-king',
   'hsr-blade',
   'hsr-aventurine',
   'hsr-yao-guang',
@@ -402,7 +412,6 @@ const CURRENCY_ROSTER_TEST_FILES = [
   'plugin.lock.json',
   'roster.json',
   'modules/bonds/xianzhou-fleet/README.md',
-  'data/operator.json',
   'data/hide-original.json',
   'i18n/en.json',
 ].map((file) => `plugins/currency-roster-test/${file}`);

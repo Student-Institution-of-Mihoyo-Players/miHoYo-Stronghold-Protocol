@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_phainon_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "整备时可将备战席队友拖给白厄并消耗该队友，获得战斗内10%的薪火增益。",
+        "descRaw": "整备时可将备战席队友拖给白厄并消耗该队友，获得战斗内10%的薪火增益。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_phainon_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "整备时可将备战席队友拖给白厄并消耗该队友，获得战斗内20%的薪火增益。",
+        "descRaw": "整备时可将备战席队友拖给白厄并消耗该队友，获得战斗内20%的薪火增益。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

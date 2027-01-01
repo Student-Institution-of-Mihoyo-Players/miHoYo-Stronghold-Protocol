@@ -215,6 +215,7 @@ export class PlayerRound {
           dir: pieceDir(piece),
           items: (piece.items || []).map((i) => i.id),
         };
+        if (piece.meta?.coreflame) u.coreflame = { ...piece.meta.coreflame };
         if (piece.deployBond) u.deployBond = piece.deployBond;
         const progress = equippedItemProgress(this, piece);
         if (progress) u.itemProgress = progress;

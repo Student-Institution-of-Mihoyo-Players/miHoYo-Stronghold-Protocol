@@ -1,0 +1,70 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_xueyi_one",
+  "name": "雪衣",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 5,
+    "bonds": [
+      "bond_x_currency_protocol_xianzhou_fleet",
+      "bond_x_currency_protocol_follow_up",
+      "bond_x_currency_protocol_break"
+    ],
+    "garrisonIds": { "normal": ["garrison_x_hsr_xueyi_trait"], "golden": ["garrison_x_hsr_xueyi_trait_elite"] }
+  },
+  "forms": {
+    "normal": {
+      "stats": { "maxHp": 2200, "atk": 450, "def": 300, "aspd": 100, "bat": 1.2, "blockCnt": 2 },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": { "maxHp": 2750, "atk": 550, "def": 370, "aspd": 100, "bat": 1.2, "blockCnt": 2 },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_xueyi_skill",
+      "name": "天罚贯身",
+      "desc": "对范围内敌人造成60%攻击力的伤害，每件在场装备增加30%，削韧200。锁定倒计时并禁止范围内敌人移动3秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 3,
+      "spCost": 30,
+      "initSp": 20,
+      "bb": { "end_cooldown": 15 },
+      "default": true
+    }
+  ],
+  "traitBase": { "desc": "普攻攻击2名敌人，各造成50%攻击力的伤害并削韧20。星槎命中时削韧40。" },
+  "kit": "generic",
+  "basicCombat": { "atkScale": 0.5, "maxTargets": 2 }
+}

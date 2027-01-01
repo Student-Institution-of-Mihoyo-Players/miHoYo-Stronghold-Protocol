@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_jade_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "每次整备首位购买的角色免费，其与自身已激活羁绊各+5层。",
+        "descRaw": "每次整备首位购买的角色免费，其与自身已激活羁绊各+5层。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_jade_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "每次整备首位购买的角色免费，其与自身已激活羁绊各+10层。",
+        "descRaw": "每次整备首位购买的角色免费，其与自身已激活羁绊各+10层。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

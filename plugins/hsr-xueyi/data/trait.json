@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_xueyi_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "自身羁绊每5层，使技能范围内敌人受到的伤害+1%。",
+        "descRaw": "自身羁绊每5层，使技能范围内敌人受到的伤害+1%。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_xueyi_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "自身羁绊每5层，使技能范围内敌人受到的伤害+2%。",
+        "descRaw": "自身羁绊每5层，使技能范围内敌人受到的伤害+2%。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

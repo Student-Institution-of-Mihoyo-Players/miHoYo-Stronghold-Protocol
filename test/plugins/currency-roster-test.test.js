@@ -25,7 +25,12 @@ import { createDataStore } from '../../public/js/data.js';
 import { composed } from '../helpers/currencyRoster.js';
 
 // The shop shows roster placeholders under this name.
-const shown = (name) => `${name}[未实现]`;
+const shown = (name) =>
+  name === '星神阿哈'
+    ? '星神★阿哈'
+    : ['克拉拉', '白厄', '雪衣', '翡翠', '不死途', '帕姆王'].includes(name)
+      ? name
+      : `${name}[未实现]`;
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
 // The chess ID of a roster character: its placeholder, or its own plugin once it has one ('012_a' is Blade's normal form).
 const rosterChess = (data, key) => {
@@ -77,11 +82,14 @@ test('The Grand Restaurant counts bench members and repeats only subsequent gain
   assert.ok(third);
   assert.equal(ps.bonds[id].active, true);
   assert.equal(ps.privateView().bonds.find((b) => b.bondId === id).countsHand, true);
-  assert.equal(ps.layers[id], 1);
-  get('007');
-  assert.equal(ps.layers[id], 3);
+  // Phainon has no acquisition grant. Exercise a remaining gain template instead.
+  assert.equal(ps.layers[id] ?? 0, 0);
+  const area = 'bond_x_currency_protocol_area_attack';
+  const old = ps.layers[area] ?? 0;
+  get('026');
+  assert.equal(ps.layers[area], old + 2);
   const letters = () => ps.counters['grandRestaurant:pendingLetters'] ?? 0;
-  ps.addLayers(id, 46);
+  ps.addLayers(id, 49);
   assert.equal(letters(), 0);
   ps.addLayers(id, 101);
   assert.equal(letters(), 3);
@@ -109,9 +117,9 @@ test('The Grand Restaurant counts bench members and repeats only subsequent gain
   get('009');
   assert.equal(ps.shop.freeRefreshes, free + 5);
   assert.equal(ps.counters['mydei:pending'], 3);
-  const layers = ps.layers[id];
-  get('007');
-  assert.equal(ps.layers[id], layers + 3);
+  const layers = ps.layers[area];
+  get('026');
+  assert.equal(ps.layers[area], layers + 3);
   assert.equal(ps.counters['mydei:pending'], 2);
   // Old stacks neither trigger nor carry into Mydei's first grant of a new round.
   h.m.round++;
@@ -161,7 +169,7 @@ test('Grand Restaurant transformation snapshots membership after removing the ca
       }
 
       const before = ps.layers[targetBond] ?? 0;
-      const next = ps.transformChess(carrier, chess('005'));
+      const next = ps.transformChess(carrier, chess('026'));
       assert.ok(next);
       assert.equal(ps.find(carrier.uid), null);
       assert.equal(ps.bonds[id].count, activates ? 3 : 2);
@@ -649,9 +657,12 @@ test('Defender bond composes the roster members and localized layer tooltip', as
   const set = composed(t, ['hsr-yunli', 'hsr-fu-xuan', 'hsr-pearl'], true);
   const records = Object.values(set.data.chess);
   const members = records.filter(
-    (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
+    (c) =>
+      (c.charId.startsWith('char_x_currency_roster_test_') || c.charId === 'char_x_hsr_phainon_one') &&
+      !c.isGolden &&
+      c.bonds.includes(id),
   );
-  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['007']);
+  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['one']);
   for (const name of ['yunli', 'fu_xuan', 'pearl'])
     assert.ok(records.some((c) => c.charId.startsWith(`char_x_hsr_${name}_`) && c.bonds.includes(id)));
   assert.deepEqual(set.data.bonds[id].thresholds, [2, 3]);
@@ -855,12 +866,12 @@ test('Defender redeploys Hyacine after Little Ica has been retired, and her skil
       bonds: { [id]: { active: true, tier: 2, layers: 30, count: 3 } },
       units: [
         { uid: 1, chessId, row: 10, col: 5, dir: 'RIGHT' },
-        { uid: 3, chessId: 'chess_x_currency_roster_test_007_a', row: 10, col: 6, dir: 'RIGHT' },
+        { uid: 3, chessId: 'chess_x_hsr_phainon_one_a', row: 10, col: 6, dir: 'RIGHT' },
       ],
     });
     h.b.start();
     const hyacine = h.unit(chessId);
-    const ally = h.unit('chess_x_currency_roster_test_007_a');
+    const ally = h.unit('chess_x_hsr_phainon_one_a');
     const foe = h.spawn('dummy', {
       pos: [10, 9],
       routeIndex: 0,
@@ -977,9 +988,12 @@ test('Follow-Up counts roster and standalone members and localizes all three tie
   const set = composed(t, ['hsr-feixiao', 'hsr-mydei', 'hsr-robin', 'hsr-tribbie'], true);
   const records = Object.values(set.data.chess);
   const members = records.filter(
-    (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
+    (c) =>
+      (c.charId.startsWith('char_x_currency_roster_test_') || c.charId === 'char_x_hsr_xueyi_one') &&
+      !c.isGolden &&
+      c.bonds.includes(id),
   );
-  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['004']);
+  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['one']);
   assert.ok(records.some((c) => c.charId.startsWith('char_x_hsr_feixiao') && c.bonds.includes(id)));
   assert.deepEqual(set.data.bonds[id].thresholds, [2, 3, 5]);
   // Exercise the real lobby bond counter: distinct base characters on the board, not copies or bench pieces.
@@ -1891,7 +1905,7 @@ test('Thousand Stars Guild grants one refresh per character merge or promotion, 
   assert.ok(ps.promote(outsider));
   assert.equal(ps.promote(outsider), false);
   assert.equal(ps.shop.freeRefreshes, 1);
-  const id = 'chess_x_currency_roster_test_005_a';
+  const id = 'chess_x_hsr_jade_one_a';
   const need = ps.gd.mergeCount(id);
   for (let i = 0; i < need; i++) assert.ok(ps.acquireChess(id));
   assert.equal(ps.stats.merges, 1);
@@ -1905,7 +1919,7 @@ test('Thousand Stars Guild checks the post-recompute three-member tier consisten
     const { ps, h, add } = guildRoom(t);
     ps.bondCountBonus = { [GUILD]: 1 }; // one virtual member
     add('048_a'); // Guild #1 on regular Bench
-    const mergeId = 'chess_x_currency_roster_test_002_a';
+    const mergeId = 'chess_x_hsr_clara_one_a';
     const need = ps.gd.mergeCount(mergeId);
     for (let i = 0; i < need - 1; i++) add('002_a');
     while (ps.hand.includes(null)) add('010_a');
@@ -2016,7 +2030,7 @@ test('Thousand Stars Guild keeps each owner’s initial Elite bonus through defe
     return {
       b,
       guild: find('topaz_one_b'),
-      other: find('010_b'),
+      other: find('pom_pom_king_one_b'),
       normal: find('pearl_one_a'),
       helper: b.getPlayer('helper').units[0],
     };
@@ -2582,7 +2596,7 @@ test('Galactic Voyager grants active bonds once and repeats eligible prep-end tr
       .map((p) => p.uid)
       .sort(),
   );
-  assert.equal(cue.uids.length, 2);
+  assert.equal(cue.uids.length, 1, 'only Rappa retains a preparation-end trait');
 });
 
 const PHANTASMOON = 'bond_x_currency_protocol_phantasmoon_games';

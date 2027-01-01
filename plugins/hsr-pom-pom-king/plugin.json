@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-pom-pom-king",
+  "name": { "zh": "星穹铁道 · 帕姆王", "en": "HSR · Pom-Pom King" },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add", "meta.code"],
+  "requires": { "currency-protocol": "^0.1.21" },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": { "sim": "sim/index.js", "meta": "meta/index.js" },
+  "i18n": { "en": "i18n/en.json" },
+  "description": {
+    "zh": "普攻治疗友方50%攻击力。列车冲撞后立即治疗范围内友方100%攻击力。",
+    "en": "Basic attacks heal for 50% ATK. Train impacts heal allies in range for 100% ATK."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_pom_pom_king_one": {
+        "avatar": "assets/art/010/avatar.webp",
+        "portrait": "assets/art/010/portrait.webp",
+        "illust": "assets/art/010/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/010/010.skel",
+            "atlas": "assets/spine/010/010.atlas",
+            "textures": ["assets/spine/010/010.png"]
+          }
+        }
+      }
+    }
+  }
+}

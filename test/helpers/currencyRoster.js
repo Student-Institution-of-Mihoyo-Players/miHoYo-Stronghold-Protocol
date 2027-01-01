@@ -9,7 +9,20 @@ import { buildContentSet } from '../../server/plugins/contentSet.js';
 
 export function composed(t, extraIds = [], withOverlay = false) {
   const f = fixture(t);
-  const ids = ['currency-protocol', 'currency-roster-test', ...extraIds];
+  const ids = [
+    ...new Set([
+      'currency-protocol',
+      'currency-roster-test',
+      'hsr-clara',
+      'hsr-xueyi',
+      'hsr-jade',
+      'hsr-phainon',
+      'hsr-ashveil',
+      'hsr-aha',
+      'hsr-pom-pom-king',
+      ...extraIds,
+    ]),
+  ];
   let hasScript = false;
   for (const id of ids) {
     const dir = path.join(ROOT, 'plugins', id);

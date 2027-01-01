@@ -1,0 +1,39 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-phainon",
+  "name": { "zh": "星穹铁道 · 白厄", "en": "HSR · Phainon" },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": { "currency-protocol": "^0.1.21" },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": { "sim": "sim/index.js" },
+  "i18n": { "en": "i18n/en.json" },
+  "description": {
+    "zh": "转化薪火时移除该角色，获得其100%攻击力、50%生命上限、30%防御和100%阻挡。",
+    "en": "Consume each Coreflame ally to inherit 100% ATK, 50% Max HP, 30% DEF and all Block."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_phainon_one": {
+        "avatar": "assets/art/007/avatar.webp",
+        "portrait": "assets/art/007/portrait.webp",
+        "illust": "assets/art/007/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/007/007.skel",
+            "atlas": "assets/spine/007/007.atlas",
+            "textures": ["assets/spine/007/007.png"]
+          }
+        }
+      }
+    },
+    "skills": { "skx_hsr_phainon_skill": "assets/art/007/skill.png" }
+  }
+}

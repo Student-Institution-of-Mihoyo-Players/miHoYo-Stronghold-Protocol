@@ -1,0 +1,58 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_clara_one",
+  "name": "克拉拉",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 5,
+    "bonds": ["bond_x_currency_protocol_stellar_travelers", "bond_x_currency_protocol_little_giants"],
+    "garrisonIds": { "normal": ["garrison_x_hsr_clara_trait"], "golden": ["garrison_x_hsr_clara_trait_elite"] }
+  },
+  "forms": {
+    "normal": {
+      "stats": { "maxHp": 4200, "atk": 260, "def": 520, "aspd": 100, "bat": 1.6, "blockCnt": 5 },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": { "maxHp": 5290, "atk": 320, "def": 650, "aspd": 100, "bat": 1.6, "blockCnt": 5 },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_clara_skill",
+      "name": "是约定不是命令",
+      "desc": "消耗全部强化，扩大范围。接下来4次攻击命中至多3名敌人，造成（200+消耗层数）%攻击力的伤害。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": -1,
+      "spCost": 10,
+      "initSp": 5,
+      "bb": { "end_cooldown": 5 },
+      "default": true
+    }
+  ],
+  "traitBase": { "desc": "自身更易受到攻击。友方单位每受到一次非真实伤害获得1层强化，最多100层。" },
+  "kit": "generic",
+  "basicCombat": {}
+}

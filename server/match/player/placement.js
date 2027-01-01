@@ -259,9 +259,28 @@ export class PlayerPlacement {
 
   _moveChessToBoard(loc, r, c, dir = 'RIGHT', selected = undefined) {
     const piece = loc.piece;
-    if (!inField(r, c) || !this._legal(piece, r, c)) return fail(ERR.BAD_TILE);
+    if (!inField(r, c)) return fail(ERR.BAD_TILE);
     const key = tileKey(r, c);
     const occ = this.board.get(key) || null;
+    // Coreflame consumes a bench drop only, regardless of the donor's deployment tile class.
+    if (loc.area === 'hand' && occ?.kind === 'chess' && this.gd.chess(occ.id)?.charId === 'char_x_hsr_phainon_one') {
+      const stats = this.gd.chess(piece.id).stats;
+      const divisor = this.gd.isGolden(occ.id) ? 5 : 10;
+      const bonus = (occ.meta.coreflame ??= { atkFlat: 0, hpFlat: 0, defFlat: 0, blockCnt: 0 });
+      bonus.atkFlat += stats.atk / divisor;
+      bonus.hpFlat += (stats.maxHp * 0.5) / divisor;
+      bonus.defFlat += (stats.def * 0.3) / divisor;
+      bonus.blockCnt += stats.blockCnt / divisor;
+      this._detach(loc);
+      this.removeTokensOf(piece.uid);
+      for (const item of piece.items ?? []) this.stow(item, { allowTemp: true });
+      piece.items = [];
+      this.returnCopies(piece);
+      this.checkItemMerges();
+      this.recompute();
+      return OK;
+    }
+    if (!this._legal(piece, r, c)) return fail(ERR.BAD_TILE);
     if (occ === piece) return this._reorient(piece, dir);
     if (loc.area === 'board') {
       // board → board: move or swap (the occupant must be legal on the source tile and keeps its own facing); an

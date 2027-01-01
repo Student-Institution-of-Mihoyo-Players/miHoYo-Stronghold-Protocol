@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_clara_one_a": {
+        "name": "Clara",
+        "skill": {
+          "name": "Promise, Not Command",
+          "desc": "Spend all stacks. The next four attacks reach up to three enemies in an expanded area for (200 + stacks spent)% ATK.",
+          "descRaw": "Spend all stacks. The next four attacks reach up to three enemies in an expanded area for (200 + stacks spent)% ATK."
+        },
+        "skills": [
+          {
+            "name": "Promise, Not Command",
+            "desc": "Spend all stacks. The next four attacks reach up to three enemies in an expanded area for (200 + stacks spent)% ATK.",
+            "descRaw": "Spend all stacks. The next four attacks reach up to three enemies in an expanded area for (200 + stacks spent)% ATK."
+          }
+        ],
+        "trait": {
+          "desc": "Draws enemy fire. Each non-True hit on an ally grants one stack, up to 100.",
+          "descRaw": "Draws enemy fire. Each non-True hit on an ally grants one stack, up to 100."
+        }
+      },
+      "chess_x_hsr_clara_one_b": {
+        "name": "Clara",
+        "skill": {
+          "name": "Promise, Not Command",
+          "desc": "Spend all stacks. The next four attacks reach up to three enemies in an expanded area for (200 + stacks spent)% ATK.",
+          "descRaw": "Spend all stacks. The next four attacks reach up to three enemies in an expanded area for (200 + stacks spent)% ATK."
+        },
+        "skills": [
+          {
+            "name": "Promise, Not Command",
+            "desc": "Spend all stacks. The next four attacks reach up to three enemies in an expanded area for (200 + stacks spent)% ATK.",
+            "descRaw": "Spend all stacks. The next four attacks reach up to three enemies in an expanded area for (200 + stacks spent)% ATK."
+          }
+        ],
+        "trait": {
+          "desc": "Draws enemy fire. Each non-True hit on an ally grants one stack, up to 100.",
+          "descRaw": "Draws enemy fire. Each non-True hit on an ally grants one stack, up to 100."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_clara_trait": {
+        "eventTypeDesc": "Preparation",
+        "desc": "At prep start, if a row has at least three characters, gain a character from a most numerous bond.",
+        "descRaw": "At prep start, if a row has at least three characters, gain a character from a most numerous bond."
+      },
+      "garrison_x_hsr_clara_trait_elite": {
+        "eventTypeDesc": "Preparation",
+        "desc": "At prep start, gain a character from a most numerous bond.",
+        "descRaw": "At prep start, gain a character from a most numerous bond."
+      }
+    }
+  }
+}

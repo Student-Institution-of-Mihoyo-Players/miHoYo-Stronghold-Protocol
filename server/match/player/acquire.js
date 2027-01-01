@@ -150,6 +150,11 @@ export class PlayerAcquire {
     // decision of 2026-10-06; pieceRoundCount). Only the sale price carries over (carrySellPrice).
     copies += this.m.pool.take(baseId, Math.max(0, this.gd.goldenCopies - copies), { overdraw: true });
     const elite = this.newPiece('chess', goldenId, { poolCopies: copies });
+    for (const { piece } of consumed)
+      if (piece.meta?.coreflame) {
+        const bonus = (elite.meta.coreflame ??= { atkFlat: 0, hpFlat: 0, defFlat: 0, blockCnt: 0 });
+        for (const key of Object.keys(bonus)) bonus[key] += piece.meta.coreflame[key];
+      }
     carrySellPrice(
       elite,
       consumed.map((l) => l.piece),

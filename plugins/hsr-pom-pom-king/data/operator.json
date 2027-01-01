@@ -1,0 +1,79 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_pom_pom_king_one",
+  "name": "帕姆王",
+  "position": "RANGED",
+  "attackKind": "heal",
+  "dmgType": "heal",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 5,
+    "bonds": ["bond_x_currency_protocol_express_rail"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_pom_pom_king_trait"],
+      "golden": ["garrison_x_hsr_pom_pom_king_trait_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": { "maxHp": 1900, "atk": 320, "def": 320, "aspd": 100, "bat": 1.6, "blockCnt": 2 },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-2, 1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1]
+      ]
+    },
+    "elite": {
+      "stats": { "maxHp": 2375, "atk": 395, "def": 395, "aspd": 100, "bat": 1.6, "blockCnt": 2 },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-2, 1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_pom_pom_king_skill",
+      "name": "星穹列车，出击！",
+      "desc": "令星穹列车沿帕姆王所在位置和方向额外冲撞一次。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 25,
+      "initSp": 10,
+      "bb": { "end_cooldown": 15 },
+      "default": true
+    }
+  ],
+  "traitBase": { "desc": "普攻治疗友方50%攻击力。列车冲撞后立即治疗范围内友方100%攻击力。" },
+  "kit": "generic",
+  "basicCombat": { "healScale": 0.5 }
+}

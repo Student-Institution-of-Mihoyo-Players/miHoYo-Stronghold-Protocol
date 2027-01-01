@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_xueyi_one_a": {
+        "name": "Xueyi",
+        "skill": {
+          "name": "Divine Castigation",
+          "desc": "Deal 60% ATK plus 30% per equipped item on the field and reduce Toughness by 200. Lock the countdown and immobilize enemies in range for 3s.",
+          "descRaw": "Deal 60% ATK plus 30% per equipped item on the field and reduce Toughness by 200. Lock the countdown and immobilize enemies in range for 3s."
+        },
+        "skills": [
+          {
+            "name": "Divine Castigation",
+            "desc": "Deal 60% ATK plus 30% per equipped item on the field and reduce Toughness by 200. Lock the countdown and immobilize enemies in range for 3s.",
+            "descRaw": "Deal 60% ATK plus 30% per equipped item on the field and reduce Toughness by 200. Lock the countdown and immobilize enemies in range for 3s."
+          }
+        ],
+        "trait": {
+          "desc": "Basic attacks hit two enemies for 50% ATK and reduce Toughness by 20. Starskiff hits reduce it by 40.",
+          "descRaw": "Basic attacks hit two enemies for 50% ATK and reduce Toughness by 20. Starskiff hits reduce it by 40."
+        }
+      },
+      "chess_x_hsr_xueyi_one_b": {
+        "name": "Xueyi",
+        "skill": {
+          "name": "Divine Castigation",
+          "desc": "Deal 60% ATK plus 30% per equipped item on the field and reduce Toughness by 200. Lock the countdown and immobilize enemies in range for 3s.",
+          "descRaw": "Deal 60% ATK plus 30% per equipped item on the field and reduce Toughness by 200. Lock the countdown and immobilize enemies in range for 3s."
+        },
+        "skills": [
+          {
+            "name": "Divine Castigation",
+            "desc": "Deal 60% ATK plus 30% per equipped item on the field and reduce Toughness by 200. Lock the countdown and immobilize enemies in range for 3s.",
+            "descRaw": "Deal 60% ATK plus 30% per equipped item on the field and reduce Toughness by 200. Lock the countdown and immobilize enemies in range for 3s."
+          }
+        ],
+        "trait": {
+          "desc": "Basic attacks hit two enemies for 50% ATK and reduce Toughness by 20. Starskiff hits reduce it by 40.",
+          "descRaw": "Basic attacks hit two enemies for 50% ATK and reduce Toughness by 20. Starskiff hits reduce it by 40."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_xueyi_trait": {
+        "eventTypeDesc": "Combat",
+        "desc": "Every five bond layers increase damage taken in the skill area by 1%.",
+        "descRaw": "Every five bond layers increase damage taken in the skill area by 1%."
+      },
+      "garrison_x_hsr_xueyi_trait_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "Every five bond layers increase damage taken in the skill area by 2%.",
+        "descRaw": "Every five bond layers increase damage taken in the skill area by 2%."
+      }
+    }
+  }
+}

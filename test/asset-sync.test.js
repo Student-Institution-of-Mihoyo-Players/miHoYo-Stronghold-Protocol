@@ -682,3 +682,115 @@ test('assets:pull preserves Prettier formatting of plugin.json (e.g. single-line
     assert.equal(await prettier.check(updatedText, prettierOpts), true, `${id}/plugin.json must remain Prettier-clean`);
   }
 });
+
+test('assets:pull packs required script dependencies before alphabetically earlier dependents', async (t) => {
+  const { gameRoot, assetsRoot } = makeWorkspace(t);
+  const { cpFilesV1 } = setupInitialGamePlugins(gameRoot);
+  fs.rmSync(path.join(gameRoot, 'plugins', 'hsr-march-test'), { recursive: true, force: true });
+  fs.rmSync(path.join(gameRoot, 'tools', 'assets', 'march7-release.json'), { force: true });
+
+  // zzz-script-dep is a script plugin sorting alphabetically AFTER aaa-dependent.
+  const depFiles = { 'assets/art/dep.png': png(8, 8, [10, 20, 30, 255]) };
+  const depDir = writePlugin(
+    path.join(gameRoot, 'plugins', 'zzz-script-dep'),
+    {
+      $schema: '../../schemas/plugin.schema.json',
+      manifest: 2,
+      id: 'zzz-script-dep',
+      name: 'ZZZ Script Dep',
+      version: '1.0.0',
+      app: '>=0.4.0 <0.5.0',
+      api: 3,
+      class: 'script',
+      scope: ['room'],
+      permissions: ['sim.code', 'assets.add'],
+      entry: { sim: 'sim/index.js' },
+      assets: { bonds: { bond_x_zzz_script_dep_test: 'assets/art/dep.png' } },
+    },
+    {
+      'sim/index.js': 'export default function setup() {}\n',
+      ...depFiles,
+    },
+  );
+  const depPack = packPlugin(depDir, { dataDir: path.join(REPO_ROOT, 'data') });
+  assert.equal(depPack.wrote, true, JSON.stringify(depPack.build));
+
+  // aaa-dependent has an operator trait so checkPluginFolder composes its required plugins.
+  const clientFiles = { 'assets/art/client.png': png(8, 8, [30, 40, 50, 255]) };
+  const clientDir = writePlugin(
+    path.join(gameRoot, 'plugins', 'aaa-dependent'),
+    {
+      $schema: '../../schemas/plugin.schema.json',
+      manifest: 2,
+      id: 'aaa-dependent',
+      name: 'AAA Dependent',
+      version: '1.0.0',
+      app: '>=0.4.0 <0.5.0',
+      api: 3,
+      class: 'content',
+      scope: ['room'],
+      requires: { 'currency-protocol': '^0.1.21', 'zzz-script-dep': '^1.0.0' },
+      permissions: ['data.add', 'dsl', 'assets.add'],
+      operators: ['data/operator.json'],
+      assets: { bonds: { bond_x_aaa_dependent_test: 'assets/art/client.png' } },
+    },
+    {
+      'data/operator.json': JSON.stringify(
+        {
+          op: 1,
+          charId: 'char_x_aaa_dependent_one',
+          name: 'AAA',
+          position: 'MELEE',
+          profession: 'WARRIOR',
+          subProfessionId: 'fighter',
+          rarity: 6,
+          as: 'chess',
+          chess: { tier: 1, bonds: ['yanShip'] },
+          forms: {
+            normal: { stats: { maxHp: 1000, atk: 200, def: 100, aspd: 100, bat: 1, blockCnt: 1 }, rangeGrid: [[0, 0]] },
+            elite: { stats: { maxHp: 1200, atk: 240, def: 120, aspd: 100, bat: 1, blockCnt: 1 }, rangeGrid: [[0, 0]] },
+          },
+          skills: [
+            {
+              skillId: 'skx_aaa_dependent_skill',
+              name: 'AAA Skill',
+              desc: 'test',
+              skillType: 'AUTO',
+              spType: 'INCREASE_WITH_TIME',
+              duration: 0,
+              spCost: 10,
+              initSp: 0,
+              default: true,
+            },
+          ],
+          trait: {
+            desc: '测试特性',
+            dsl: { dsl: 1, meta: { on: [{ when: 'gain', do: [{ funds: { amount: 1 } }] }] } },
+          },
+          kit: 'generic',
+          art: { ref: 'char_140_whitew' },
+        },
+        null,
+        2,
+      ),
+      ...clientFiles,
+    },
+  );
+  const clientPack = packPlugin(clientDir, { dataDir: path.join(REPO_ROOT, 'data') });
+  assert.equal(clientPack.wrote, true, JSON.stringify(clientPack.build));
+  assert.deepEqual(clientPack.check?.problems, [], JSON.stringify(clientPack.check?.issues));
+
+  const { bundlePath } = buildAssetsRepoBundle(assetsRoot, [
+    { id: 'aaa-dependent', version: '1.0.0', files: clientFiles },
+    { id: 'currency-protocol', version: '0.1.21', files: cpFilesV1 },
+    { id: 'zzz-script-dep', version: '1.0.0', files: depFiles },
+  ]);
+
+  const res = await pullAssets({
+    root: gameRoot,
+    local: bundlePath,
+    dataDir: path.join(REPO_ROOT, 'data'),
+  });
+  assert.equal(res.ok, true);
+  assert.equal(checkAssetsLock(gameRoot).ok, true);
+});

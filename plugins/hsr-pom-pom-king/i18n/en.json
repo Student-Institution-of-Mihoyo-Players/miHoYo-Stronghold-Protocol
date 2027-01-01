@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_pom_pom_king_one_a": {
+        "name": "Pom-Pom King",
+        "skill": {
+          "name": "Astral Express, Depart!",
+          "desc": "Send an extra train down the lane Pom-Pom King is facing.",
+          "descRaw": "Send an extra train down the lane Pom-Pom King is facing."
+        },
+        "skills": [
+          {
+            "name": "Astral Express, Depart!",
+            "desc": "Send an extra train down the lane Pom-Pom King is facing.",
+            "descRaw": "Send an extra train down the lane Pom-Pom King is facing."
+          }
+        ],
+        "trait": {
+          "desc": "Basic attacks heal for 50% ATK. Train impacts heal allies in range for 100% ATK.",
+          "descRaw": "Basic attacks heal for 50% ATK. Train impacts heal allies in range for 100% ATK."
+        }
+      },
+      "chess_x_hsr_pom_pom_king_one_b": {
+        "name": "Pom-Pom King",
+        "skill": {
+          "name": "Astral Express, Depart!",
+          "desc": "Send an extra train down the lane Pom-Pom King is facing.",
+          "descRaw": "Send an extra train down the lane Pom-Pom King is facing."
+        },
+        "skills": [
+          {
+            "name": "Astral Express, Depart!",
+            "desc": "Send an extra train down the lane Pom-Pom King is facing.",
+            "descRaw": "Send an extra train down the lane Pom-Pom King is facing."
+          }
+        ],
+        "trait": {
+          "desc": "Basic attacks heal for 50% ATK. Train impacts heal allies in range for 100% ATK.",
+          "descRaw": "Basic attacks heal for 50% ATK. Train impacts heal allies in range for 100% ATK."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_pom_pom_king_trait": {
+        "eventTypeDesc": "Preparation",
+        "desc": "Gain 1 Train Modification Component(s) at prep start.",
+        "descRaw": "Gain 1 Train Modification Component(s) at prep start."
+      },
+      "garrison_x_hsr_pom_pom_king_trait_elite": {
+        "eventTypeDesc": "Preparation",
+        "desc": "Gain 2 Train Modification Component(s) at prep start.",
+        "descRaw": "Gain 2 Train Modification Component(s) at prep start."
+      }
+    }
+  }
+}

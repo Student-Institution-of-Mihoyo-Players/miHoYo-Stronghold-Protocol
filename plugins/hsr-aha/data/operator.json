@@ -1,0 +1,70 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_aha_one",
+  "name": "星神★阿哈",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 5,
+    "bonds": ["bond_x_currency_protocol_elation"],
+    "garrisonIds": { "normal": ["garrison_x_hsr_aha_trait"], "golden": ["garrison_x_hsr_aha_trait_elite"] }
+  },
+  "forms": {
+    "normal": {
+      "stats": { "maxHp": 1400, "atk": 430, "def": 115, "aspd": 100, "bat": 1.9, "blockCnt": 1 },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [2, 0]
+      ]
+    },
+    "elite": {
+      "stats": { "maxHp": 1750, "atk": 530, "def": 140, "aspd": 100, "bat": 1.9, "blockCnt": 1 },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [2, 0]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_aha_skill",
+      "name": "啊哈！宇宙笑点大爆炸",
+      "desc": "获得67点笑点，触发阿哈时刻。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 67,
+      "initSp": 50,
+      "bb": { "end_cooldown": 20 },
+      "default": true
+    }
+  ],
+  "traitBase": { "desc": "阿哈时刻结束时，将期间欢愉伤害总和的10%作为真实伤害均摊给敌方，首领合计至少分摊50%。" },
+  "kit": "generic",
+  "basicCombat": {}
+}

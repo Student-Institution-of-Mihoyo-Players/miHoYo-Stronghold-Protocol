@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_pom_pom_king_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "整备期开始时获得1个列车改装组件。",
+        "descRaw": "整备期开始时获得1个列车改装组件。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_pom_pom_king_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "整备期开始时获得2个列车改装组件。",
+        "descRaw": "整备期开始时获得2个列车改装组件。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}
