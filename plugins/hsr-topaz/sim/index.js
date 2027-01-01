@@ -42,6 +42,59 @@ function syncRange(b, owner) {
 }
 const inRange = (owner, p) => owner.rangeKeys.includes(p.y * constants.COLS + p.x);
 const prey = (b, owner) => b.enemiesInKeys(owner.rangeKeys, owner.mem.topaz.pet, { canHitFly: false });
+
+// Use the very same two-tile path to decide whether patrol should stop and to settle the attack.
+function dashPlan(b, owner, from, target) {
+  if (!inRange(owner, from)) return null;
+  const dx = Math.round(target.x) - from.x;
+  const dy = Math.round(target.y) - from.y;
+  const length = Math.max(Math.abs(dx), Math.abs(dy));
+  const [x, y] = length ? [dx / length, dy / length] : steps[['UP', 'RIGHT', 'DOWN', 'LEFT'].indexOf(owner.dir)];
+  const keys = [from.y * constants.COLS + from.x];
+  let landing = null;
+  for (let i = 1; i <= 2; i++) {
+    const p = { x: from.x + Math.round(i * x), y: from.y + Math.round(i * y) };
+    if (!walkable(b, p.y, p.x)) break;
+    keys.push(p.y * constants.COLS + p.x);
+    landing = p;
+  }
+  const targets = b.enemiesInKeys(keys, owner.mem.topaz.pet, { canHitFly: false });
+  return targets.length ? { targets, landing } : null;
+}
+
+function viableDash(b, owner, from, pool, preferred = null) {
+  if (preferred) {
+    const plan = dashPlan(b, owner, from, preferred);
+    if (plan) return plan;
+  }
+  for (const target of pool) {
+    if (target === preferred) continue;
+    const plan = dashPlan(b, owner, from, target);
+    if (plan) return plan;
+  }
+  return null;
+}
+
+// Find an in-range launch tile reachable by walking, not by teleporting over a fence.
+// BFS chooses the shortest route, with deterministic cardinal step order.
+function nextLaunchStep(b, owner, pet, pool) {
+  if (!pool.length) return null;
+  const queue = [{ x: pet.x, y: pet.y, first: null }];
+  const seen = new Set([pet.y * constants.COLS + pet.x]);
+  for (let i = 0; i < queue.length; i++) {
+    const from = queue[i];
+    for (const [dx, dy] of steps) {
+      const p = { x: from.x + dx, y: from.y + dy };
+      const key = p.y * constants.COLS + p.x;
+      if (seen.has(key) || !inRange(owner, p) || !walkable(b, p.y, p.x)) continue;
+      seen.add(key);
+      const first = from.first ?? p;
+      if (viableDash(b, owner, p, pool)) return first;
+      queue.push({ ...p, first });
+    }
+  }
+  return null;
+}
 // Occupancy changes atomically on a tile. Publish intermediate positions to the
 // same snapshots used by live clients, spectators and replays.
 function travel(state, to, duration, patrol = false) {
@@ -64,7 +117,7 @@ function pursue(b, owner, dt) {
         pet.s.flags.stun ||
         !inRange(owner, moving) ||
         !walkable(b, moving.y, moving.x) ||
-        prey(b, owner).length)
+        viableDash(b, owner, pet, prey(b, owner)))
     ) {
       travel(state, pet, 0.18);
       return;
@@ -97,7 +150,15 @@ function pursue(b, owner, dt) {
     }
     return;
   }
-  if (pet.blocking.length || pet.s.flags.stun || prey(b, owner).length) return;
+  if (pet.blocking.length || pet.s.flags.stun) return;
+  const pool = prey(b, owner);
+  if (viableDash(b, owner, pet, pool)) return;
+  const launchStep = nextLaunchStep(b, owner, pet, pool);
+  if (launchStep) {
+    state.patrol = [launchStep.x - pet.x, launchStep.y - pet.y];
+    travel(state, launchStep, 1 / pet.def.raw.patrolSpeed, true);
+    return;
+  }
   const [dx, dy] = state.patrol;
   // Reverse at the edge. Turn sideways only when the lane is blocked.
   for (const [x, y] of [
@@ -115,24 +176,13 @@ function pursue(b, owner, dt) {
   }
 }
 function charge(b, owner, ctx) {
-  const pet = ctx.attacker,
-    pool = prey(b, owner);
-  const target = ctx.targets.find((e) => pool.includes(e)) ?? pool[0];
-  ctx.targets = [];
-  if (!target || !inRange(owner, pet)) return;
-  const dx = Math.round(target.x) - pet.x,
-    dy = Math.round(target.y) - pet.y;
-  const length = Math.max(Math.abs(dx), Math.abs(dy));
-  const [x, y] = length ? [dx / length, dy / length] : steps[['UP', 'RIGHT', 'DOWN', 'LEFT'].indexOf(owner.dir)];
-  const keys = [pet.y * constants.COLS + pet.x];
-  let landing = null;
-  for (let i = 1; i <= 2; i++) {
-    const p = { x: pet.x + Math.round(i * x), y: pet.y + Math.round(i * y) };
-    if (!walkable(b, p.y, p.x)) break;
-    keys.push(p.y * constants.COLS + p.x);
-    landing = p;
-  }
-  ctx.targets = b.enemiesInKeys(keys, pet, { canHitFly: false });
+  const pet = ctx.attacker;
+  const pool = prey(b, owner);
+  const preferred = ctx.targets.find((e) => pool.includes(e));
+  const plan = viableDash(b, owner, pet, pool, preferred);
+  ctx.targets = plan?.targets ?? [];
+  if (!plan) return;
+  const { landing } = plan;
   const state = owner.mem.topaz;
   const home = { x: pet.x, y: pet.y };
   if (ctx.targets.length && landing && b.relocate(pet, landing.y, landing.x)) {

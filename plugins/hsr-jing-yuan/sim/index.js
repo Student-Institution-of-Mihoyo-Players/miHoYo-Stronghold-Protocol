@@ -10,7 +10,23 @@ export default function setup(sp) {
         const hits = { id: 'lightningLord', count: 0, max: Number.MAX_SAFE_INTEGER };
         unit.mem.traitStacks = [hits];
         let attacks = 0;
-        let speed = 0;
+        let speed = null;
+        function refreshSpeed() {
+          const n = Math.floor((battle.getPlayer(unit.ownerId)?.bonds?.[BOND]?.layers ?? 0) / divisor);
+          if (speed === n) return;
+          speed = n;
+          battle.addBuff(unit, { key: 'plugin:hsr-jing-yuan:speed', refresh: 'replace', mods: { aspd: n } });
+        }
+        battle.on(
+          'deploy',
+          ({ unit: deployed, move }) => {
+            if (deployed !== unit || move) return;
+            // Removal clears non-persistent buffs even if the bond layers have not changed.
+            speed = null;
+            refreshSpeed();
+          },
+          { owner: unit },
+        );
         battle.on(
           'death',
           ({ unit: lord, reason }) => {
@@ -25,11 +41,7 @@ export default function setup(sp) {
           () => {
             if (!unit.alive || !unit.deployed) return;
             if (unit.skill.active && !lordOf(battle, unit)) unit.skill.end('summonLost');
-            const n = Math.floor((battle.getPlayer(unit.ownerId)?.bonds?.[BOND]?.layers ?? 0) / divisor);
-            if (speed !== n) {
-              speed = n;
-              battle.addBuff(unit, { key: 'plugin:hsr-jing-yuan:speed', refresh: 'replace', mods: { aspd: n } });
-            }
+            refreshSpeed();
           },
           { owner: unit },
         );
@@ -68,7 +80,8 @@ export default function setup(sp) {
           const lord = lordOf(battle, unit);
           if (lord) return battle.enemiesInKeys(lord.rangeKeys, lord, { canHitFly: false }).length > 0;
           const site = unit.mem.fallenLord;
-          return !!site && !battle.isReservedTile(site.row, site.col) && battle.grid.groundPassable(site.row, site.col);
+          // Lightning-Lord is a stationary melee summon: a legal deployment tile need not be walkable.
+          return !!site && !battle.isReservedTile(site.row, site.col) && battle.grid.canStand(site.row, site.col);
         },
         onStart({ battle, unit }) {
           const site = unit.mem.fallenLord;

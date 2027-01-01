@@ -1039,17 +1039,21 @@ test('Topaz shares her range with Numby and waits for three dashes even without 
   assert.deepEqual([target.x, outside.x], [6, 7]);
   assert.deepEqual(h.b.errors, []);
 });
-function withLord() {
+const trioStage = (id) =>
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'data/versions/act3autochess-v3_1/stages.json'), 'utf8'))[id];
+
+function withLord(form = 'a', stage = flatStage(), bonds = {}) {
   const h = battle(
     [],
     {},
     {
+      stage,
       players: [
         {
           playerId: 'p1',
           seat: 0,
           units: [
-            { uid: 1, kind: 'chess', chessId: chess('jing-yuan'), row: 10, col: 3, dir: 'RIGHT' },
+            { uid: 1, kind: 'chess', chessId: chess('jing-yuan', form), row: 10, col: 3, dir: 'RIGHT' },
             {
               uid: 2,
               kind: 'token',
@@ -1060,7 +1064,7 @@ function withLord() {
               dir: 'RIGHT',
             },
           ],
-          bonds: {},
+          bonds,
         },
       ],
     },
@@ -1091,6 +1095,74 @@ test('Jing Yuan redeploys only a fallen Lightning-Lord before granting three hit
   bench.unit('j').skill.gainSp(30, 'test');
   bench.run(0.2);
   assert.ok(!bench.unit('j').skill.active);
+});
+test('Lightning-Lord redeploys on a legal fenced tile, but waits while that tile is occupied', () => {
+  const h = withLord('a', trioStage('act3autochess_m02'));
+  const j = h.unit(1);
+  const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  assert.ok(lord?.alive);
+  assert.equal(h.b.grid.canStand(10, 5), true);
+  assert.equal(h.b.grid.groundPassable(10, 5), false);
+  h.b.kill(lord);
+  const blocker = h.b.spawnDevice('test_reservation', 10, 5);
+  assert.ok(blocker);
+  j.skill.gainSp(30, 'test');
+  h.run(1);
+  assert.equal(j.skill.spTotal, 30);
+  assert.equal(j.skill.active, false);
+  assert.equal(h.hooksOf('skillStart').filter((ctx) => ctx.unit === j).length, 0);
+  h.b.retreat(blocker, { permanent: true });
+  h.run(0.2);
+  const next = h.b.allyUnits.find((u) => u.ownerUnit === j && u.alive);
+  assert.ok(next && next !== lord);
+  assert.deepEqual([next.tileR, next.tileC, next.dir], [10, 5, 'RIGHT']);
+  assert.equal(j.mem.traitStacks[0].count, 3);
+  assert.ok(j.skill.active);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Jing Yuan restores the unchanged High-Cloud Quintet ASPD bonus after redeployment in both forms', () => {
+  for (const [form, expected] of [
+    ['a', 110],
+    ['b', 115],
+  ]) {
+    const h = withLord(form, flatStage(), { [B('high_cloud_quintet')]: { layers: 30 } });
+    const j = h.unit(1);
+    h.run(0.2);
+    assert.equal(j.s.aspd, expected);
+    for (let i = 0; i < 2; i++) {
+      h.b.kill(j);
+      assert.equal(j.s.aspd, 100);
+      assert.ok(h.b.redeploy(j));
+      h.run(0.2);
+      assert.equal(j.s.aspd, expected);
+    }
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+test('Numby walks around a fence to a reachable launch tile and spends all three charges', () => {
+  const h = battle([['t', 'topaz', 11, 5]], {}, { stage: trioStage('act3autochess_m05') });
+  const t = h.unit('t');
+  const pet = h.b.spawnToken(t, NUMBY, 10, 5, { dir: 'RIGHT' });
+  assert.ok(pet?.alive);
+  assert.equal(h.b.grid.groundPassable(11, 6), false);
+  const target = h.spawn(WALL, { pos: [11, 7] });
+  t.skill.gainSp(19, 'test');
+  h.run(0.3);
+  assert.equal(t.skill.active, true);
+  assert.equal(pet.stats.attacks, 0);
+  assert.equal(t.mem.topaz.remaining, 3);
+  h.runUntil(() => pet.tileR === 11 && pet.tileC === 5, 5);
+  assert.deepEqual([pet.tileR, pet.tileC], [11, 5]);
+  assert.equal(pet.stats.attacks, 0);
+  h.runUntil(() => pet.stats.attacks >= 1, 10);
+  assert.ok(target.hp < 1e6);
+  assert.equal(t.mem.topaz.remaining, 2);
+  h.runUntil(() => pet.stats.attacks >= 3, 15);
+  assert.equal(t.mem.topaz.remaining, 0);
+  assert.equal(t.skill.active, false);
+  h.run(0.2);
+  assert.ok(t.skill.spTotal > 0);
+  assert.deepEqual(h.b.errors, []);
 });
 test('Jing Yuan retains banked hits when Lightning-Lord falls before the cast', () => {
   const h = withLord();
