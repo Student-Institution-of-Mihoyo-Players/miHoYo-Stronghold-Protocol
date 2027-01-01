@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "assetsRepo": "Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets",
   "ref": "main",
-  "commit": "7c4397b0d19a3ba5d1b32088f100cfc468ecffb9",
+  "commit": "af43334860a7f3f51784bbb7cfb0afb773b6edb1",
   "bundle": {
     "filename": "miHoYo-Stronghold-Protocol-assets.zip",
-    "bytes": 140813500,
-    "sha256": "17481da545ff8583a05b2d6e0c3f0f403b8121f79121443910eb1923cd435b4b"
+    "bytes": 144889434,
+    "sha256": "9885d4ae73a66f8b6c38cc0ef255c6d4115ea14d874050920bd9b4170f5fea5f"
   },
   "plugins": {
     "currency-protocol": {
@@ -19,13 +19,13 @@
       "mediaDigest": "b641d934198cb04953dbece104722ae9d8cc3096faa77d79b5d3585b36c07cc9"
     },
     "currency-roster-test": {
-      "version": "1.3.0",
-      "package": "currency-roster-test-1.3.0-assets.zip",
-      "packageSha256": "52efd5926045aaec50b7e38b17e4c31c789075709e6e382f605177bed94b3863",
-      "packageBytes": 25834140,
-      "formalFiles": 210,
-      "formalBytes": 29384162,
-      "mediaDigest": "9465fbb4c782814948a7e8f1353e601f171cd2a866e8e0ce1510fba47bd75ed9"
+      "version": "1.3.1",
+      "package": "currency-roster-test-1.3.1-assets.zip",
+      "packageSha256": "c5d3c32aae38bb1ee1349ff1b29d97d0a5a42c2ebfc834e05cf4f76368fa7b6d",
+      "packageBytes": 23576212,
+      "formalFiles": 192,
+      "formalBytes": 26741341,
+      "mediaDigest": "b801584a9f1a89ee2b2ed1413c89c6e134a08b2b59707287eae0b9692d4d45fd"
     },
     "hsr-aglaea": {
       "version": "1.2.2",
@@ -117,6 +117,15 @@
       "formalBytes": 2516318,
       "mediaDigest": "bb3e9760bf9df821f9ec17775290f5470a84deb8fc43461d29055c372ebc103c"
     },
+    "hsr-fugue": {
+      "version": "1.0.0",
+      "package": "hsr-fugue-1.0.0-assets.zip",
+      "packageSha256": "b95c2b175ab6d07d362716b1bbb4951b18a989ef2a7ac8f0e20d08d2374a9af9",
+      "packageBytes": 834140,
+      "formalFiles": 7,
+      "formalBytes": 922589,
+      "mediaDigest": "8c84398acd31ce3c70f27b7bc7885d0905d0dc2be2f179c6e24ba7bdac29acb7"
+    },
     "hsr-guinaifen": {
       "version": "1.0.1",
       "package": "hsr-guinaifen-1.0.1-assets.zip",
@@ -152,6 +161,15 @@
       "formalFiles": 12,
       "formalBytes": 2788152,
       "mediaDigest": "92428e52226715965e5e9646190f43b8e81fbf3661e7ac646898d63b3e6c326c"
+    },
+    "hsr-jing-yuan": {
+      "version": "1.0.0",
+      "package": "hsr-jing-yuan-1.0.0-assets.zip",
+      "packageSha256": "de70965238dc7caad02e0b9210a8d34b82bf9b2827f8b0cdcee6aea267ed3984",
+      "packageBytes": 2385779,
+      "formalFiles": 7,
+      "formalBytes": 2455111,
+      "mediaDigest": "c70607c74300bc822a0ff438a2d2244be32e4d3cc282e6adbef2d6599350dc30"
     },
     "hsr-kafka": {
       "version": "1.0.0",
@@ -233,6 +251,15 @@
       "formalFiles": 9,
       "formalBytes": 5273093,
       "mediaDigest": "e8cab70e3ffb2c68302df3f4f4bb9ceffbe4a6aa9d26955e44f254beecbbf88a"
+    },
+    "hsr-topaz": {
+      "version": "1.0.0",
+      "package": "hsr-topaz-1.0.0-assets.zip",
+      "packageSha256": "5ccf8a526fdc7bae5ee947c7b97f33f3eb722356ba1e55acc5e5f9d74cc55e38",
+      "packageBytes": 3113335,
+      "formalFiles": 10,
+      "formalBytes": 3214597,
+      "mediaDigest": "f77318a498bc5ff3abcccf4e78bccabe13c6740213c33965aeab144c79a5e13b"
     },
     "hsr-trailblazer": {
       "version": "1.0.2",
