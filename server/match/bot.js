@@ -107,7 +107,7 @@ import { createPrepSteps } from './botPrep.js';
 import { refineFormationSteps } from './botFormationCandidates.js';
 import { ASPD_MIN, COLS as SIM_COLS, TICK } from '../sim/constants.js';
 import { rehearsalCap, RehearsalRun } from '../sim/rehearsal.js';
-import { countdownExtensionAllowance } from './fields.js';
+import { countdownExtensionAllowance } from '../sim/spec.js';
 import { Grid } from '../sim/grid.js';
 import { deriveSeed } from '../sim/rng.js';
 import {
