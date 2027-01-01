@@ -39,7 +39,7 @@ import { toDataSource, withUnitLoadouts } from './simdata.js';
 import { isPotential, isCultivate } from '../../shared/potential.js';
 import { LAYER_SOURCES_MAX, isLayerSource } from '../../shared/layerSources.js';
 import { isContentHash } from '../../shared/plugins/identity.js';
-import { BOSS_POOL_MIN_HP, MAX_BATTLE_TIME } from './constants.js';
+import { BOSS_POOL_MIN_HP } from './constants.js';
 import { DEFAULT_VERSION, versionById, versionOfData } from '../../shared/versions.js';
 
 export const SPEC_VERSION = 1;
@@ -577,34 +577,6 @@ export function compactResult(res) {
       }));
   }
   return out;
-}
-
-function isCountdownLockUnit(u, gd) {
-  if (!u || u.kind === 'token' || typeof u.chessId !== 'string') return false;
-  if (u.chessId.startsWith('chess_x_hsr_xueyi_')) return true;
-  const rec = gd && typeof gd.chess === 'function' ? gd.chess(u.chessId) : null;
-  return rec?.charId === 'char_x_hsr_xueyi_one' || Boolean(rec?.skill?.bb?.locks_countdown);
-}
-
-/**
- * Maximum countdown-lock extension (game seconds) that the units in `spec` can legitimately add to a finite timeLimit.
- * Each locker holds for 3 s per 18 s cycle (3 s duration + 15 s endCooldown), plus up to 9 s of initial/bonus casts.
- */
-export function countdownExtensionAllowance(spec, gd = null) {
-  const limit = Number(spec && spec.timeLimit);
-  if (!(limit > 0) || !Number.isFinite(limit)) return 0;
-  let lockers = 0;
-  for (const p of Array.isArray(spec.players) ? spec.players : []) {
-    if (!p) continue;
-    for (const u of Array.isArray(p.units) ? p.units : []) if (isCountdownLockUnit(u, gd)) lockers++;
-    for (const u of Array.isArray(p.commandReserves) ? p.commandReserves : [])
-      if (isCountdownLockUnit(u, gd)) lockers++;
-  }
-  if (!lockers) return 0;
-  const cap = Math.max(0, MAX_BATTLE_TIME - limit);
-  const rate = lockers / 6;
-  if (rate >= 1) return cap;
-  return Math.min(cap, Math.ceil((limit * rate + lockers * 9) / (1 - rate)));
 }
 
 /** Bytes a b.result frame may use (the socket's inbound limit is 64 KB; headroom for the envelope). */

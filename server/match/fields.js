@@ -34,7 +34,8 @@
 import { TICK, SNAPSHOT_EVERY } from '../sim/constants.js';
 import { layerGainRoom } from '../../shared/constants.js';
 import { isLayerSource } from '../../shared/layerSources.js';
-import { uniteLeft, countdownExtensionAllowance } from '../sim/spec.js';
+import { uniteLeft } from '../sim/spec.js';
+import { countdownExtensionAllowance } from '../sim/rehearsal.js';
 export { countdownExtensionAllowance };
 import { requiresTraitLayerAuthority } from './operatorTraits.js';
 
