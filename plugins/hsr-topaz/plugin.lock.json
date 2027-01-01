@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "4d3b24c3bc66993947248761dd224280878df3e5b494fa93e20bcbc1648e4531",
-      "bytes": 1467
+      "sha256": "e9a225a8bb2733ad4654694743aa40e7a93e95fc85ba7db8b505923b4368561c",
+      "bytes": 1592
     },
     "assets/art/topaz/avatar.webp": {
       "sha256": "a86f79d1b0f5f7cccedfed8d59078ab8de3e0122fdf54713a2f2a865d9a13337",
@@ -73,8 +73,8 @@
       "bytes": 1974
     },
     "sim/index.js": {
-      "sha256": "de9ba7def40eb57c0b9f0d59a53abf8381b59c579afeb40aab8baf510fd3306d",
-      "bytes": 9329
+      "sha256": "3eee63f6480d8923080af16f2da90125bf98d7e79ef334452ace44e1034043c6",
+      "bytes": 11351
     }
   },
   "spine": {

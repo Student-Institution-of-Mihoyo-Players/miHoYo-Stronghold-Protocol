@@ -1,7 +1,67 @@
 const TOKEN = 'token_x_hsr_jing_yuan_lightning_lord';
 const BOND = 'bond_x_currency_protocol_high_cloud_quintet';
+const battles = new WeakMap();
 const lordOf = (battle, unit) =>
   battle.allyUnits.find((a) => a.ownerUnit === unit && a.defId === TOKEN && a.alive && a.deployed);
+
+// One set of battle listeners for all copies, including both players on a shared Boss field.
+function statesOf(battle) {
+  let states = battles.get(battle);
+  if (states) return states;
+  states = new Map();
+  battles.set(battle, states);
+  battle.on('deploy', ({ unit, move }) => {
+    const state = states.get(unit);
+    if (!state || move) return;
+    // Removal clears non-persistent buffs even if the bond layers have not changed.
+    state.speed = null;
+    refreshSpeed(battle, unit, state);
+  });
+  battle.on('death', ({ unit: lord, reason }) => {
+    if (lord.removed) states.delete(lord);
+    const unit = lord.ownerUnit;
+    if (!states.has(unit) || lord.defId !== TOKEN || reason !== 'killed') return;
+    unit.mem.fallenLord = { row: lord.tileR, col: lord.tileC, dir: lord.dir };
+    if (unit.skill.active) unit.skill.end('summonLost');
+  });
+  battle.on('tick', () => {
+    for (const [unit, state] of states) {
+      if (!unit.alive || !unit.deployed) continue;
+      refreshSpeed(battle, unit, state);
+      if (unit.skill.active) {
+        const lord = lordOf(battle, unit);
+        if (!lord) unit.skill.end('summonLost');
+        else attackLord(battle, unit, lord, state.hits);
+      }
+    }
+  });
+  battle.on('attack', ({ attacker }) => {
+    const state = states.get(attacker);
+    if (!state || ++state.attacks % 2 !== 0) return;
+    state.hits.count++;
+    if (state.hits.count >= 10 && !attacker.skill.active) attacker.skill.gainSp(1, 'talent');
+  });
+  return states;
+}
+
+function refreshSpeed(battle, unit, state) {
+  const n = Math.floor((battle.getPlayer(unit.ownerId)?.bonds?.[BOND]?.layers ?? 0) / state.divisor);
+  if (state.speed === n) return;
+  state.speed = n;
+  battle.addBuff(unit, { key: 'plugin:hsr-jing-yuan:speed', refresh: 'replace', mods: { aspd: n } });
+}
+
+function attackLord(battle, unit, lord, hits) {
+  // The token has attackKind:none. Its default AI cannot attack; only this explicit cast authorizes a strike.
+  // Thus even a disabled plugin leaves it idle. The engine still updates atkCd and enforces control effects.
+  if (hits.count <= 0 || !lord.canAct || lord.s.flags.disarm || lord.atkCd > 0) return;
+  const pool = battle.enemiesInKeys(lord.rangeKeys, lord, { canHitFly: false });
+  if (pool.length && battle.forceAttack(lord, [battle.rng.pick(pool)])) {
+    lord.atkCd = Math.max(lord.atkCd, lord.s.interval);
+    if (--hits.count === 0) unit.skill.end('spent');
+  }
+}
+
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_jing_yuan_one', (_bb, chess) => {
     const divisor = chess?.isGolden ? 2 : 3;
@@ -9,67 +69,7 @@ export default function setup(sp) {
       install(battle, unit) {
         const hits = { id: 'lightningLord', count: 0, max: Number.MAX_SAFE_INTEGER };
         unit.mem.traitStacks = [hits];
-        let attacks = 0;
-        let speed = null;
-        function refreshSpeed() {
-          const n = Math.floor((battle.getPlayer(unit.ownerId)?.bonds?.[BOND]?.layers ?? 0) / divisor);
-          if (speed === n) return;
-          speed = n;
-          battle.addBuff(unit, { key: 'plugin:hsr-jing-yuan:speed', refresh: 'replace', mods: { aspd: n } });
-        }
-        battle.on(
-          'deploy',
-          ({ unit: deployed, move }) => {
-            if (deployed !== unit || move) return;
-            // Removal clears non-persistent buffs even if the bond layers have not changed.
-            speed = null;
-            refreshSpeed();
-          },
-          { owner: unit },
-        );
-        battle.on(
-          'death',
-          ({ unit: lord, reason }) => {
-            if (lord.ownerUnit !== unit || lord.defId !== TOKEN || reason !== 'killed') return;
-            unit.mem.fallenLord = { row: lord.tileR, col: lord.tileC, dir: lord.dir };
-            if (unit.skill.active) unit.skill.end('summonLost');
-          },
-          { owner: unit },
-        );
-        battle.on(
-          'tick',
-          () => {
-            if (!unit.alive || !unit.deployed) return;
-            if (unit.skill.active && !lordOf(battle, unit)) unit.skill.end('summonLost');
-            refreshSpeed();
-          },
-          { owner: unit },
-        );
-        battle.on(
-          'beforeAttack',
-          (ctx) => {
-            const lord = ctx.attacker;
-            if (lord.ownerUnit !== unit || lord.defId !== TOKEN) return;
-            const pool =
-              unit.skill.active && hits.count > 0
-                ? battle.enemiesInKeys(lord.rangeKeys, lord, { canHitFly: false })
-                : [];
-            ctx.targets = pool.length ? [battle.rng.pick(pool)] : [];
-          },
-          { owner: unit },
-        );
-        battle.on(
-          'attack',
-          ({ attacker }) => {
-            if (attacker === unit && ++attacks % 2 === 0) {
-              hits.count++;
-              if (hits.count >= 10 && !unit.skill.active) unit.skill.gainSp(1, 'talent');
-            }
-            if (attacker.ownerUnit === unit && attacker.defId === TOKEN && hits.count > 0 && --hits.count === 0)
-              unit.skill.end('spent');
-          },
-          { owner: unit },
-        );
+        statesOf(battle).set(unit, { hits, divisor, attacks: 0, speed: null });
       },
       skill: {
         kind: 'toggle',

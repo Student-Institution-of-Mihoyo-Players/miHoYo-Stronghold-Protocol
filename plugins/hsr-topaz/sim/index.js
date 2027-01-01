@@ -1,8 +1,9 @@
 import { constants } from 'sp:sdk@1';
 const TOKEN = 'token_x_hsr_topaz_numby';
+const battles = new WeakMap();
 const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const walkable = (b, r, c) => b.grid.inRect(r, c) && b.grid.groundPassable(r, c) && b.grid.isLow(r, c);
-function tiles(b, u) {
+function tiles(b, u, includeShared = false) {
   const out = [],
     shared = [];
   for (const key of u.rangeKeys ?? []) {
@@ -12,13 +13,21 @@ function tiles(b, u) {
     if (!b.isReservedTile(y, x)) out.push({ x, y });
     else if (b.unitAt(y, x)?.alive) shared.push({ x, y });
   }
-  return (out.length ? out : shared).sort((a, c) => distance(a, u) - distance(c, u));
+  const nearest = (a, c) => distance(a, u) - distance(c, u);
+  if (!includeShared) return (out.length ? out : shared).sort(nearest);
+  return [...out.sort(nearest), ...shared.sort(nearest)];
 }
 function summon(b, u) {
   const state = u.mem.topaz;
   if (state.pet?.alive) return;
-  for (const p of tiles(b, u)) {
-    if (b.spawnToken(u, TOKEN, p.y, p.x, { dir: u.dir })) return;
+  const pool = prey(b, u);
+  const choices = tiles(b, u, pool.length > 0);
+  // A fence can disconnect the whole patrol range. Prefer reachable candidates before falling back to the usual order.
+  const reachable = pool.length
+    ? choices.filter((p) => viableDash(b, u, p, pool) || nextLaunchStep(b, u, p, pool))
+    : [];
+  for (const p of [...reachable, ...tiles(b, u).filter((p) => !reachable.includes(p))]) {
+    if (b.spawnToken(u, TOKEN, p.y, p.x, { dir: u.dir, kit: numbyKit() })) return;
   }
 }
 function attach(b, owner, pet) {
@@ -41,7 +50,8 @@ function syncRange(b, owner) {
   b.setExtraRange(state.pet, state.range);
 }
 const inRange = (owner, p) => owner.rangeKeys.includes(p.y * constants.COLS + p.x);
-const prey = (b, owner) => b.enemiesInKeys(owner.rangeKeys, owner.mem.topaz.pet, { canHitFly: false });
+const prey = (b, owner) =>
+  b.enemiesInKeys(owner.rangeKeys, owner.mem.topaz.pet?.alive ? owner.mem.topaz.pet : owner, { canHitFly: false });
 
 // Use the very same two-tile path to decide whether patrol should stop and to settle the attack.
 function dashPlan(b, owner, from, target) {
@@ -58,7 +68,7 @@ function dashPlan(b, owner, from, target) {
     keys.push(p.y * constants.COLS + p.x);
     landing = p;
   }
-  const targets = b.enemiesInKeys(keys, owner.mem.topaz.pet, { canHitFly: false });
+  const targets = b.enemiesInKeys(keys, owner.mem.topaz.pet?.alive ? owner.mem.topaz.pet : owner, { canHitFly: false });
   return targets.length ? { targets, landing } : null;
 }
 
@@ -191,65 +201,102 @@ function charge(b, owner, ctx) {
     state.returnTo = inRange(owner, pet) ? null : home;
   }
 }
+
+// The pet's guarded profile callbacks run only for Numby's own attacks, not every attack in a crowded battle.
+function numbyKit() {
+  return {
+    trait: {
+      beforeAttack(b, pet, ctx) {
+        const owner = pet.ownerUnit;
+        if (owner?.mem.topaz?.pet !== pet) {
+          ctx.targets = [];
+          return;
+        }
+        charge(b, owner, ctx);
+      },
+      afterAttack(b, pet, targets) {
+        const owner = pet.ownerUnit;
+        const state = owner?.mem.topaz;
+        if (pet !== state?.pet || !owner.skill.active || !state.remaining) return;
+        for (const target of targets) {
+          if (!target.alive) continue;
+          b.dealDamage({ source: pet, target, amount: pet.s.atk, type: 'phys', isSkill: true });
+          if (target.alive) b.applyStatus(target, 'stun', { duration: 1, source: pet });
+        }
+        if (--state.remaining === 0) owner.skill.end('spent');
+      },
+    },
+  };
+}
+
+// Every hook invocation spends from the plugin's shared battle budget before filtering.
+// Register each event once, then route it to the correct owner(s).
+function ownersOf(b) {
+  let owners = battles.get(b);
+  if (owners) return owners;
+  owners = new Set();
+  const marked = new Set();
+  battles.set(b, owners);
+  function dropUnmarked(target) {
+    if (
+      target &&
+      ![...owners].some((u) => {
+        const debt = b.getPlayer(u.ownerId)?.topazDebt;
+        return debt?.source === u && debt.target === target;
+      })
+    )
+      marked.delete(target);
+  }
+  b.on('deploy', ({ unit, move }) => {
+    if (!move && unit.defId === TOKEN && owners.has(unit.ownerUnit)) attach(b, unit.ownerUnit, unit);
+  });
+  b.on('tick', ({ dt }) => {
+    for (const owner of owners) pursue(b, owner, dt);
+  });
+  b.on('death', ({ unit }) => {
+    if (owners.has(unit)) {
+      if (unit.mem.topaz.pet?.alive) b.retreat(unit.mem.topaz.pet, { permanent: true });
+      if (unit.removed) {
+        owners.delete(unit);
+        dropUnmarked(b.getPlayer(unit.ownerId)?.topazDebt?.target);
+      }
+    }
+    if (unit.side === 'enemy' && unit.removed) marked.delete(unit);
+    const owner = unit.ownerUnit;
+    if (owners.has(owner) && unit === owner.mem.topaz.pet && owner.skill.active) owner.skill.end('summonLost');
+  });
+  b.on(
+    'damageApplied',
+    ({ source, target }) => {
+      if (target.side !== 'enemy') return;
+      const player = b.getPlayer(source.ownerId);
+      const previous = player.topazDebt?.target;
+      player.topazDebt = { source, target };
+      // A shared victim remains marked until the last player's mark moves elsewhere.
+      if (previous !== target) dropUnmarked(previous);
+      marked.add(target);
+    },
+    { sourceSet: owners },
+  );
+  b.on(
+    'damageOutput',
+    (ctx) => {
+      // Different players may mark the same target. Preserve the original per-owner multiplication order.
+      for (const owner of owners) {
+        const debt = b.getPlayer(owner.ownerId)?.topazDebt;
+        if (!owner.alive || !owner.deployed || debt?.source !== owner || debt.target !== ctx.target) continue;
+        ctx.amount *= ctx.source?.kind === 'token' && ctx.source.def?.raw?.kind === 'summon' ? 1.3 : 1.15;
+      }
+    },
+    { targetSet: marked },
+  );
+  return owners;
+}
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_topaz_one', () => ({
     install(b, u) {
-      const state = (u.mem.topaz = { pet: null, remaining: 0, travel: null });
-      const opts = { owner: u };
-      b.on(
-        'deploy',
-        ({ unit, move }) => {
-          if (!move && unit.ownerUnit === u && unit.defId === TOKEN) attach(b, u, unit);
-        },
-        opts,
-      );
-      b.on('tick', ({ dt }) => pursue(b, u, dt), opts);
-      b.on(
-        'death',
-        ({ unit }) => {
-          if (unit === u && state.pet?.alive) b.retreat(state.pet, { permanent: true });
-          if (unit === state.pet && u.skill.active) u.skill.end('summonLost');
-        },
-        opts,
-      );
-      b.on(
-        'damageApplied',
-        ({ source, target }) => {
-          if (source !== u || target.side !== 'enemy') return;
-          const player = b.getPlayer(u.ownerId);
-          player.topazDebt = { source: u, target };
-        },
-        opts,
-      );
-      b.on(
-        'damageOutput',
-        (ctx) => {
-          const debt = b.getPlayer(u.ownerId)?.topazDebt;
-          if (!u.alive || !u.deployed || debt?.source !== u || debt.target !== ctx.target) return;
-          ctx.amount *= ctx.source?.kind === 'token' && ctx.source.def?.raw?.kind === 'summon' ? 1.3 : 1.15;
-        },
-        opts,
-      );
-      b.on(
-        'beforeAttack',
-        (ctx) => {
-          if (ctx.attacker === state.pet) charge(b, u, ctx);
-        },
-        opts,
-      );
-      b.on(
-        'attack',
-        ({ attacker, targets }) => {
-          if (attacker !== state.pet || !u.skill.active || !state.remaining) return;
-          for (const target of targets) {
-            if (!target.alive) continue;
-            b.dealDamage({ source: attacker, target, amount: attacker.s.atk, type: 'phys', isSkill: true });
-            if (target.alive) b.applyStatus(target, 'stun', { duration: 1, source: attacker });
-          }
-          if (--state.remaining === 0) u.skill.end('spent');
-        },
-        opts,
-      );
+      u.mem.topaz = { pet: null, remaining: 0, travel: null };
+      ownersOf(b).add(u);
     },
     skill: {
       kind: 'toggle',
