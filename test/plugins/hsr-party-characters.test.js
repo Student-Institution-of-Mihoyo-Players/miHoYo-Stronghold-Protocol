@@ -12,11 +12,13 @@ import { packPlugin } from '../../server/plugins/pack.js';
 import { nodeSha256 } from '../../server/plugins/identity.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
 import { DataSource } from '../../server/sim/simdata.js';
+import { REGULATION_KITS } from '../../server/sim/content/enemies/regulation.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { resetExtensions } from '../../server/sim/content/extensions.js';
+import { budgetUsed, charge } from '../../server/sim/content/dsl/budget.js';
 import { loadScripts } from '../../shared/plugins/scriptLoad.js';
 import { installOfficialBounds } from '../../shared/plugins/officialBounds.js';
-import { UF } from '../../shared/constants.js';
+import { GEO, UF } from '../../shared/constants.js';
 import { officialModeId } from '../../shared/versions.js';
 import { loadContentSet } from '../../public/js/content.js';
 import { WorkerSimHost } from '../../public/js/battle/simHost.js';
@@ -41,9 +43,15 @@ const CAST = {
     bonds: ['elation', 'phantasmoon_games', 'stellaron_hunters'],
   },
 };
-const IDS = ['currency-protocol', ...Object.keys(CAST).map((slug) => `hsr-${slug}`)];
+const ADDITIONAL = ['topaz', 'jing-yuan', 'fugue', 'boothill', 'cerydra', 'pearl'];
+const IDS = [
+  'currency-protocol',
+  ...ADDITIONAL.map((s) => 'hsr-' + s),
+  ...Object.keys(CAST).map((slug) => `hsr-${slug}`),
+];
 const WALL = 'enemy_party_wall';
 const ELITE = 'enemy_party_elite';
+const FLY = 'enemy_party_fly';
 const ARMORED = 'enemy_party_armored';
 const near = (a, b, message, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${message}: ${a} vs ${b}`);
 
@@ -110,6 +118,7 @@ before(async () => {
     {
       enemies: {
         [WALL]: enemyRec({ key: WALL, hp: 1e6, def: 0, res: 0, speed: 0, atk: 0 }),
+        [FLY]: enemyRec({ key: FLY, hp: 1e6, def: 0, res: 0, speed: 0, atk: 0, motion: 'FLY' }),
         [ELITE]: { ...enemyRec({ key: ELITE, hp: 1e6, def: 0, res: 0, speed: 0, atk: 0 }), rank: 'ELITE' },
         [ARMORED]: enemyRec({ key: ARMORED, hp: 1e6, def: 100, res: 0, speed: 0, atk: 0 }),
       },
@@ -257,7 +266,7 @@ test('every kit loads and fights in the SES sandbox', async (t) => {
       {
         playerId: 'p1',
         seat: 0,
-        units: Object.keys(CAST).map((slug, i) => ({
+        units: [...Object.keys(CAST), ...ADDITIONAL].map((slug, i) => ({
           kind: 'chess',
           uid: i + 1,
           chessId: chess(slug),
@@ -277,6 +286,76 @@ test('every kit loads and fights in the SES sandbox', async (t) => {
     for (const row of snap.units) if (row[7] & UF.SKILL) casts.add(row[0]);
   }
   assert.ok(casts.size >= 2, 'timed skills start in the sandbox');
+  for (const id of ['hsr-boothill', 'hsr-cerydra', 'hsr-pearl']) {
+    const result = await host.rpc('budget', [id]);
+    assert.ok(!result.disabled, id);
+    assert.deepEqual(result.errors, []);
+    t.diagnostic('SES ' + id + ': ' + result.used + '/8000');
+  }
+
+  // Exercise the real token kit and shared battle dispatch through the production SES worker.
+  // Both sides have a durable ground target on the lower boss lane.
+  const players = ['L', 'R'].map((side, seat) => ({
+    playerId: side,
+    seat,
+    side,
+    units: [
+      { uid: side + 'topaz', kind: 'chess', chessId: chess('topaz'), row: 12, col: 4, dir: 'RIGHT' },
+      { uid: side + 'jing', kind: 'chess', chessId: chess('jing-yuan'), row: 12, col: 5, dir: 'RIGHT' },
+      {
+        uid: side + 'lord',
+        kind: 'token',
+        tokenId: 'token_x_hsr_jing_yuan_lightning_lord',
+        ownerUid: side + 'jing',
+        row: 12,
+        col: 6,
+        dir: 'RIGHT',
+      },
+    ],
+    bonds: {},
+  }));
+  await host.start({
+    v: 1,
+    seed: 11,
+    kind: 'boss',
+    fieldId: 'b:paired',
+    battleId: 'party-paired-sandbox',
+    stageId: 'act1autochess_m01',
+    rect: { r0: 2, r1: 5, c0: 0, c1: 20 },
+    timeLimit: 100,
+    players,
+    routes: [{ start: [5, 10], end: [2, 2], motion: 'WALK' }],
+    spawns: [6, 14].map((col) => ({
+      time: 0,
+      enemyKey: 'enemy_1001_bigbo',
+      routeIndex: 0,
+      pos: [5, col],
+    })),
+    enemyOverrides: { enemy_1001_bigbo: { stats: { maxHp: 1e6, moveSpeed: 0, atk: 0, def: 0, res: 0 } } },
+  });
+  const attacks = new Map();
+  const resumed = new Set();
+  for (let i = 0; i < 90; i++) {
+    const { ev, snap } = await host.step(30);
+    for (const e of ev) if (e[0] === 'atk') attacks.set(e[1], (attacks.get(e[1]) ?? 0) + 1);
+    for (const u of host.battle.fieldMeta().units.filter((u) => u.defId === chess('topaz'))) {
+      const row = snap.units.find((row) => row[0] === u.id);
+      if (i > 20 && row?.[5] > 0 && !(row[7] & UF.SKILL)) resumed.add(u.id);
+    }
+  }
+  const tokens = host.battle
+    .fieldMeta()
+    .units.filter((u) => [NUMBY, 'token_x_hsr_jing_yuan_lightning_lord'].includes(u.defId));
+  assert.equal(tokens.filter((u) => u.defId === NUMBY).length, 2);
+  assert.equal(tokens.filter((u) => u.defId !== NUMBY).length, 2);
+  for (const token of tokens) assert.ok(attacks.get(token.id) >= 3, token.defId);
+  assert.equal(resumed.size, 2, 'both Topaz copies regain SP outside a cast');
+  for (const id of ['hsr-topaz', 'hsr-jing-yuan']) {
+    const result = await host.rpc('budget', [id]);
+    assert.ok(!result.disabled, id);
+    assert.deepEqual(result.errors, []);
+    t.diagnostic('SES ' + id + ': ' + result.used + '/8000');
+  }
 });
 
 test('Sparxie gains 20 Punchline per cast, doubles it from her Energy and hits everyone in range', () => {
@@ -872,12 +951,1007 @@ test('Galactic Voyager repeats the prep-end trait of Aventurine inside his round
       const [all, announced] = run(spent);
       return [all - idle, announced];
     };
-    put('chess_x_currency_roster_test_053_a'); // Fugue
+    put(chess('fugue')); // Fugue
     assert.equal(ps.bonds[id].tier, 1);
     assert.deepEqual(gain(7), [once, false], 'two members do not repeat');
-    put('chess_x_currency_roster_test_055_a'); // Boothill
+    put(chess('boothill')); // Boothill
     assert.equal(ps.bonds[id].tier, 2);
     assert.deepEqual(gain(7), [once * 2, true], 'three members repeat once');
     assert.deepEqual(gain(999), [16, false], 'both triggers share the cap');
+  }
+});
+const NUMBY = 'token_x_hsr_topaz_numby';
+function spawnNumbyFixture(h, t, row, col) {
+  // Invoke the real first-cast summon path so the pet gets its production scoped attack kit.
+  // These fixtures exercise the ordinary patrol before enabling any enhanced charges.
+  const remaining = t.mem.topaz.remaining;
+  t.kit.skill.onStart({ battle: h.b, unit: t });
+  t.mem.topaz.remaining = remaining;
+  const pet = t.mem.topaz.pet;
+  assert.ok(pet?.alive);
+  assert.equal(pet.defId, NUMBY);
+  if (pet.tileR !== row || pet.tileC !== col) assert.ok(h.b.relocate(pet, row, col));
+  return pet;
+}
+function withNumby(form = 'a', extra = [], stage = flatStage()) {
+  const h = battle(
+    [],
+    {},
+    {
+      stage,
+      players: [
+        {
+          playerId: 'p1',
+          seat: 0,
+          bonds: {},
+          units: [{ uid: 't', kind: 'chess', chessId: chess('topaz', form), row: 10, col: 4, dir: 'RIGHT' }, ...extra],
+        },
+      ],
+    },
+  );
+  spawnNumbyFixture(h, h.unit('t'), 10, 5);
+  return h;
+}
+test('Topaz deploys one Numby, transfers debt and expends three enhanced charges', () => {
+  const h = withNumby();
+  const t = h.unit('t'),
+    b = h.b,
+    pet = t.mem.topaz.pet;
+  assert.ok(pet?.alive, JSON.stringify(b.errors));
+  assert.equal(pet.s.atk, 153);
+  const a = h.spawn(WALL, { pos: [pet.tileR, pet.tileC] }),
+    other = h.spawn(WALL, { pos: [10, 6] });
+  const deal = (source, target) => b.dealDamage({ source, target, type: 'phys', amount: 100 });
+  assert.equal(deal(t, a), 100);
+  assert.ok(Math.abs(deal(pet, a) - 130) < 0.01);
+  deal(t, other);
+  assert.equal(deal(pet, a), 100);
+  assert.ok(Math.abs(deal(t, other) - 115) < 0.01);
+  b.kill(pet);
+  t.skill.gainSp(19, 'test');
+  assert.ok(t.skill.activate('manual'));
+  const replacement = t.mem.topaz.pet;
+  assert.ok(replacement.alive && replacement !== pet);
+  assert.equal(replacement.s.blockCnt, 0);
+  h.run(0.6);
+  assert.equal(t.mem.topaz.remaining, 2);
+  assert.equal(t.skill.spTotal, 0);
+  assert.equal(t.skill.active, true);
+  h.runUntil(() => replacement.stats.attacks === 2, 2);
+  assert.equal(t.mem.topaz.remaining, 1);
+  assert.equal(t.skill.spTotal, 0);
+  h.runUntil(() => replacement.stats.attacks === 3, 2);
+  near(t.skill.cooldownUntil - b.time, 10, 'cooldown starts after the last charge', 0.06);
+  h.run(0.2);
+  assert.equal(replacement.stats.attacks, 3);
+  assert.ok(t.skill.spTotal > 0);
+  assert.equal(t.skill.active, false);
+  assert.deepEqual(b.errors, []);
+});
+
+test('shared Topaz debt dispatch preserves per-player marks on the same enemy', () => {
+  const h = battle(
+    [],
+    {},
+    {
+      kind: 'boss',
+      players: ['L', 'R'].map((side, seat) => ({
+        playerId: side,
+        seat,
+        side,
+        bonds: {},
+        units: [{ uid: side, kind: 'chess', chessId: chess('topaz'), row: 11, col: 4, dir: 'RIGHT' }],
+      })),
+    },
+  );
+  const left = h.unit('L'),
+    right = h.unit('R');
+  const a = h.spawn(WALL, { pos: [4, 5] }),
+    b = h.spawn(WALL, { pos: [4, 15] });
+  const dmg = (source, target) => h.b.dealDamage({ source, target, type: 'phys', amount: 100 });
+  near(dmg(left, a), 100, 'first mark');
+  near(dmg(right, a), 115, 'the earlier mark amplifies the second mark');
+  near(dmg(left, a), 100 * 1.15 * 1.15, 'both owners amplify the shared victim');
+  dmg(right, b);
+  near(dmg(left, a), 115, 'right player retargeting leaves the left mark');
+  near(dmg(right, b), 115, 'right player now marks the other victim');
+  h.b.retreat(right, { permanent: true });
+  h.step();
+  const before = budgetUsed(h.b, 'hsr-topaz');
+  near(dmg(right, b), 100, 'permanently removed owner no longer marks or amplifies a projectile hit');
+  assert.equal(budgetUsed(h.b, 'hsr-topaz'), before, 'removed owner and obsolete target leave the event scopes');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Numby first appears when Topaz activates the skill', () => {
+  const h = battle([['t', 'topaz', 10, 4]]),
+    t = h.unit('t');
+  h.run(17);
+  assert.equal(t.mem.topaz.pet, null);
+  h.run(3);
+  assert.ok(t.mem.topaz.pet?.alive);
+  assert.equal(t.mem.topaz.remaining, 3);
+  assert.ok(t.rangeKeys.includes(t.mem.topaz.pet.y * GEO.COLS + t.mem.topaz.pet.x));
+});
+test('Numby in either form never blocks a passing enemy on its own tile', () => {
+  for (const form of ['a', 'b']) {
+    const h = withNumby(form),
+      t = h.unit('t'),
+      pet = t.mem.topaz.pet;
+    assert.equal(t.s.blockCnt, 1);
+    assert.equal(pet.s.blockCnt, 0);
+    const enemy = h.spawn(WALL, { pos: [pet.tileR, pet.tileC] });
+    assert.equal(h.b._checkBlock(enemy), false);
+    assert.ok(!enemy.blockedBy);
+    assert.equal(pet.blocking.length, 0);
+  }
+});
+test('Numby shares a tile without adding Block or releasing the ally’s enemy', () => {
+  const h = withNumby('a', [{ uid: 'f', kind: 'chess', chessId: chess('fugue'), row: 10, col: 6, dir: 'RIGHT' }]),
+    pet = h.unit('t').mem.topaz.pet;
+  h.run(3.45);
+  assert.equal(pet.x, 6);
+  assert.equal(h.b.unitAt(10, 6)?.uid, 'f');
+  const [a, b, c] = Array.from({ length: 3 }, () => h.spawn(WALL, { pos: [10, 6] }));
+  for (const e of [a, b, c]) h.b._checkBlock(e);
+  assert.equal(a.blockedBy?.uid, 'f');
+  assert.ok(!b.blockedBy);
+  assert.equal(pet.blocking.length, 0);
+  assert.ok(!c.blockedBy);
+  assert.ok(h.b.relocate(pet, 10, 5));
+  assert.equal(a.blockedBy?.uid, 'f');
+  assert.ok(!b.blockedBy);
+  assert.equal(h.b.unitAt(10, 6)?.uid, 'f');
+});
+test('Numby crosses non-buildable roads but stops at walls', () => {
+  const h = withNumby('a', [], flatStage({ rows: { 10: '##hrrrR#rrfrrrrrrrf##' } })),
+    pet = h.unit('t').mem.topaz.pet;
+  h.run(3.45);
+  assert.equal(pet.x, 6);
+  assert.equal(h.b.grid.canStand(10, 6), false);
+  assert.equal(h.b.relocate(pet, 10, 7), false);
+});
+test('Numby patrols back and forth inside Topaz range and interrupts patrol to dash', () => {
+  const h = withNumby();
+  const t = h.unit('t'),
+    pet = t.mem.topaz.pet;
+  assert.deepEqual([pet.y, pet.x], [10, 5]);
+  const visibleX = () => h.b.snapshot().units.find((row) => row[0] === pet.id)[1];
+  h.run(1.7);
+  near(visibleX(), 5.5, 'halfway across patrol tile', 0.02);
+  h.run(1.75);
+  assert.deepEqual([pet.y, pet.x], [10, 6]);
+  h.run(3.4);
+  assert.deepEqual([pet.y, pet.x], [10, 5]);
+  assert.equal(pet.stats.attacks, 0);
+  h.spawn(WALL, { pos: [10, 6] });
+  h.run(0.15);
+  assert.equal(pet.stats.attacks, 1);
+  assert.equal(pet.x, 7);
+  assert.ok(visibleX() > 5 && visibleX() < 7);
+  h.run(0.3);
+  assert.ok(visibleX() > 5 && visibleX() < 7);
+  h.run(0.25);
+  assert.equal(pet.x, 5);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Topaz shares her range with Numby and waits for three dashes even without targets', () => {
+  const h = withNumby();
+  const t = h.unit('t'),
+    pet = t.mem.topaz.pet;
+  assert.deepEqual([pet.y, pet.x], [10, 5]);
+  const outside = h.spawn(WALL, { pos: [10, 7] });
+  t.skill.gainSp(19, 'test');
+  h.run(2);
+  assert.equal(pet.stats.attacks, 0);
+  assert.equal(t.skill.active, false);
+  const target = h.spawn(WALL, { pos: [10, 6] });
+  h.run(0.15);
+  assert.equal(pet.stats.attacks, 1, JSON.stringify(h.b.errors));
+  assert.equal(pet.x, 7);
+  assert.equal(t.mem.topaz.remaining, 2);
+  assert.equal(1e6 - outside.hp, 306);
+  assert.ok(target.s.flags.stun && outside.s.flags.stun);
+  assert.deepEqual([target.x, outside.x], [6, 7]);
+  assert.ok(target.hp < 1e6);
+  h.run(0.5);
+  assert.equal(pet.x, 5);
+  assert.equal(t.skill.spTotal, 0);
+  h.run(0.3);
+  assert.ok(target.s.flags.stun && outside.s.flags.stun);
+  h.run(0.2);
+  assert.ok(!target.s.flags.stun && !outside.s.flags.stun);
+  assert.deepEqual([target.x, outside.x], [6, 7]);
+  assert.deepEqual(h.b.errors, []);
+});
+const trioStage = (id) =>
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'data/versions/act3autochess-v3_1/stages.json'), 'utf8'))[id];
+
+function withLord(form = 'a', stage = flatStage(), bonds = {}) {
+  const h = battle(
+    [],
+    {},
+    {
+      stage,
+      players: [
+        {
+          playerId: 'p1',
+          seat: 0,
+          units: [
+            { uid: 1, kind: 'chess', chessId: chess('jing-yuan', form), row: 10, col: 3, dir: 'RIGHT' },
+            {
+              uid: 2,
+              kind: 'token',
+              tokenId: 'token_x_hsr_jing_yuan_lightning_lord',
+              ownerUid: 1,
+              row: 10,
+              col: 5,
+              dir: 'RIGHT',
+            },
+          ],
+          bonds,
+        },
+      ],
+    },
+  );
+  return h;
+}
+test('Jing Yuan redeploys only a fallen Lightning-Lord before granting three hits', () => {
+  const h = withLord(),
+    j = h.unit(1),
+    lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  h.b.kill(lord);
+  j.skill.gainSp(30, 'test');
+  h.run(0.2);
+  const live = () => h.b.allyUnits.filter((u) => u.ownerUnit === j && u.alive);
+  assert.equal(live().length, 1, JSON.stringify(h.b.errors));
+  const [next] = live();
+  assert.deepEqual([next.tileR, next.tileC, next.dir], [10, 5, 'RIGHT']);
+  assert.equal(j.mem.traitStacks[0].count, 3);
+  assert.ok(j.skill.active);
+  h.run(2);
+  assert.equal(j.skill.spTotal, 0);
+  h.spawn(WALL, { pos: [10, 6] });
+  h.run(1);
+  assert.equal(next.stats.attacks, 3);
+  assert.ok(!j.skill.active);
+  assert.equal(live().length, 1);
+  const bench = battle([['j', 'jing-yuan', 10, 3]]);
+  bench.unit('j').skill.gainSp(30, 'test');
+  bench.run(0.2);
+  assert.ok(!bench.unit('j').skill.active);
+});
+test('Lightning-Lord redeploys on a legal fenced tile, but waits while that tile is occupied', () => {
+  const h = withLord('a', trioStage('act3autochess_m02'));
+  const j = h.unit(1);
+  const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  assert.ok(lord?.alive);
+  assert.equal(h.b.grid.canStand(10, 5), true);
+  assert.equal(h.b.grid.groundPassable(10, 5), false);
+  h.b.kill(lord);
+  const blocker = h.b.spawnDevice('test_reservation', 10, 5);
+  assert.ok(blocker);
+  j.skill.gainSp(30, 'test');
+  h.run(1);
+  assert.equal(j.skill.spTotal, 30);
+  assert.equal(j.skill.active, false);
+  assert.equal(h.hooksOf('skillStart').filter((ctx) => ctx.unit === j).length, 0);
+  h.b.retreat(blocker, { permanent: true });
+  h.run(0.2);
+  const next = h.b.allyUnits.find((u) => u.ownerUnit === j && u.alive);
+  assert.ok(next && next !== lord);
+  assert.deepEqual([next.tileR, next.tileC, next.dir], [10, 5, 'RIGHT']);
+  assert.equal(j.mem.traitStacks[0].count, 3);
+  assert.ok(j.skill.active);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Jing Yuan restores the unchanged High-Cloud Quintet ASPD bonus after redeployment in both forms', () => {
+  for (const [form, expected] of [
+    ['a', 110],
+    ['b', 115],
+  ]) {
+    const h = withLord(form, flatStage(), { [B('high_cloud_quintet')]: { layers: 30 } });
+    const j = h.unit(1);
+    h.run(0.2);
+    assert.equal(j.s.aspd, expected);
+    for (let i = 0; i < 2; i++) {
+      h.b.kill(j);
+      assert.equal(j.s.aspd, 100);
+      assert.ok(h.b.redeploy(j));
+      h.run(0.2);
+      assert.equal(j.s.aspd, expected);
+    }
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+test('Numby walks around a fence to a reachable launch tile and spends all three charges', () => {
+  const h = battle([['t', 'topaz', 11, 5]], {}, { stage: trioStage('act3autochess_m05') });
+  const t = h.unit('t');
+  const pet = spawnNumbyFixture(h, t, 10, 5);
+  assert.ok(pet?.alive);
+  assert.equal(h.b.grid.groundPassable(11, 6), false);
+  const target = h.spawn(WALL, { pos: [11, 7] });
+  t.skill.gainSp(19, 'test');
+  h.run(0.3);
+  assert.equal(t.skill.active, true);
+  assert.equal(pet.stats.attacks, 0);
+  assert.equal(t.mem.topaz.remaining, 3);
+  h.runUntil(() => pet.tileR === 11 && pet.tileC === 5, 5);
+  assert.deepEqual([pet.tileR, pet.tileC], [11, 5]);
+  assert.equal(pet.stats.attacks, 0);
+  h.runUntil(() => pet.stats.attacks >= 1, 10);
+  assert.ok(target.hp < 1e6);
+  assert.equal(t.mem.topaz.remaining, 2);
+  h.runUntil(() => pet.stats.attacks >= 3, 15);
+  assert.equal(t.mem.topaz.remaining, 0);
+  assert.equal(t.skill.active, false);
+  h.run(0.2);
+  assert.ok(t.skill.spTotal > 0);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Numby spawns on the reachable side of a fence separating the entire range', () => {
+  const h = battle([['t', 'topaz', 10, 5]], {}, { stage: trioStage('act3autochess_m05') });
+  const t = h.unit('t');
+  assert.equal(h.b.grid.groundPassable(10, 6), false);
+  h.spawn(WALL, { pos: [10, 7] });
+  t.skill.gainSp(19, 'test');
+  h.run(0.2);
+  const pet = t.mem.topaz.pet;
+  assert.ok(pet?.alive);
+  assert.ok(pet.tileC >= 7, 'Numby must spawn across the fence');
+  assert.ok(h.runUntil(() => !t.skill.active, 32));
+  assert.equal(t.mem.topaz.remaining, 0);
+  h.run(0.2);
+  assert.ok(t.skill.spTotal > 0);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Numby preserves the original spawn choice without targetable ground enemies', () => {
+  for (const flying of [false, true]) {
+    const h = battle([['t', 'topaz', 10, 5]], {}, { stage: trioStage('act3autochess_m05') });
+    const t = h.unit('t');
+    if (flying) h.spawn(FLY, { pos: [10, 7] });
+    t.skill.gainSp(19, 'test');
+    h.run(0.2);
+    const pet = t.mem.topaz.pet;
+    assert.ok(pet?.alive);
+    assert.deepEqual([pet.tileR, pet.tileC], [9, 5]);
+    assert.equal(pet.stats.attacks, 0);
+    assert.equal(t.mem.topaz.remaining, 3);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('a cast authorizes only ground hits at the Lightning-Lord attack interval, in both forms', () => {
+  for (const [form, damage] of [
+    ['a', 178],
+    ['b', 223],
+  ]) {
+    const h = withLord(form);
+    const j = h.unit(1);
+    const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+    const sky = h.spawn(FLY, { pos: [11, 6] });
+    h.run(0.5);
+    j.skill.gainSp(30, 'test');
+    h.run(0.5);
+    assert.ok(!j.skill.active);
+    assert.equal(lord.stats.attacks, 0);
+    const ground = h.spawn(WALL, { pos: [11, 6] });
+    if (form === 'b') h.b.addBuff(lord, { key: 'test:aspd', mods: { aspd: 100 } });
+    near(lord.s.interval, form === 'a' ? 0.2 : 0.1, 'effective interval');
+    h.b.applyStatus(lord, 'stun', { duration: 1, source: ground });
+    h.run(0.6);
+    assert.ok(j.skill.active);
+    assert.equal(j.mem.traitStacks[0].count, 3);
+    assert.equal(lord.stats.attacks, 0);
+    const attacks = record(h, 'attack', ({ attacker }) => (attacker === lord ? h.b.time : undefined));
+    h.run(1);
+    assert.equal(lord.stats.attacks, 3);
+    assert.equal(attacks.length, 3);
+    near(attacks[1] - attacks[0], lord.s.interval, 'Lord cadence');
+    near(attacks[2] - attacks[1], lord.s.interval, 'Lord cadence');
+    near(1e6 - ground.hp, damage * 3, 'Lord physical damage', 0.01);
+    assert.equal(sky.hp, 1e6);
+    assert.equal(j.mem.traitStacks[0].count, 0);
+    assert.ok(!j.skill.active);
+    h.run(5);
+    assert.equal(lord.stats.attacks, 3);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('paired boss battle keeps both copies of Topaz and Jing Yuan functional through the 150-second overtime threshold', (t) => {
+  const players = ['L', 'R'].map((side, seat) => {
+    const units = ['topaz', 'jing-yuan', 'fugue', 'kafka', 'firefly', 'blade'].map((slug, i) => ({
+      uid: side + slug,
+      kind: 'chess',
+      chessId: chess(slug),
+      row: i < 4 ? 9 + i : 9 + i - 4,
+      col: i < 4 ? 4 : 5,
+      dir: 'RIGHT',
+    }));
+    units.push({
+      uid: side + 'lord',
+      kind: 'token',
+      tokenId: 'token_x_hsr_jing_yuan_lightning_lord',
+      ownerUid: side + 'jing-yuan',
+      row: 11,
+      col: 5,
+      dir: 'RIGHT',
+    });
+    return { playerId: side, seat, side, units, bonds: {} };
+  });
+  const h = battle([], {}, { kind: 'boss', players });
+  for (const col of [5, 15]) for (let row = 2; row <= 5; row++) h.spawn(WALL, { pos: [row, col] });
+  const topazes = players.map((p) => h.unit(p.side + 'topaz'));
+  const jings = players.map((p) => h.unit(p.side + 'jing-yuan'));
+  const topazEnds = new Map(topazes.map((u) => [u, 0]));
+  const bad = [];
+  h.b.on('skillEnd', ({ unit, reason }) => {
+    if (topazEnds.has(unit) && reason === 'spent') topazEnds.set(unit, topazEnds.get(unit) + 1);
+  });
+  h.b.on(
+    'attack',
+    ({ attacker }) => {
+      if (jings.includes(attacker.ownerUnit) && !attacker.ownerUnit.skill.active) bad.push(h.b.time);
+    },
+    { priority: 1000 },
+  );
+  h.run(90);
+  assert.deepEqual(h.b.errors, []);
+  t.diagnostic(
+    '90s: Topaz ' + budgetUsed(h.b, 'hsr-topaz') + '/8000; Jing Yuan ' + budgetUsed(h.b, 'hsr-jing-yuan') + '/8000',
+  );
+  h.run(60);
+  t.diagnostic(
+    'Topaz actions: ' +
+      budgetUsed(h.b, 'hsr-topaz') +
+      '/8000; Jing Yuan actions: ' +
+      budgetUsed(h.b, 'hsr-jing-yuan') +
+      '/8000',
+  );
+  assert.deepEqual(h.b.errors, []);
+  assert.deepEqual(bad, []);
+  for (const u of topazes)
+    assert.ok(topazEnds.get(u) >= 2, `expected at least two completed casts; got ${topazEnds.get(u)}`);
+  for (const u of jings) {
+    const lord = h.b.allyUnits.find((a) => a.ownerUnit === u && a.alive);
+    assert.ok(lord?.stats.attacks > 0, 'Lightning-Lord participates during casts');
+  }
+});
+
+test('Lightning-Lord stays idle after the plugin budget is disabled during an active cast', () => {
+  const h = withLord();
+  const j = h.unit(1);
+  const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  h.spawn(WALL, { pos: [10, 6] });
+  h.run(0.5);
+  j.skill.gainSp(30, 'test');
+  assert.ok(j.skill.activate('manual'));
+  const attacks = lord.stats.attacks;
+  const remaining = j.mem.traitStacks[0].count;
+  while (charge(h.b, j, 'hsr-jing-yuan') === true) {
+    // Exhaust the real guard, deliberately, rather than replacing the plugin hooks.
+  }
+  h.run(2);
+  assert.equal(lord.stats.attacks, attacks);
+  assert.equal(j.mem.traitStacks[0].count, remaining);
+});
+
+test('Jing Yuan retains banked hits when Lightning-Lord falls before the cast', () => {
+  const h = withLord();
+  const j = h.unit(1);
+  const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  const enemy = h.spawn(WALL, { pos: [10, 6] });
+  for (let i = 0; i < 24; i++) h.b.forceAttack(j, [enemy]);
+  assert.equal(j.mem.traitStacks[0].count, 12);
+  assert.ok(!j.skill.active);
+  h.b.kill(lord);
+  h.run(1);
+  assert.equal(j.mem.traitStacks[0].count, 12);
+  j.skill.gainSp(30, 'test');
+  assert.ok(j.skill.activate('manual'));
+  const next = h.b.allyUnits.find((u) => u.ownerUnit === j && u.alive);
+  assert.ok(next && next !== lord);
+  assert.equal(j.mem.traitStacks[0].count, 15);
+  h.run(2);
+  assert.ok(j.skill.active);
+  assert.equal(j.skill.spTotal, 0);
+  h.run(2);
+  assert.equal(next.stats.attacks, 15);
+  assert.equal(j.mem.traitStacks[0].count, 0);
+  assert.ok(!j.skill.active);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Lightning-Lord dying mid-cast ends the skill, unlocks SP and carries unused hits to the next cast', () => {
+  const h = withLord();
+  const j = h.unit(1);
+  const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  const enemy = h.spawn(WALL, { pos: [10, 6] });
+  h.run(0.5);
+  for (let i = 0; i < 24; i++) h.b.forceAttack(j, [enemy]);
+  j.skill.gainSp(30, 'test');
+  assert.ok(j.skill.activate('manual'));
+  assert.equal(j.mem.traitStacks[0].count, 15);
+  h.runUntil(() => lord.stats.attacks === 5, 2);
+  assert.equal(lord.stats.attacks, 5);
+  assert.ok(j.skill.active);
+  assert.equal(j.skill.spTotal, 0);
+  h.b.kill(lord);
+  assert.ok(!j.skill.active);
+  assert.equal(j.mem.traitStacks[0].count, 10);
+  h.run(1);
+  assert.ok(j.skill.spTotal > 0);
+  assert.equal(j.mem.traitStacks[0].count, 10);
+  h.runUntil(() => j.skill.active, 35);
+  assert.ok(j.skill.active);
+  const next = h.b.allyUnits.find((u) => u.ownerUnit === j && u.alive);
+  assert.ok(next && next !== lord);
+  assert.equal(j.mem.traitStacks[0].count + next.stats.attacks, 13);
+  h.run(3);
+  assert.equal(next.stats.attacks, 13);
+  assert.equal(j.mem.traitStacks[0].count, 0);
+  assert.ok(!j.skill.active);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Jing Yuan keeps building hits with basic attacks while Lightning-Lord is down', () => {
+  const h = withLord();
+  const j = h.unit(1);
+  const lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  const enemy = h.spawn(WALL, { pos: [10, 6] });
+  h.run(0.5);
+  j.skill.gainSp(30, 'test');
+  assert.ok(j.skill.activate('manual'));
+  h.runUntil(() => lord.stats.attacks === 1, 2);
+  h.b.kill(lord);
+  assert.equal(j.mem.traitStacks[0].count, 2);
+  const target = h.spawn(WALL, { pos: [10, 4] });
+  for (let i = 1; i <= 6; i++) {
+    h.runUntil(() => j.stats.attacks === i, 4);
+    assert.equal(j.stats.attacks, i);
+    assert.ok(!j.skill.active);
+    assert.ok(!h.b.allyUnits.some((u) => u.ownerUnit === j && u.alive));
+    assert.equal(j.mem.traitStacks[0].count, 2 + Math.floor(i / 2));
+  }
+  h.b.kill(target);
+  assert.ok(enemy.alive);
+  h.runUntil(() => j.skill.active, 35);
+  const next = h.b.allyUnits.find((u) => u.ownerUnit === j && u.alive);
+  assert.ok(next && next !== lord);
+  assert.equal(j.mem.traitStacks[0].count + next.stats.attacks, 8);
+  h.run(2);
+  assert.equal(next.stats.attacks, 8);
+  assert.equal(j.mem.traitStacks[0].count, 0);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Jing Yuan stores uncapped hits and locks SP until Lightning-Lord spends the pool', () => {
+  const h = withLord();
+  const j = h.unit(1),
+    lord = h.b.allyUnits.find((u) => u.ownerUnit === j);
+  assert.ok(lord?.alive, JSON.stringify(h.b.errors));
+  const enemy = h.spawn(WALL, { pos: [10, 6] });
+  h.run(0.5);
+  assert.equal(lord.stats.attacks, 0);
+  const before = j.skill.spTotal;
+  for (let i = 0; i < 22; i++) h.b.forceAttack(j, [enemy]);
+  assert.equal(j.mem.traitStacks[0].count, 11);
+  near(j.skill.spTotal, before + 2, 'SP for both the tenth and eleventh hit');
+  j.skill.gainSp(30, 'test');
+  assert.ok(j.skill.activate('manual'));
+  assert.equal(j.mem.traitStacks[0].count, 14);
+  h.b.forceAttack(j, [enemy]);
+  h.b.forceAttack(j, [enemy]);
+  assert.equal(j.mem.traitStacks[0].count, 15);
+  assert.equal(h.b.snapshot().traitStacks[0][2], 15);
+  h.b.kill(enemy);
+  h.run(1);
+  assert.equal(j.mem.traitStacks[0].count, 15);
+  assert.equal(j.skill.spTotal, 0);
+  h.spawn(WALL, { pos: [10, 6] });
+  h.run(2.4);
+  assert.equal(j.skill.active, true);
+  assert.equal(j.skill.spTotal, 0);
+  assert.equal(j.mem.traitStacks[0].count, 15 - lord.stats.attacks);
+  h.run(1);
+  assert.equal(lord.stats.attacks, 15);
+  assert.ok(j.skill.spTotal > 0);
+  assert.equal(j.skill.active, false);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Fugue lowers DEF only inside the active field without repeating the opening stun', () => {
+  const h = battle([['f', 'fugue', 10, 3]]),
+    f = h.unit('f');
+  const first = h.spawn(ARMORED, { pos: [10, 5] });
+  h.run(0.5);
+  f.skill.gainSp(36, 'test');
+  assert.ok(f.skill.activate('manual'));
+  assert.equal(first.s.def, 90);
+  assert.ok(first.s.flags.stun);
+  const late = h.spawn(ARMORED, { pos: [10, 4] });
+  h.run(0.2);
+  assert.equal(late.s.def, 90);
+  assert.ok(!late.s.flags.stun);
+  late.x = 8;
+  h.run(0.2);
+  assert.equal(late.s.def, 100);
+  h.run(15.7);
+  assert.equal(first.s.def, 100);
+  assert.ok(!f.skill.active);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Fugue buffs only the ally ahead and applies a single area reduction', () => {
+  const h = battle([
+    ['f', 'fugue', 10, 3],
+    ['ally', 'firefly', 10, 4],
+  ]);
+  const f = h.unit('f'),
+    ally = h.unit('ally'),
+    enemy = h.spawn(WALL, { pos: [10, 5] });
+  h.step();
+  const before = enemy.toughness;
+  h.b.reduceToughness(ally, enemy, 10);
+  assert.equal(before - enemy.toughness, 15);
+  f.skill.gainSp(36, 'test');
+  assert.ok(f.skill.activate('manual'));
+  assert.equal(before - enemy.toughness, 115);
+  h.b.retreat(f);
+  h.b.reduceToughness(ally, enemy, 10);
+  assert.equal(before - enemy.toughness, 125);
+  assert.deepEqual(h.b.errors, []);
+});
+test('Topaz promotion and Fugue sale apply to the correct player and payment period', (t) => {
+  const h = makeMatch({
+    data: built.data,
+    rules: built.rules,
+    mode: 'solo',
+    modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const funds = ps.funds;
+  h.m.dispatch(ps, 'onMerge', { kind: 'chess', piece: { kind: 'chess', id: chess('topaz', 'b') } });
+  assert.equal(ps.funds, funds + 2);
+  for (const id of ['summon', 'ten_thousand_stars']) assert.equal(ps.layers[B(id)], 4);
+  const copy = give(h.m, ps, chess('topaz'), 'hand');
+  assert.ok(ps.promote(copy));
+  assert.equal(ps.funds, funds + 4);
+  for (const id of ['summon', 'ten_thousand_stars']) assert.equal(ps.layers[B(id)], 8);
+  const pending = ps.pendingFunds;
+  h.m.dispatch(ps, 'onSold', { piece: { kind: 'chess', id: chess('fugue') }, gain: 0 });
+  assert.equal(ps.pendingFunds, pending + 1);
+  h.m.dispatch(ps, 'onSold', { piece: { kind: 'chess', id: chess('fugue', 'b') }, gain: 0 });
+  assert.equal(ps.pendingFunds, pending + 3);
+});
+
+test('Both forms grant Lightning-Lord in preparation and reserve Numby for combat', (t) => {
+  const h = makeMatch({
+    data: built.data,
+    rules: built.rules,
+    mode: 'solo',
+    modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  for (const form of ['a', 'b']) {
+    const id = chess('jing-yuan', form);
+    const owner = give(h.m, ps, id, 'board', legalTileFor(h.m, ps, id));
+    ps.grantTokensFor(owner);
+    const tokens = ps.hand.filter((p) => p?.kind === 'token' && p.ownerUid === owner.uid);
+    assert.deepEqual(
+      tokens.map((p) => [p.id, p.count]),
+      [['token_x_hsr_jing_yuan_lightning_lord', 1]],
+    );
+    const [row, col] = legalTileFor(h.m, ps, id);
+    const topaz = give(h.m, ps, chess('topaz', form), 'board', [row, col]);
+    ps.grantTokensFor(topaz);
+    const pets = ps.hand.filter((p) => p?.ownerUid === topaz.uid);
+    assert.equal(pets.length, 0);
+    assert.equal(h.m.prepMapChars(ps).filter((u) => u.ownerUid === topaz.uid).length, 0);
+    ps.removeTokensOf(topaz.uid);
+    ps.board.delete([row, col].join(','));
+    const field = withNumby(form);
+    const pet = field.unit('t').mem.topaz.pet;
+    assert.equal(pet.s.atk, form === 'a' ? 153 : 195);
+    assert.equal(pet.s.maxHp, form === 'a' ? 500 : 632);
+    assert.deepEqual(field.b.errors, []);
+  }
+});
+
+test('Boothill resolves duels on ally Break or death only once and caps inspiration', () => {
+  const h = battle(
+      [
+        ['b', 'boothill', 10, 4],
+        ['f', 'fugue', 10, 5],
+      ],
+      { [B('stellar_travelers')]: { tier: 1, active: true, count: 2, layers: 0 } },
+    ),
+    b = h.unit('b'),
+    f = h.unit('f');
+  h.b.flags.layerGainsEnabled = true;
+  b.atkCd = f.atkCd = 999;
+  const e = h.spawn(WALL, { pos: [10, 6] });
+  h.step();
+  e.toughness = e.toughnessMax = 100;
+  b.skill.setSpTotal(25);
+  assert.ok(b.skill.activate());
+  assert.equal(b.mem.duel, e);
+  assert.equal(f.mem.boothillStacks, 1);
+  near(h.b.dealDamage({ source: b, target: e, type: 'phys', amount: 100 }), 150, 'duel damage');
+  h.b.forceAttack(b, [e]);
+  h.runUntil(() => e.toughness < 100, 2);
+  near(e.toughness, 85, 'duel toughness');
+  h.b.reduceToughness(f, e, 100);
+  assert.equal(b.skill.active, false);
+  assert.equal(b.skill.spTotal, 15);
+  assert.equal(f.mem.boothillStacks, 2);
+  assert.ok(b.skill.activate('test', { extra: true }));
+  h.b.kill(e, f);
+  assert.equal(b.skill.active, false);
+  assert.equal(b.mem.boothillStacks, 4);
+  h.spawn(WALL, { pos: [10, 6] });
+  h.step();
+  assert.ok(b.skill.activate('test', { extra: true }));
+  b.skill.end();
+  assert.equal(b.mem.boothillStacks, 5);
+  assert.equal(h.b.getPlayer('p1').bonds[B('stellar_travelers')].layers, 1);
+});
+test('Boothill registers one persistent recipient-scoped Break Effect listener only on a successful cast', () => {
+  const h = battle([
+    ['b', 'boothill', 10, 4],
+    ['f', 'fugue', 10, 5],
+  ]);
+  const b = h.unit('b'),
+    f = h.unit('f');
+  b.atkCd = f.atkCd = 999;
+  const existing = h.b._hooks['hsr:beforeToughness'].length;
+  const deploy = h.b._deploy.bind(h.b);
+  h.b._deploy = () => false;
+  assert.equal(h.b.spawnOperator('p1', chess('boothill'), 11, 5), null);
+  h.b._deploy = deploy;
+  assert.equal(h.b._hooks['hsr:beforeToughness'].length, existing, 'failed deployment leaves no listener');
+  const e = h.spawn(WALL, { pos: [10, 6] });
+  h.step();
+  assert.ok(b.skill.activate('test', { extra: true }));
+  assert.equal(h.b._hooks['hsr:beforeToughness'].length, existing + 1);
+  b.skill.end();
+  const effect = () => h.b.emit('hsr:beforeToughness', { source: f, target: e, efficiency: 0, effect: 0 }).effect;
+  assert.equal(effect(), 20);
+  h.b.kill(b, e);
+  assert.equal(effect(), 20, 'existing stacks remain after Boothill dies');
+  assert.equal(h.b._hooks['hsr:beforeToughness'].length, existing + 1);
+});
+test('Cerydra grants adjacent merit and recasts without spending SP or resetting cooldown', () => {
+  const h = battle([
+    ['c', 'cerydra', 10, 4],
+    ['p', 'pearl', 9, 5],
+    ['f', 'fugue', 10, 6],
+  ]);
+  const c = h.unit('c'),
+    p = h.unit('p');
+  assert.ok(c.skill.activate('test', { extra: true }));
+  near(p.s.atk, 286, 'adjacent attack');
+  assert.equal(p.mem.merit, 1);
+  assert.equal(h.unit('f').mem.merit, undefined);
+  c.skill.end();
+  near(p.s.atk, 260, 'expired attack');
+  p.mem.merit = 5;
+  p.skill.activate('test', { extra: true });
+  p.skill.end();
+  assert.equal(p.mem.merit, 6);
+  p.skill.activate('test', { extra: true });
+  p.skill.end();
+  const cd = p.skill.cooldownUntil;
+  const casts = record(h, 'skillStart', (ctx) => (ctx.unit === p ? ctx.extra : undefined));
+  h.step(2);
+  assert.deepEqual(casts, [true]);
+  assert.equal(p.mem.merit, 0);
+  assert.equal(p.skill.spSpent, 0);
+  assert.ok(p.skill.spTotal >= 2);
+  p.skill.end();
+  assert.equal(p.skill.cooldownUntil, cd);
+  assert.equal(p.mem.merit, 0, 'the free cast does not grant Merit on completion');
+});
+
+test('Cerydra recasts once even with 12 Merit and excludes only her recast from Combo attacks stacks', () => {
+  const h = battle(
+    [
+      ['c', 'cerydra', 10, 4],
+      ['p', 'pearl', 9, 5],
+    ],
+    { [B('combo')]: { active: true, tier: 2, count: 3, layers: 0 } },
+  );
+  const c = h.unit('c'),
+    p = h.unit('p');
+  const base = c.s.atk;
+  p.mem.merit = 12;
+  assert.ok(p.skill.activate('test', { extra: true }));
+  near(c.s.atk, base * 1.04, 'other extra casts still trigger ATK stacks');
+  p.skill.end();
+  h.step(2);
+  near(c.s.atk, base * 1.04, 'Cerydra recast does not trigger an ATK stack');
+  assert.equal(p.mem.merit, 6);
+  const activations = p.skill.activations;
+  p.skill.end();
+  h.step(2);
+  assert.equal(p.mem.merit, 6);
+  assert.equal(p.skill.activations, activations, 'no recursive recast');
+});
+
+test('Cerydra guards instant recasts across two neighboring Cerydras', () => {
+  const h = battle([
+    ['c1', 'cerydra', 10, 4],
+    ['c2', 'cerydra', 10, 6],
+    ['s', 'sparxie', 10, 5],
+  ]);
+  const s = h.unit('s');
+  s.mem.merit = 12;
+  assert.ok(s.skill.activate('test', { extra: true }));
+  const n = s.skill.activations;
+  h.step(3);
+  assert.equal(s.skill.activations, n + 1, 'only one free instant recast');
+  assert.equal(s.mem.merit, 6, 'the competing queued recast is refunded');
+});
+
+test('Pearl absorbs before shields, counts net energy and Punchline loss and restores block', () => {
+  const h = battle(
+      [
+        ['p', 'pearl', 10, 4],
+        ['f', 'fugue', 10, 5],
+      ],
+      ELATION_ON,
+    ),
+    p = h.unit('p'),
+    f = h.unit('f');
+  f.skill.loseSp(4);
+  assert.equal(p.mem.resistance, 80);
+  const shield = h.b.addBuff(f, { key: 'test', shield: 100, source: f });
+  h.b.dealDamage({ source: null, target: f, amount: 100, type: 'true' });
+  near(shield.shield, 60, 'shield only pays remainder');
+  near(p.mem.resistance, 20, 'remaining resistance');
+  p.hp = 1000;
+  p.skill.setSpTotal(10);
+  assert.ok(p.skill.activate());
+  near(p.hp, 1690, 'heal');
+  near(p.s.def, 364, 'def');
+  const mob = Array.from({ length: 5 }, () => h.spawn(WALL, { pos: [10, 4] }));
+  for (const enemy of mob) assert.ok(h.b._checkBlock(enemy));
+  let released = 0;
+  const original = h.b._stealthSwitch.bind(h.b);
+  h.b._stealthSwitch = (enemy) => {
+    if (mob.includes(enemy)) released++;
+    return original(enemy);
+  };
+  h.step(6);
+  assert.equal(p.blocking.length, 5);
+  assert.ok(mob.every((enemy) => enemy.blockedBy === p));
+  assert.equal(released, 0, 'no transient per-tick unblocking');
+  near(p.mem.resistance, 220, 'spent energy');
+  p.skill.end();
+  h.step(2);
+  assert.equal(p.blocking.length, 3);
+  assert.equal(released, 2);
+  assert.equal(p.s.blockCnt, 3);
+  assert.equal(h.b._checkBlock(h.spawn(WALL, { pos: [10, 4] })), false);
+  const team = h.b.elation.teams.get('p1');
+  team.points = 4;
+  team.until = h.b.time + 0.01;
+  h.step(2);
+  near(p.mem.resistance, 300, 'lost Punchline');
+});
+
+test('Pearl consumes Resistance only after mitigation and cancellation, before numeric shields', () => {
+  const h = battle([
+    ['p', 'pearl', 10, 4],
+    ['f', 'fugue', 10, 5],
+  ]);
+  const p = h.unit('p'),
+    f = h.unit('f');
+  f.skill.loseSp(4);
+  assert.equal(p.mem.resistance, 80);
+  const barrier = h.b.addBuff(f, { key: 'test:value', shield: 100 });
+  h.b.addBuff(f, { key: 'test:mul', mods: { dmgTakenMul: 0.5 } });
+  h.b.addBuff(f, { key: 'test:flat', damageReduction: { phys: 10 } });
+  const hit = (amount = 100) =>
+    h.b.dealDamage({ source: null, target: f, amount, type: 'phys', calculation: 'resolved' });
+  const dodge = h.b.addBuff(f, { key: 'test:dodge', mods: { dodgePhys: 1 } });
+  assert.equal(hit(), 0);
+  assert.equal(p.mem.resistance, 80);
+  assert.equal(barrier.shield, 100);
+  h.b.removeBuff(f, dodge);
+  h.b.addBuff(f, { key: 'test:count', shieldHits: 1 });
+  assert.equal(hit(), 0);
+  assert.equal(p.mem.resistance, 80);
+  assert.equal(barrier.shield, 100);
+  assert.equal(hit(), 0);
+  near(p.mem.resistance, 56, '60% of 40 mitigated damage');
+  near(barrier.shield, 84, 'numeric shield receives the remaining 16');
+  f.isBoss = true;
+  h.b.kind = 'boss';
+  assert.equal(hit(1e6), 0);
+  near(p.mem.resistance, 56, 'boss damage limit cancels before Resistance');
+  near(barrier.shield, 84, 'boss damage limit does not consume shield');
+});
+
+test('Pearl copies share the 60% Resistance cap and preserve ordinary settlement with no pool', () => {
+  const h = battle([
+    ['p1', 'pearl', 10, 4],
+    ['p2', 'pearl', 11, 4],
+    ['f', 'fugue', 10, 5],
+  ]);
+  const p1 = h.unit('p1'),
+    p2 = h.unit('p2'),
+    f = h.unit('f');
+  f.skill.loseSp(4);
+  const barrier = h.b.addBuff(f, { key: 'test:barrier', shield: 100 });
+  const hit = () => h.b.dealDamage({ source: null, target: f, amount: 100, type: 'true' });
+  hit();
+  assert.equal(p1.mem.resistance + p2.mem.resistance, 100);
+  assert.equal(barrier.shield, 60);
+  hit();
+  assert.equal(p1.mem.resistance + p2.mem.resistance, 40);
+  assert.equal(barrier.shield, 20);
+  hit();
+  assert.equal(p1.mem.resistance + p2.mem.resistance, 0);
+  // Empty pools no longer activate the special order; a high-priority value shield can block before a later dodge.
+  const ordinary = h.b.addBuff(f, { key: 'test:ordinary', shield: 200, injuryPriority: 1000 });
+  h.b.addBuff(f, { key: 'test:dodge', mods: { dodgePhys: 1 } });
+  assert.equal(h.b.dealDamage({ source: null, target: f, amount: 100, type: 'phys', calculation: 'resolved' }), 0);
+  assert.equal(ordinary.shield, 100);
+});
+
+test('Pearl counts actual enemy headshot SP loss at full charge', () => {
+  const h = battle([
+    ['p', 'pearl', 10, 4],
+    ['f', 'fugue', 10, 5],
+  ]);
+  const p = h.unit('p'),
+    f = h.unit('f');
+  f.skill.setSpTotal(f.skill.spCost * f.skill.maxCharges);
+  const before = f.skill.spTotal;
+  const e = h.spawn(WALL, { pos: [10, 6] });
+  const headshot = REGULATION_KITS.enemy_1219_mtrbty({})[0];
+  headshot.dealt({ target: f }, h.b, e, {});
+  assert.equal(f.skill.spTotal, before - 1);
+  assert.equal(p.mem.resistance, 20);
+});
+
+test('Pearl grants refreshes on acquisition and Cerydra raises only active bonds at prep end', (t) => {
+  for (const [form, n] of [
+    ['a', 1],
+    ['b', 2],
+  ]) {
+    const h = makeMatch({
+      data: built.data,
+      rules: built.rules,
+      mode: 'solo',
+      modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
+      test: true,
+      fake: true,
+    }).start();
+    t.after(() => h.m.dispose());
+    h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+    const ps = h.ps('p_0'),
+      before = ps.shop.freeRefreshes;
+    const piece = give(h.m, ps, chess('pearl', form), 'hand');
+    h.m.dispatch(ps, 'onGain', { piece });
+    assert.equal(ps.shop.freeRefreshes - before, n);
+    for (const id of [chess('cerydra', form), chess('sparkle')]) give(h.m, ps, id, 'board', legalTileFor(h.m, ps, id));
+    const bond = B('little_giants'),
+      start = ps.layers[bond] ?? 0;
+    assert.ok(ps.bonds[bond].active);
+    h.m.dispatcher.triggerGarrisons(
+      ps,
+      [...ps.board.values()].find((x) => x.id === chess('cerydra', form)),
+      'SERVER_PREP_FIN',
+    );
+    assert.equal(ps.layers[bond] - start, n);
+    assert.equal(ps.layers[B('combo')] ?? 0, 0);
   }
 });

@@ -209,25 +209,50 @@ under `plugins/_dist/`. Include only media you have permission to distribute. To
 use `node tools/plugin.mjs install <zip>`. HTTPS installs also require `--sha256 <hash>`.
 
 For a plugin maintained in this fork and delivered with the game, track its definition, code or data, and
-`plugin.lock.json`. Run `node tools/plugin.mjs pack <id>` to refresh the lock after media changes. Keep the runtime
-media paths (`assets/`, `fx/`, `voice/`) Git-ignored and publish the media as a separate
-`<id>-<plugin-version>-assets.zip` on the matching GitHub Release.
+`plugin.lock.json`, while runtime media lives in the sibling
+[plugin assets repository](https://github.com/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets)
+and is pinned at the repository root by `assets.lock.json`. Keep the runtime media paths (`assets/`, `fx/`, `voice/`)
+Git-ignored in this repo; players install the single-ZIP bundle `miHoYo-Stronghold-Protocol-assets.zip` (or individual
+`<id>-<plugin-version>-assets.zip` archives).
 
-All current and future first-party plugins use the unified hash-verified tool (`tools/assets/plugin-assets.mjs`):
+All current and future first-party plugins use the unified hash-verified installer (`tools/assets/plugin-assets.mjs`,
+`tools/assets/plugin-bundle.mjs`, `tools/assets/plugin-bundle-install.mjs`) and developer sync tools (`tools/asset-sync/`):
 
-- **Package media ZIP:** `npm run package:plugin-assets -- <id> [output-dir]` builds
+- **Install single-ZIP bundle (recommended):**
+  `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path/to/miHoYo-Stronghold-Protocol-assets.zip>`
+  performs 5-layer verification (outer ZIP structure/limits, bundle manifest & game compatibility, inner ZIP SHA-256
+  & size, per-file SHA-256 against `plugin.lock.json` or dedicated release locks under `tools/assets/*-release.json`,
+  and post-install disk verification) with full transactional rollback and recovery under `.cache/plugin-assets/`.
+  Passing a renamed bundle ZIP still auto-detects the bundle format; passing a directory auto-selects a unique bundle
+  ZIP (or rejects ambiguous multi-bundle directories), and mixing a bundle with overlapping per-plugin ZIPs is rejected.
+  Bundle installation and `assets:check` require all plugin IDs in `assets.lock.json` and all plugins with dedicated
+  release locks. In source checkouts, they also require plugins with Git-tracked media locks, so newly added
+  first-party plugins cannot silently drop out of the bundle. Unrelated locally installed plugins are ignored.
+  Locally customized files matching local `plugin.lock.json` are preserved. Unrecognized local conflicts abort before
+  writing. Setup never modifies `plugin.json`, `plugin.lock.json`, or `assets.lock.json`.
+- **Package individual media ZIP:** `npm run package:plugin-assets -- <id> [output-dir]` builds
   `<id>-<plugin-version>-assets.zip` into `.cache/plugin-assets/` (or `output-dir`), verifying every media file
   against the plugin's lock.
-- **Install media ZIP(s):** `npm run setup -- --plugin-assets <zip|dir>` (add `--no-assets --no-local --no-scenes` to
+- **Install legacy individual media ZIP(s):** `npm run setup -- --plugin-assets <zip|dir>` (add `--no-assets --no-local --no-scenes` to
   skip base-game assets) verifies every file's size and SHA-256 against the plugin's `plugin.lock.json` (or dedicated
-  release lock under `tools/assets/<id>-release.json` when present) before writing any file into `plugins/<id>/`, and
-  caches the verified ZIP in `.cache/plugin-assets/`. The flag is repeatable, accepts `<id>=<zip>` if a ZIP was
-  renamed, and accepts a flat directory containing `<id>-<version>-assets.zip` files (unrelated files in the directory
-  are ignored; each ZIP contains plugin-relative paths such as `assets/`, `fx/`, `voice/` with no outer wrapper
-  folder). When the exact `<id>-<plugin-version>-assets.zip` is absent, another `<id>-<version>-assets.zip` for that
-  plugin is also accepted (preferring the exact version, then the highest semver version in a directory), still
-  verified against the current lock, and installed with a version-mismatch warning. Do not add bespoke per-plugin setup
-  flags or rely on unverified manual `unzip`. [Release packaging](DEPLOY.md#7-release-packaging-maintainers)
+  release lock such as `tools/assets/currency-protocol-release.json` or `tools/assets/march7-release.json`) before
+  writing any file into `plugins/<id>/`, and caches the verified ZIP in `.cache/plugin-assets/`. The flag is
+  repeatable, accepts `<id>=<zip>` if a ZIP was renamed, and accepts a flat directory containing
+  `<id>-<version>-assets.zip` files (unrelated files in the directory are ignored; each ZIP contains plugin-relative
+  paths such as `assets/`, `fx/`, `voice/` with no outer wrapper folder). When the exact `<id>-<plugin-version>-assets.zip`
+  is absent, another `<id>-<version>-assets.zip` for that plugin is also accepted (preferring the exact version, then
+  the highest semver version in a directory), still verified against the current lock, and installed with a
+  version-mismatch warning. Do not add bespoke per-plugin setup flags or rely on unverified manual `unzip`.
+- **Developer asset sync:** `npm run assets:pull -- --local` (defaulting to
+  `../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip`, cross-verified against the assets
+  repo's `manifests/`) or `npm run assets:pull -- --tag <tag>` (explicit release tag only; floating `latest` is
+  rejected). For a tag, the GitHub CLI fetches `manifests/manifest.json` and each `manifests/plugins/<id>.json`
+  at the resolved commit. The release ZIP must match the committed size and SHA-256. Both sources verify plugin
+  metadata, every file and each plugin's `mediaDigest` before staging changes. Sync recomputes `plugin.lock.json`
+  via `packPlugin()`, refreshes affected release locks and updates `assets.lock.json` transactionally.
+  `npm run assets:check` verifies installed files and compares each plugin's media pins with the root digest.
+  The digest is the SHA-256 of UTF-8 JSON encoding `[path, sha256, bytes]` rows sorted by plugin-relative path.
+  Repacking changed content at the same size and version still requires a sync. [Release packaging](DEPLOY.md#7-release-packaging-maintainers)
 
 ### Plugin release checklist
 

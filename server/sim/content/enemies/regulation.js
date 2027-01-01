@@ -201,9 +201,8 @@ function kitMtrbty(ab) {
         const u = c.target;
         if (disarm > 0 && u.alive) b.applyStatus(u, 'disarm', { duration: disarm, source: e });
         if (u.skill && sp !== 0) {
-          const before = u.skill.sp ?? 0;
-          u.skill.sp = Math.max(0, before + sp);
-          u.skill.lostSp?.(before - u.skill.sp, 'drain');
+          if (sp < 0) u.skill.loseSp(-sp);
+          else u.skill.sp = Math.max(0, (u.skill.sp ?? 0) + sp);
         }
         if (trap > 0 && u.kind === 'device' && u.alive) hurt(b, e, u, trap, 'arts');
       },

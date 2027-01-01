@@ -425,7 +425,7 @@ test('a real equipment gain counts, and the next round starts without it', (t) =
 });
 
 test('Galactic Voyager repeats the prep-end trait at three members', (t) => {
-  const set = compose('trusted', ['currency-roster-test'], 'act3autochess@V3_1');
+  const set = compose('trusted', ['currency-roster-test', 'hsr-fugue', 'hsr-boothill'], 'act3autochess@V3_1');
   const h = match(t, set);
   const ps = h.ps('p_0');
   const voyager = B('stellar_travelers');

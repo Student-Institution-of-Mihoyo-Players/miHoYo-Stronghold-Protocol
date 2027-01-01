@@ -1,0 +1,71 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_jing_yuan_one",
+  "name": "景元",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 1,
+    "bonds": ["bond_x_currency_protocol_high_cloud_quintet", "bond_x_currency_protocol_summon"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_jing_yuan_trait"],
+      "golden": ["garrison_x_hsr_jing_yuan_trait_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1750,
+        "atk": 395,
+        "def": 200,
+        "aspd": 100,
+        "bat": 1.2,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1]
+      ],
+      "tokens": ["token_x_hsr_jing_yuan_lightning_lord"]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2250,
+        "atk": 495,
+        "def": 245,
+        "aspd": 100,
+        "bat": 1.2,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1]
+      ],
+      "tokens": ["token_x_hsr_jing_yuan_lightning_lord"]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_jing_yuan_skill",
+      "name": "吾身光明",
+      "desc": "若神君已倒下，先在原位重新部署神君。神君获得3段攻击段数并开始攻击。每段随机攻击范围内的一个敌人，造成100%攻击力的物理伤害。所有段数耗尽后技能结束，恢复回能，冷却6秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": -1,
+      "spCost": 30,
+      "initSp": 6,
+      "bb": {
+        "end_cooldown": 6
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "stacks": { "lightningLord": "神君剩余段数：{count}" },
+    "desc": "近战物理单体。每2次普攻使神君获得1段攻击段数，段数无上限。叠加后达到或超过10段时，若技能未开启，额外回复1点能量。"
+  },
+  "kit": "generic"
+}

@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_topaz_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "<精英化时>获得2资金，使自身羁绊层数+4。",
+        "descRaw": "<精英化时>获得2资金，使自身羁绊层数+4。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_topaz_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "<精英化时>获得2资金，使自身羁绊层数+4。",
+        "descRaw": "<精英化时>获得2资金，使自身羁绊层数+4。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

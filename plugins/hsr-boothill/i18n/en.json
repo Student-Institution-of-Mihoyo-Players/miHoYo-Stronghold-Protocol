@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_boothill_one_a": {
+        "name": "Boothill",
+        "skill": {
+          "name": "Sizzling Tango",
+          "desc": "Duel one enemy for 20s. Deal 50% more damage and Toughness Reduction to it. Break or defeat ends the duel and restores 15 Energy. Cooldown 12s.",
+          "descRaw": "Duel one enemy for 20s. Deal 50% more damage and Toughness Reduction to it. Break or defeat ends the duel and restores 15 Energy. Cooldown 12s."
+        },
+        "skills": [
+          {
+            "name": "Sizzling Tango",
+            "desc": "Duel one enemy for 20s. Deal 50% more damage and Toughness Reduction to it. Break or defeat ends the duel and restores 15 Energy. Cooldown 12s.",
+            "descRaw": "Duel one enemy for 20s. Deal 50% more damage and Toughness Reduction to it. Break or defeat ends the duel and restores 15 Energy. Cooldown 12s."
+          }
+        ],
+        "trait": {
+          "desc": "Basic attacks reduce Toughness by 10. At skill start and end, allies in range including Boothill gain 10 Break Effect, up to 5 stacks.",
+          "descRaw": "Basic attacks reduce Toughness by 10. At skill start and end, allies in range including Boothill gain 10 Break Effect, up to 5 stacks."
+        }
+      },
+      "chess_x_hsr_boothill_one_b": {
+        "name": "Boothill",
+        "skill": {
+          "name": "Sizzling Tango",
+          "desc": "Duel one enemy for 20s. Deal 50% more damage and Toughness Reduction to it. Break or defeat ends the duel and restores 15 Energy. Cooldown 12s.",
+          "descRaw": "Duel one enemy for 20s. Deal 50% more damage and Toughness Reduction to it. Break or defeat ends the duel and restores 15 Energy. Cooldown 12s."
+        },
+        "skills": [
+          {
+            "name": "Sizzling Tango",
+            "desc": "Duel one enemy for 20s. Deal 50% more damage and Toughness Reduction to it. Break or defeat ends the duel and restores 15 Energy. Cooldown 12s.",
+            "descRaw": "Duel one enemy for 20s. Deal 50% more damage and Toughness Reduction to it. Break or defeat ends the duel and restores 15 Energy. Cooldown 12s."
+          }
+        ],
+        "trait": {
+          "desc": "Basic attacks reduce Toughness by 10. At skill start and end, allies in range including Boothill gain 10 Break Effect, up to 5 stacks.",
+          "descRaw": "Basic attacks reduce Toughness by 10. At skill start and end, allies in range including Boothill gain 10 Break Effect, up to 5 stacks."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_boothill_trait": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> When the duel target breaks or falls, add 1 to each active bond of this unit, capped at 1 per round.",
+        "descRaw": "<In battle> When the duel target breaks or falls, add 1 to each active bond of this unit, capped at 1 per round."
+      },
+      "garrison_x_hsr_boothill_trait_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> When the duel target breaks or falls, add 2 to each active bond of this unit, capped at 2 per round.",
+        "descRaw": "<In battle> When the duel target breaks or falls, add 2 to each active bond of this unit, capped at 2 per round."
+      }
+    }
+  }
+}

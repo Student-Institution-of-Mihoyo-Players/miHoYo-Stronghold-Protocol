@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_fugue_one_a": {
+        "name": "Fugue",
+        "skill": {
+          "name": "Solar Splendor Shines Upon All",
+          "desc": "On activation, deals 100% ATK Arts damage and 100 Toughness Reduction to enemies in range and stuns them for 3s. Enemies in range have 10% less DEF during the 16s skill. Cooldown 12s.",
+          "descRaw": "On activation, deals 100% ATK Arts damage and 100 Toughness Reduction to enemies in range and stuns them for 3s. Enemies in range have 10% less DEF during the 16s skill. Cooldown 12s."
+        },
+        "skills": [
+          {
+            "name": "Solar Splendor Shines Upon All",
+            "desc": "On activation, deals 100% ATK Arts damage and 100 Toughness Reduction to enemies in range and stuns them for 3s. Enemies in range have 10% less DEF during the 16s skill. Cooldown 12s.",
+            "descRaw": "On activation, deals 100% ATK Arts damage and 100 Toughness Reduction to enemies in range and stuns them for 3s. Enemies in range have 10% less DEF during the 16s skill. Cooldown 12s."
+          }
+        ],
+        "trait": {
+          "desc": "Ranged Arts. Basic attacks reduce Toughness by 10. The ally one tile ahead gains 50 Break Effect and 50% Break Efficiency.",
+          "descRaw": "Ranged Arts. Basic attacks reduce Toughness by 10. The ally one tile ahead gains 50 Break Effect and 50% Break Efficiency."
+        }
+      },
+      "chess_x_hsr_fugue_one_b": {
+        "name": "Fugue",
+        "skill": {
+          "name": "Solar Splendor Shines Upon All",
+          "desc": "On activation, deals 100% ATK Arts damage and 100 Toughness Reduction to enemies in range and stuns them for 3s. Enemies in range have 10% less DEF during the 16s skill. Cooldown 12s.",
+          "descRaw": "On activation, deals 100% ATK Arts damage and 100 Toughness Reduction to enemies in range and stuns them for 3s. Enemies in range have 10% less DEF during the 16s skill. Cooldown 12s."
+        },
+        "skills": [
+          {
+            "name": "Solar Splendor Shines Upon All",
+            "desc": "On activation, deals 100% ATK Arts damage and 100 Toughness Reduction to enemies in range and stuns them for 3s. Enemies in range have 10% less DEF during the 16s skill. Cooldown 12s.",
+            "descRaw": "On activation, deals 100% ATK Arts damage and 100 Toughness Reduction to enemies in range and stuns them for 3s. Enemies in range have 10% less DEF during the 16s skill. Cooldown 12s."
+          }
+        ],
+        "trait": {
+          "desc": "Ranged Arts. Basic attacks reduce Toughness by 10. The ally one tile ahead gains 50 Break Effect and 50% Break Efficiency.",
+          "descRaw": "Ranged Arts. Basic attacks reduce Toughness by 10. The ally one tile ahead gains 50 Break Effect and 50% Break Efficiency."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_fugue_trait": {
+        "eventTypeDesc": "Preparation",
+        "desc": "<On sale> Gain 1 additional fund next round.",
+        "descRaw": "<On sale> Gain 1 additional fund next round."
+      },
+      "garrison_x_hsr_fugue_trait_elite": {
+        "eventTypeDesc": "Preparation",
+        "desc": "<On sale> Gain 2 additional funds next round.",
+        "descRaw": "<On sale> Gain 2 additional funds next round."
+      }
+    }
+  }
+}

@@ -308,6 +308,14 @@ export class SkillRuntime {
     if (amount > 1e-9 && b._hooks.spLoss) b.emit('spLoss', { unit: this.unit, amount, reason, skill: this });
   }
 
+  /** An effect takes SP away. Deployment carry and skill costs do not go through here. */
+  loseSp(amount) {
+    if (!(amount > 0)) return;
+    const before = this.spTotal;
+    this.setSpTotal(Math.max(0, before - amount));
+    this.lostSp(before - this.spTotal, 'drain');
+  }
+
   /**
    * Called on every (re)deployment. `carry` = { sp } for unite (联防) helpers: their 技力 at the end of their own combat
    * (unitsEnd `sp` = spTotal, rebuilt into charges here). Nothing else of the skill is carried — PRTS 卫戍协议/帮助 §联防阶段

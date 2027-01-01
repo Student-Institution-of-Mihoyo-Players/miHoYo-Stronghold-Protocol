@@ -205,6 +205,7 @@ export class PlayerAcquire {
     piece.id = goldenId;
     this.recompute();
     rewardGuildPromotion(this);
+    this.m.dispatch(this, 'onPromote', { kind: 'chess', piece, baseId: base });
     // an elite on the board tops its summon stacks up to the elite's deploy limit, like an elite merged onto a tile
     // (_mergeChess → grantTokensFor): 麦哲伦 / 令 3 → 4, 望 6 → 7 with their modules (0.2.0 review round 17)
     if ([...this.board.values()].includes(piece)) this.grantTokensFor(piece);

@@ -1584,6 +1584,8 @@ export class UnitView {
         if (this.imp) this.imp.dirty = true;
       }
     }
+    if (this.info.kind === 'token' && this.ctx.lookupDef?.(this.info)?.patrolSpeed && Math.abs(s.vx) > 0.01)
+      this.visFacing = s.vx < 0 ? -1 : 1;
     if (this.isEnemy && !this.slide?.keepFacing && Math.abs(s.vx) > 0.08) this.visFacing = s.vx < 0 ? -1 : 1;
     // a scripted sign (心虚设计师, b.snap face) wins while the unit stands: a block freezes vx, so velocity never turns it
     if (this.isEnemy && (s.face === -1 || s.face === 1) && !this.slide) this.visFacing = s.face;

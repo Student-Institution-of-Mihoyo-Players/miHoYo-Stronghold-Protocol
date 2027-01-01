@@ -1,0 +1,84 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_fugue_one",
+  "name": "忘归人",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "arts",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 1,
+    "bonds": ["bond_x_currency_protocol_stellar_travelers", "bond_x_currency_protocol_break"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_fugue_trait"],
+      "golden": ["garrison_x_hsr_fugue_trait_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1050,
+        "atk": 300,
+        "def": 85,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1340,
+        "atk": 375,
+        "def": 105,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_fugue_skill",
+      "name": "阳极照世，离火满缀",
+      "desc": "开启时对范围内敌人造成100%攻击力的法术伤害、100点削韧和3秒晕眩。技能持续16秒，期间范围内敌人防御力降低10%。结束后冷却12秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 16,
+      "spCost": 36,
+      "initSp": 26,
+      "bb": {
+        "end_cooldown": 12
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "远程法术单体，普攻削韧10点。身前1格的友方角色击破特攻+50，击破效率+50%。"
+  },
+  "kit": "generic"
+}

@@ -22,8 +22,10 @@ export class BattleTiles {
     if (!unit || unit.side !== 'ally' || !unit.alive || !unit.deployed) return false;
     if (!Number.isInteger(r) || !Number.isInteger(c) || !this.grid.inRect(r, c)) return false;
     const k = r * COLS + c;
-    if (this._occ[k] && this._occ[k] !== unit && this._occ[k].alive) return false;
-    if (this.downOn(r, c)) return false;
+    const patrol = unit.kind === 'token' && unit.mem?.groundPatrol === true;
+    if (patrol && (!this.grid.groundPassable(r, c) || !this.grid.isLow(r, c))) return false;
+    if (!patrol && this._occ[k] && this._occ[k] !== unit && this._occ[k].alive) return false;
+    if (!patrol && this.downOn(r, c)) return false;
     const ok = unit.tileR * COLS + unit.tileC;
     if (this._occ[ok] === unit) this._occ[ok] = null;
     this.releaseBlocked(unit);
@@ -33,7 +35,7 @@ export class BattleTiles {
     unit.x = c;
     unit.y = r;
     unit.ground = this.grid.isLow(r, c) && !this._elevated?.has(k);
-    this._occ[k] = unit;
+    if (!patrol) this._occ[k] = unit;
     if (unit.obstacle) this.grid.setObstacle(r, c, true, unit.obstacleKind);
     this._refreshRange(unit); // current + base range, CUSTOM_RANGE trigger keys
     return true;

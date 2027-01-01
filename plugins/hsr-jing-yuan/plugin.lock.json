@@ -1,0 +1,139 @@
+{
+  "lock": 1,
+  "id": "hsr-jing-yuan",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "7e6d12da8e60c354db9631d5e5e3e814f55dc7f6a1d396e135f90da275a1f024",
+      "bytes": 1078
+    },
+    "assets/art/jing-yuan/avatar.webp": {
+      "sha256": "e164eea100f6527ba02ec04081862eac692edde45b6c36d6cd396dc32a966270",
+      "bytes": 20876
+    },
+    "assets/art/jing-yuan/illust.webp": {
+      "sha256": "3917433590749785793acbb1f57cc2f20e4b3c800107a890fedabddfe83a6dff",
+      "bytes": 153438
+    },
+    "assets/art/jing-yuan/portrait.webp": {
+      "sha256": "e6672cd6ade3cfc17740bc99fc8df4d14feebce0c1cf7effc0bf15e7b3874841",
+      "bytes": 100212
+    },
+    "assets/art/jing-yuan/skill.png": {
+      "sha256": "05753914121cb5ccf28ff40e82f6caa71d7a83dbae987cfabd92791b29b6b39e",
+      "bytes": 16261
+    },
+    "assets/spine/jing-yuan/jing-yuan.atlas": {
+      "sha256": "9aa9917c44999f7dd9d6a688f642133305659c6a7e165167d9ab18ee28e2b938",
+      "bytes": 13001
+    },
+    "assets/spine/jing-yuan/jing-yuan.png": {
+      "sha256": "2a335445e9ec3781e14ea7a5879e0276b4886f7e21bc973dbe0b99f71168d4d5",
+      "bytes": 2007619
+    },
+    "assets/spine/jing-yuan/jing-yuan.skel": {
+      "sha256": "8c34d8345af1949b53db7fabfb84efbbed71a721b8cecec6bd5b566a2bcff597",
+      "bytes": 143704
+    },
+    "data/operator.json": {
+      "sha256": "6edd1b53bbdad0cbb26cc5de9ed6c92d24947251cab12d1d0599499181a79bca",
+      "bytes": 1900
+    },
+    "data/token.json": {
+      "sha256": "bb2e6fe865db7d7b8ac1c6dd9d7f42804efe587c28faa957614c46cb7d5e5f4f",
+      "bytes": 1824
+    },
+    "data/trait.json": {
+      "sha256": "6bb45082d165cfdc9cd24b4fe7166ad1d46661bd74621887dbfe5169029b1597",
+      "bytes": 1000
+    },
+    "i18n/en.json": {
+      "sha256": "da2f39d6a99c638b950fb66be4b94928fd723756e467a62f37aaccea0dec35da",
+      "bytes": 4230
+    },
+    "plugin.json": {
+      "sha256": "851a5be7ad027022a98a7bd73293ac091a5c845b7f99efc0793495b1e2d4c74b",
+      "bytes": 1655
+    },
+    "sim/index.js": {
+      "sha256": "1715d75654dbcf9d374abd8c2c0d1faf4428ed5b772519941853cd10d6935b77",
+      "bytes": 4153
+    }
+  },
+  "spine": {
+    "assets/spine/jing-yuan/jing-yuan.skel": {
+      "sha256": "8c34d8345af1949b53db7fabfb84efbbed71a721b8cecec6bd5b566a2bcff597",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": {
+          "begin": null,
+          "loop": "Move",
+          "end": null
+        },
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "AimRange": 4,
+        "Attack": 0.65,
+        "Skill": 0.65,
+        "Start": 0.65,
+        "Die": 0.65,
+        "Move": 0.65
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -130.297,
+        "y": 0,
+        "width": 260.594,
+        "height": 425
+      }
+    }
+  }
+}

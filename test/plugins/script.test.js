@@ -129,6 +129,56 @@ test('script callbacks and actions exhaust only their own battle budget and remo
   resetExtensions();
 });
 
+test('native source and target hook scopes do not charge unrelated script callbacks', () => {
+  resetExtensions();
+  const sp = createSDK({ id: 'scoped', budget: 20 });
+  const sources = new Set(),
+    targets = new Set();
+  let hits = 0,
+    once = 0,
+    arbitrary = 0;
+  sp.content.register({
+    install(b) {
+      b.on('scopedDamage', () => hits++, { sourceSet: sources, targetSet: targets });
+      b.on('scopedDamage', () => once++, { sourceSet: sources, targetSet: targets, once: true });
+      assert.throws(() => b.on('scopedDamage', () => {}, { targetSet: { has: () => arbitrary++ } }), TypeError);
+    },
+  });
+  const h = makeBattle({
+    units: [
+      { chessId: 'chess_char_1_02_a', row: 10, col: 5 },
+      { chessId: 'chess_char_1_02_a', row: 10, col: 6 },
+    ],
+  });
+  h.step();
+  const [a, b] = h.allies();
+  assert.ok(a && b && a !== b);
+  sources.add(a);
+  targets.add(b);
+  const before = budgetUsed(h.b, 'scoped');
+  for (let i = 0; i < 100; i++) {
+    h.b.emit('scopedDamage', { source: a, target: a });
+    h.b.emit('scopedDamage', { source: b, target: b });
+  }
+  assert.equal(hits, 0);
+  assert.equal(once, 0);
+  assert.equal(budgetUsed(h.b, 'scoped'), before);
+  h.b.emit('scopedDamage', { source: a, target: b });
+  assert.equal(hits, 1);
+  assert.equal(once, 1);
+  assert.equal(budgetUsed(h.b, 'scoped'), before + 2);
+  targets.delete(b);
+  targets.add(a);
+  h.b.emit('scopedDamage', { source: a, target: b });
+  h.b.emit('scopedDamage', { source: a, target: a });
+  assert.equal(hits, 2);
+  assert.equal(once, 1);
+  assert.equal(arbitrary, 0);
+  assert.equal(budgetUsed(h.b, 'scoped'), before + 3);
+  assert.deepEqual(h.b.errors, []);
+  resetExtensions();
+});
+
 test('enemy registration installs at spawn and content registerMeta joins the prep registry', async () => {
   resetExtensions();
   const sp = createSDK({ id: 'enemy-demo' });

@@ -1020,7 +1020,11 @@ calculation, `damageOutput`, `damageBeforeApply`, `damageApplying`, the mode hit
 processing, `hpDamage`/transfer reservations, then final HP bookkeeping. The hit-limit position is [ASSUMED].
 A `hit` listener may still cancel or mutate the descriptor; an early cancellation does not enter later injury.
 Within injury processing, priority precedes actual Buff acquisition order. Cancellation stops later defense
-resource consumption but qualifying `observeInjury` callbacks can still run. HP loss bypasses ordinary damage
+resource consumption but qualifying `observeInjury` callbacks can still run. A team protection may explicitly
+set `deferValueShields` in `damageApplying`: for this hit only, numerical shield consumption is deferred until
+after the ordered non-value injury effects (including hit-count shields and dodge). If the hit remains positive,
+`damageBeforeValueShields` can reduce it before those numerical shields, using the remaining mitigated amount.
+Without this opt-in, native injury ordering is unchanged. HP loss bypasses ordinary damage
 stages; gauge intake has its own pipeline.
 
 Final HP handling includes special-HP mapping, `fatal` prevention, statistics, `hpChanged` for nonzero HP loss,
@@ -1113,8 +1117,11 @@ Historical settlement examples, source evidence and assumptions: [settlement con
 
 ## 5. Hook bus
 
-`battle.on(name, fn(ctx, battle), { priority=0, owner, once })` → handle; handlers run in descending priority, then
-registration order. `battle.off(handle)` / `battle.off(name, fn)` / `battle.offOwner(owner)` (also cancels timers);
+`battle.on(name, fn(ctx, battle), { priority=0, owner, once, sourceSet, targetSet })` → handle; handlers run in descending priority, then
+registration order. Optional native Sets `sourceSet` / `targetSet` restrict delivery to the exact unit objects in
+`ctx.source` / `ctx.target` (both must match if both are given; membership can change later). The engine checks
+these identities before invoking the handler, so an unrelated event neither spends a script callback action nor
+consumes a once-hook. These are identity scopes, not predicate callbacks. `battle.off(handle)` / `battle.off(name, fn)` / `battle.offOwner(owner)` (also cancels timers);
 `battle.emit(name, ctx)` (custom events allowed); `ctx.stopPropagation = true` stops later handlers.
 
 <!-- prettier-ignore -->
@@ -1131,7 +1138,8 @@ registration order. `battle.off(handle)` / `battle.off(name, fn)` / `battle.offO
 | `damageCalculateTarget` | `{ source, credit, target, dmg }` | target calculation; omitted for resolved damage |
 | `damageOutput` | `{ source, credit, target, dmg, amount }` | after calculation, before target injury; not proof of HP loss |
 | `damageBeforeApply` | `{ source, credit, target, dmg, amount }` | sourced instance before target application |
-| `damageApplying` | `{ source, credit, target, dmg, amount }` | target application before injury, including source-less damage |
+| `damageApplying` | `{ source, credit, target, dmg, amount, deferValueShields }` | target application before injury, including source-less damage; opt-in to postponed numeric shields |
+| `damageBeforeValueShields` | `{ source, credit, target, dmg, amount }` | opt-in protection after mitigation and cancellation but before deferred value shields; amount can only decrease |
 | `modifierApplied` | `{ source, credit, target, kind, amount, ... }` | ordinary damage/heal/gauge modifier application; amount can differ from HP/gauge delta |
 | `damageApplied` | `{ source, credit, target, dmg, kind, amount, hpRemoved }` | positive ordinary HP damage; not called for loss or fully cancelled damage |
 | `hpChanged` | `{ source, credit, target, kind, amount, delta, ... }` | actual nonzero HP change; full-HP healing emits none |
@@ -2145,6 +2153,8 @@ The [Heal style](../plugins/currency-protocol/modules/bonds/healing/README.md) t
 
 `battle.detonateDots(targets, scale = 1)` triggers every periodic effect on the targets at once for `scale` of its damage. `battle.reduceToughness(source, target, base, bonuses)` applies the Break rules, with optional `efficiency`, `damage`, `effect` and `superBreak` bonuses. Each reduction that lands emits `hsr:toughnessReduced` with `{ source, target, amount, broke }` (a broken enemy prevents it, so nothing fires). Each costs one plugin action. Both reuse the rules behind the Damage over Time and Break bonds and work without the bond.
 
+After target validation, `hsr:beforeToughness` exposes `source`, `target` and two mutable bonuses for this hit. Add fractions to `efficiency` and Break Effect points to `effect`. These bonuses apply before the bond modifiers and are discarded after settlement.
+
 ### Extra skill casts
 
 Use `skill.activate(reason, { extra: true })` for a repeat that ignores cooldown and spends no charge or SP. Target and deployment checks still apply. The `skillStart` event reports `extra` so repeat casts can grant team ATK without refreshing personal Combo chance. Normal casts read the owner's live Combo bond layers. Repeats never consume those layers.
@@ -2156,3 +2166,9 @@ While a player has the bond active, `battle.littleGiants.covers(unit)` tells whe
 ### Elation
 
 The shared bond emits `hsr:ahaMoment` every 30s from the first damaging contact per player. Each window lasts 14 + 0.01 × layers seconds (maximum 30). An early restart closes the previous window. Each member contributes actual positive SP gained after the cap, excluding initialization. `battle.elation.gain(unit, amount)` adds it, multiplied by the unit's `punchlineMul` (default 1, Sparxie sets 2). `teams.get(playerId).points` is the live pool. Every gain emits `hsr:punchlineGain` with `{ ownerId, unit, amount }` at that moment (`amount` after the multiplier): react to the event, not to changes of `points`, which a window's end reduces. That reduction emits `hsr:punchlineLoss` with `{ ownerId, amount }`. The team keeps half at five members and zero otherwise. During the window each member's direct basic attack (including skill-enhanced basic attacks) or direct skill hit uses its own multiplier × (800 + layers + purchased base bonuses) × (1 + 2 × P / (P + 300)), where P is [current Punchline](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#formulas), ignoring ATK, outgoing boosts, DEF and RES while preserving shields. The multiplier is the hit's amount × `mul` ÷ the source's ATK, read before `hit` handlers, so 40% ATK becomes 40% of the Elation base. A hit stated directly in Elation DMG sets `dmg.elationScale` instead (Silver Wolf LV.999). DoT ticks (including skill-applied DoT) and other non-attack damage retain their normal values. Explicitly tagged Elation damage, such as Trailblazer's train impact, still uses the formula outside the window, and without an active bond uses the plain base of 800. Shared Punchline adds 50 only during that battle's windows. A `hit` handler may set `dmg.elationMul` for a dedicated Elation DMG bonus (Yao Guang), which scales the formula result. The Trailblazer listens for the event without starting a second clock.
+
+### Ground patrol summons
+
+A token with `groundPatrol` can share ground with stationary allies. During battle the kit can relocate it across passable low ground, including roads and occupied tiles. It leaves the stationary tile occupant intact. At equal distance the stationary ally blocks first. Each blocker must independently meet the enemy's block weight. Relocation releases only the moving unit's enemies.
+
+To draw continuous travel between occupied tiles, set the living token’s `mem.displayPosition` to finite board coordinates `{x, y}` each tick and clear it on arrival. Only the position in the snapshot changes. Blocking and targeting use the simulation position.

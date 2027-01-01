@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_pearl_one_a": {
+        "name": "Pearl",
+        "skill": {
+          "name": "Mirror of the Soul",
+          "desc": "Recover 30% of Max HP. Gain 30% DEF and block all enemies for 10s. Cooldown 6s.",
+          "descRaw": "Recover 30% of Max HP. Gain 30% DEF and block all enemies for 10s. Cooldown 6s."
+        },
+        "skills": [
+          {
+            "name": "Mirror of the Soul",
+            "desc": "Recover 30% of Max HP. Gain 30% DEF and block all enemies for 10s. Cooldown 6s.",
+            "descRaw": "Recover 30% of Max HP. Gain 30% DEF and block all enemies for 10s. Cooldown 6s."
+          }
+        ],
+        "trait": {
+          "stacks": { "resistance": "Resistance: {count}" },
+          "desc": "Gain 20 Resistance per Punchline lost by the team or Energy lost by allied operators. Spend Resistance to absorb 60% of incoming damage before shields.",
+          "descRaw": "Gain 20 Resistance per Punchline lost by the team or Energy lost by allied operators. Spend Resistance to absorb 60% of incoming damage before shields."
+        }
+      },
+      "chess_x_hsr_pearl_one_b": {
+        "name": "Pearl",
+        "skill": {
+          "name": "Mirror of the Soul",
+          "desc": "Recover 30% of Max HP. Gain 30% DEF and block all enemies for 10s. Cooldown 6s.",
+          "descRaw": "Recover 30% of Max HP. Gain 30% DEF and block all enemies for 10s. Cooldown 6s."
+        },
+        "skills": [
+          {
+            "name": "Mirror of the Soul",
+            "desc": "Recover 30% of Max HP. Gain 30% DEF and block all enemies for 10s. Cooldown 6s.",
+            "descRaw": "Recover 30% of Max HP. Gain 30% DEF and block all enemies for 10s. Cooldown 6s."
+          }
+        ],
+        "trait": {
+          "stacks": { "resistance": "Resistance: {count}" },
+          "desc": "Gain 20 Resistance per Punchline lost by the team or Energy lost by allied operators. Spend Resistance to absorb 60% of incoming damage before shields.",
+          "descRaw": "Gain 20 Resistance per Punchline lost by the team or Energy lost by allied operators. Spend Resistance to absorb 60% of incoming damage before shields."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_pearl_trait": {
+        "eventTypeDesc": "Preparation",
+        "desc": "<On Acquire> Gain 1 free shop refresh(es).",
+        "descRaw": "<On Acquire> Gain 1 free shop refresh(es)."
+      },
+      "garrison_x_hsr_pearl_trait_elite": {
+        "eventTypeDesc": "Preparation",
+        "desc": "<On Acquire> Gain 2 free shop refresh(es).",
+        "descRaw": "<On Acquire> Gain 2 free shop refresh(es)."
+      }
+    }
+  }
+}

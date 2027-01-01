@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_topaz_one_a": {
+        "name": "Topaz & Numby",
+        "skill": {
+          "name": "Turn a Profit!",
+          "desc": "If absent or defeated, Numby redeploys on a ground tile within Topaz’s range. The next 3 charges deal an additional 100% ATK Physical damage and stun each enemy hit for 1s. SP recovery resumes after the third charge. Cooldown 10s.",
+          "descRaw": "If absent or defeated, Numby redeploys on a ground tile within Topaz’s range. The next 3 charges deal an additional 100% ATK Physical damage and stun each enemy hit for 1s. SP recovery resumes after the third charge. Cooldown 10s."
+        },
+        "skills": [
+          {
+            "name": "Turn a Profit!",
+            "desc": "If absent or defeated, Numby redeploys on a ground tile within Topaz’s range. The next 3 charges deal an additional 100% ATK Physical damage and stun each enemy hit for 1s. SP recovery resumes after the third charge. Cooldown 10s.",
+            "descRaw": "If absent or defeated, Numby redeploys on a ground tile within Topaz’s range. The next 3 charges deal an additional 100% ATK Physical damage and stun each enemy hit for 1s. SP recovery resumes after the third charge. Cooldown 10s."
+          }
+        ],
+        "trait": {
+          "desc": "Ranged Physical. Topaz summons Numby on skill activation if absent. Damage transfers Proof of Debt to the victim, increasing damage taken by 15%, plus another 15% from summons.",
+          "descRaw": "Ranged Physical. Topaz summons Numby on skill activation if absent. Damage transfers Proof of Debt to the victim, increasing damage taken by 15%, plus another 15% from summons."
+        }
+      },
+      "chess_x_hsr_topaz_one_b": {
+        "name": "Topaz & Numby",
+        "skill": {
+          "name": "Turn a Profit!",
+          "desc": "If absent or defeated, Numby redeploys on a ground tile within Topaz’s range. The next 3 charges deal an additional 100% ATK Physical damage and stun each enemy hit for 1s. SP recovery resumes after the third charge. Cooldown 10s.",
+          "descRaw": "If absent or defeated, Numby redeploys on a ground tile within Topaz’s range. The next 3 charges deal an additional 100% ATK Physical damage and stun each enemy hit for 1s. SP recovery resumes after the third charge. Cooldown 10s."
+        },
+        "skills": [
+          {
+            "name": "Turn a Profit!",
+            "desc": "If absent or defeated, Numby redeploys on a ground tile within Topaz’s range. The next 3 charges deal an additional 100% ATK Physical damage and stun each enemy hit for 1s. SP recovery resumes after the third charge. Cooldown 10s.",
+            "descRaw": "If absent or defeated, Numby redeploys on a ground tile within Topaz’s range. The next 3 charges deal an additional 100% ATK Physical damage and stun each enemy hit for 1s. SP recovery resumes after the third charge. Cooldown 10s."
+          }
+        ],
+        "trait": {
+          "desc": "Ranged Physical. Topaz summons Numby on skill activation if absent. Damage transfers Proof of Debt to the victim, increasing damage taken by 15%, plus another 15% from summons.",
+          "descRaw": "Ranged Physical. Topaz summons Numby on skill activation if absent. Damage transfers Proof of Debt to the victim, increasing damage taken by 15%, plus another 15% from summons."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_topaz_trait": {
+        "eventTypeDesc": "Preparation",
+        "desc": "<On promotion> Gain 2 funds and 4 layers for each of her bonds.",
+        "descRaw": "<On promotion> Gain 2 funds and 4 layers for each of her bonds."
+      },
+      "garrison_x_hsr_topaz_trait_elite": {
+        "eventTypeDesc": "Preparation",
+        "desc": "<On promotion> Gain 2 funds and 4 layers for each of her bonds.",
+        "descRaw": "<On promotion> Gain 2 funds and 4 layers for each of her bonds."
+      }
+    },
+    "tokens": {
+      "token_x_hsr_topaz_numby": {
+        "name": "Numby",
+        "desc": "Summoned in battle on a ground tile within Topaz’s range. Has zero Block. Roams at 0.3 tiles/s in Topaz’s range. Dashes 2 tiles toward a ground enemy in that range, dealing 100% ATK Physical damage along the path. Returns if outside the range."
+      }
+    }
+  }
+}

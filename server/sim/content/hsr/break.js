@@ -22,7 +22,6 @@ const basics = new Map([
   ['char_x_currency_roster_test_029', 10], // The Dahlia
   ['char_x_currency_roster_test_040', 10], // Firefly
   ['char_x_currency_roster_test_053', 10], // Fugue
-  ['char_x_currency_roster_test_055', 10], // Boothill
 ]);
 
 // Attribute kills and stats without inheriting attack hooks, crit or outgoing multipliers.
@@ -54,6 +53,8 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
     (target.bossPool?.hp ?? target.hp) <= 0
   )
     return 0;
+  const modifiers = { source, target, efficiency: bonuses.efficiency ?? 0, effect: bonuses.effect ?? 0 };
+  battle.emit('hsr:beforeToughness', modifiers);
   const bond = activeBreak(battle, source);
   const member = bond && hasBreak(source);
   const five = bond?.state.tier >= 2;
@@ -62,12 +63,12 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
   const bb = bond?.bb;
   const efficiency =
     (member ? (bb?.base_break_efficiency ?? 0.5) + (bb?.break_efficiency_per_stack ?? 0.002) * layers : 0) +
-    (bonuses.efficiency ?? 0);
+    modifiers.efficiency;
   const reduction = base * Math.max(0, 1 + efficiency);
   if (!(reduction > 0)) return 0;
   const bonus =
     (member ? (bb?.base_break_dmg ?? 0.35) + (bb?.break_dmg_per_stack ?? 0.008) * layers : 0) + (bonuses.damage ?? 0);
-  const multiplier = (1 + (bonuses.effect ?? 0) / 100) * (1 + bonus);
+  const multiplier = (1 + modifiers.effect / 100) * (1 + bonus);
   const superBase = 5 * reduction * multiplier;
   if (target.toughnessRecovering) {
     const scale = (five ? 1.5 : member ? 1 : 0) + (bonuses.superBreak ?? 0);
@@ -83,6 +84,7 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
   let dealt = 0;
   if (target.toughness === 0) {
     target.toughnessRecovering = true;
+    battle.emit('hsr:toughnessBroken', { source, target });
     battle.applyStatus(target, 'stun', { source, duration: 2, force: true, resistApplied: true });
     dealt = payout(battle, source, target, 3000 * multiplier, 'hsr:break');
   }
