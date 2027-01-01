@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Plugin API 3 removes DIY operator records and borrowed DIY kit aliases. Plugin API 1 and 2 manifests must be migrated before loading. See the API 3 migration section in `docs/PLUGINS.md`.
+- 盟约详情新增「叠层详情」：按来源（干员、装备、策略、盟约、机变等）列出自己每个盟约叠加的层数。
 - 「作战统计」现在也能在改变玩法的插件对局里使用。面板可以切换伤害 / 治疗 / 受击，并按类型、途径、来源、攻击方式、机制查看占比。
 - 修复：开启「作战统计」时，部分治疗（对象写法的 `battle.heal`）会失效。
 - Regulation bots use ordinary rosters after DIY removal, changing full-match results.

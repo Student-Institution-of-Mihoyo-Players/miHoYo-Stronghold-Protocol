@@ -2587,7 +2587,17 @@ function MatchScreen() {
     cc && battleRunner && field?.local && bondOpen && bondOpen.ownerId !== myId
       ? battleRunner.ownerOps(bondOpen.ownerId, field.fieldId)
       : null;
-  const bondPop = popupView({ open: bondOpen, pub, priv, myId, field, units: popOps, live: liveLayers });
+  const bondPop = popupView({
+    open: bondOpen,
+    pub,
+    priv,
+    myId,
+    field,
+    units: popOps,
+    live: liveLayers,
+    liveSources: battleState?.bondLayerSources,
+    liveTemps: battleState?.bondLayerTemps,
+  });
   const openBond = (id, ownerId, from) => {
     setBondOpen((b) => toggleBond(b, id, ownerId, from));
     audio.sfx('click', { volume: 0.4 });
@@ -2938,7 +2948,7 @@ function MatchScreen() {
 
       ${
         bondPop
-          ? html`<${bondOpen?.from === 'info' ? MatchBondDialog : BondPopup} bondId=${bondPop.bondId} entry=${bondPop.entry} priv=${bondPop.priv} banned=${pub?.bannedChess || []} owner=${bondPop.name} ownerId=${bondPop.ownerId}
+          ? html`<${bondOpen?.from === 'info' ? MatchBondDialog : BondPopup} bondId=${bondPop.bondId} entry=${bondPop.entry} sources=${bondPop.sources} priv=${bondPop.priv} banned=${pub?.bannedChess || []} owner=${bondPop.name} ownerId=${bondPop.ownerId}
         off=${offBonds.has(bondPop.bondId)} coreAbsent=${regulationCoreAbsent(bondInfo, bondPop.bondId)} morphMode=${morphMode}
         place=${bpPlace} over=${!!resolved && bpPlace === dSide}
         onClose=${() => setBondOpen(null)} onMember=${(id, items, standInFor) => {

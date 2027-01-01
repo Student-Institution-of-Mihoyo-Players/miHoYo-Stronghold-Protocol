@@ -508,7 +508,7 @@ export class MatchTestCommands {
     }
     const delta = layers - cur;
     if (layerGainRoom(cur, delta) !== delta) return fail(ERR.BAD_TARGET);
-    const add = ps.addLayers(id, delta, { reason: 'test' });
+    const add = ps.addLayers(id, delta, { reason: 'test', source: 'test' });
     if (add !== delta) return fail(ERR.BAD_TARGET);
     return OK;
   }

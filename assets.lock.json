@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "assetsRepo": "Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets",
+  "ref": "main",
+  "commit": "7c4397b0d19a3ba5d1b32088f100cfc468ecffb9",
+  "bundle": {
+    "filename": "miHoYo-Stronghold-Protocol-assets.zip",
+    "bytes": 140813500,
+    "sha256": "17481da545ff8583a05b2d6e0c3f0f403b8121f79121443910eb1923cd435b4b"
+  },
+  "plugins": {
+    "currency-protocol": {
+      "version": "0.1.21",
+      "package": "currency-protocol-0.1.21-assets.zip",
+      "packageSha256": "04fe9a8f64b5388a035d6ea981049d73c6e654fe9bc85093ade8104c7d1194fe",
+      "packageBytes": 9671032,
+      "formalFiles": 34,
+      "formalBytes": 9666240,
+      "mediaDigest": "b641d934198cb04953dbece104722ae9d8cc3096faa77d79b5d3585b36c07cc9"
+    },
+    "currency-roster-test": {
+      "version": "1.3.0",
+      "package": "currency-roster-test-1.3.0-assets.zip",
+      "packageSha256": "52efd5926045aaec50b7e38b17e4c31c789075709e6e382f605177bed94b3863",
+      "packageBytes": 25834140,
+      "formalFiles": 210,
+      "formalBytes": 29384162,
+      "mediaDigest": "9465fbb4c782814948a7e8f1353e601f171cd2a866e8e0ce1510fba47bd75ed9"
+    },
+    "hsr-aglaea": {
+      "version": "1.2.2",
+      "package": "hsr-aglaea-1.2.2-assets.zip",
+      "packageSha256": "2c81470b41bec0562b2b72c7c5b68e0a8529d93716c235144055af71a09aa9d2",
+      "packageBytes": 5382939,
+      "formalFiles": 41,
+      "formalBytes": 5454639,
+      "mediaDigest": "a2bf6e637a7e4bf03f5739b4393cb62503c3bb38e9eb39dda8e97a7ec2abcfa0"
+    },
+    "hsr-anaxa-test": {
+      "version": "1.1.2",
+      "package": "hsr-anaxa-test-1.1.2-assets.zip",
+      "packageSha256": "07f6f4f5c62f5a1cfe0c6010355ba472ecc64143d15e50c1e8fbd883ade3cdd4",
+      "packageBytes": 2983888,
+      "formalFiles": 15,
+      "formalBytes": 3053636,
+      "mediaDigest": "0e76f26bea7ad1b14e39cefc04446a188a9814403150bbe5e4b53b5e2672b914"
+    },
+    "hsr-aventurine": {
+      "version": "1.0.0",
+      "package": "hsr-aventurine-1.0.0-assets.zip",
+      "packageSha256": "953fb1d3c25e764b21de878de037065bcebb7c3ba29ef073c3a246869ae4fec6",
+      "packageBytes": 2534128,
+      "formalFiles": 7,
+      "formalBytes": 2624499,
+      "mediaDigest": "fe841c0b85e8496d3b1f59eac783f5bd45ffc0af8ef92b337187dfd6113855ff"
+    },
+    "hsr-black-swan": {
+      "version": "1.0.1",
+      "package": "hsr-black-swan-1.0.1-assets.zip",
+      "packageSha256": "41f5bddc431c4dc793d2514dff1127804a0d4362b50cecbb81b7ece64af206e9",
+      "packageBytes": 4762147,
+      "formalFiles": 9,
+      "formalBytes": 5084308,
+      "mediaDigest": "a6db321bb077c1e190b76129a384bb77cf4ca9add949c224e8a65c218c3723e8"
+    },
+    "hsr-blade": {
+      "version": "1.0.0",
+      "package": "hsr-blade-1.0.0-assets.zip",
+      "packageSha256": "17e7d40557429a4cd8b39ce18293ddec2bb523435ce5eec572c5241d5b0fad57",
+      "packageBytes": 2378029,
+      "formalFiles": 7,
+      "formalBytes": 2467694,
+      "mediaDigest": "9b253bc2e91101006fcfac0d1edc2b06fe9805267aaa86dff908d2d02f21f43a"
+    },
+    "hsr-castorice": {
+      "version": "1.0.1",
+      "package": "hsr-castorice-1.0.1-assets.zip",
+      "packageSha256": "1e9212144c3e2d352e8a970163fe14224c74784fde9dc434a93ef7679cee93d8",
+      "packageBytes": 3050487,
+      "formalFiles": 13,
+      "formalBytes": 3080886,
+      "mediaDigest": "3496b32125af33f77f796033deb1969b81ca74198440cf0572b1a73bd1696fa7"
+    },
+    "hsr-cipher": {
+      "version": "1.0.3",
+      "package": "hsr-cipher-1.0.3-assets.zip",
+      "packageSha256": "41974d4a900452eb2194b14254d527fe91f524e0ed06ffd51ac7e8f6129bede5",
+      "packageBytes": 9690667,
+      "formalFiles": 55,
+      "formalBytes": 9725524,
+      "mediaDigest": "0e9c05511e31049c80707e306e8eed81db9ac6685d31a0592906b88eafeac217"
+    },
+    "hsr-evernight-test": {
+      "version": "0.1.2",
+      "package": "hsr-evernight-test-0.1.2-assets.zip",
+      "packageSha256": "7754ee76faf581bb826003ed9ff2236bdbceff3acb354998ba9a0bc141a3762b",
+      "packageBytes": 5526974,
+      "formalFiles": 38,
+      "formalBytes": 5579270,
+      "mediaDigest": "c775e8392d5427bbd752210c0bb8282e391a4ed79299dbbbf78c158277d1bef7"
+    },
+    "hsr-feixiao": {
+      "version": "1.0.1",
+      "package": "hsr-feixiao-1.0.1-assets.zip",
+      "packageSha256": "9b7d972ee59067e0cb335be62511064f6b78c353a73e727b24e351ba1a844a08",
+      "packageBytes": 5714102,
+      "formalFiles": 8,
+      "formalBytes": 5998943,
+      "mediaDigest": "cc9c9401c2e57817ee2e387f674459a6e78bfc508a83cdd1c44c69da51695d23"
+    },
+    "hsr-firefly": {
+      "version": "1.0.0",
+      "package": "hsr-firefly-1.0.0-assets.zip",
+      "packageSha256": "b5e2ffb8bc25796a90c8c24fb38fee56cd643385efc687c47ba0793c97f28c4e",
+      "packageBytes": 2434535,
+      "formalFiles": 7,
+      "formalBytes": 2516318,
+      "mediaDigest": "bb3e9760bf9df821f9ec17775290f5470a84deb8fc43461d29055c372ebc103c"
+    },
+    "hsr-guinaifen": {
+      "version": "1.0.1",
+      "package": "hsr-guinaifen-1.0.1-assets.zip",
+      "packageSha256": "d1535214523f5d9863d894aaa8908e06960e14a2bc4c9b85d788467270dde716",
+      "packageBytes": 5268719,
+      "formalFiles": 51,
+      "formalBytes": 5290589,
+      "mediaDigest": "7855a5c612d452c2ab6a8cd03b9501d330d5149f9ba7624160e9000808bb5092"
+    },
+    "hsr-hyacine": {
+      "version": "1.0.3",
+      "package": "hsr-hyacine-1.0.3-assets.zip",
+      "packageSha256": "6e7815e26ee167f5f88e753e0335a701052864bc748889607a449d6d3ca08055",
+      "packageBytes": 9587758,
+      "formalFiles": 67,
+      "formalBytes": 9616604,
+      "mediaDigest": "c5372ea86d740d29bba3261f4d56b546e9faf58af50370bba218483f6650af68"
+    },
+    "hsr-hysilens": {
+      "version": "1.1.1",
+      "package": "hsr-hysilens-1.1.1-assets.zip",
+      "packageSha256": "19508a0815a1b0b127f231255063f192feb0aa5ffd0d4f420614c4b1969c3c45",
+      "packageBytes": 3083809,
+      "formalFiles": 16,
+      "formalBytes": 3145614,
+      "mediaDigest": "9b7d0795e7adb3f38773bbbd1c65af2b28cbea1fc9465e3682b8a1b4f3c7c711"
+    },
+    "hsr-imbibitor-lunae": {
+      "version": "1.0.2",
+      "package": "hsr-imbibitor-lunae-1.0.2-assets.zip",
+      "packageSha256": "e769e915aa6a0546c3be53493b2d6b2015c4696fa9a6f04db9fdf2a723c1f2f0",
+      "packageBytes": 2739374,
+      "formalFiles": 12,
+      "formalBytes": 2788152,
+      "mediaDigest": "92428e52226715965e5e9646190f43b8e81fbf3661e7ac646898d63b3e6c326c"
+    },
+    "hsr-kafka": {
+      "version": "1.0.0",
+      "package": "hsr-kafka-1.0.0-assets.zip",
+      "packageSha256": "b12d23e9465b3275085c1d4290a05af557fd6c772a7c3b99ffca6a9dc3bb7dd4",
+      "packageBytes": 2055538,
+      "formalFiles": 7,
+      "formalBytes": 2137223,
+      "mediaDigest": "7f0a82ac223b509e363e0e55de215b8854098f81985023ce067fa565252a2b4d"
+    },
+    "hsr-march-test": {
+      "version": "1.0.4",
+      "package": "hsr-march-test-1.0.4-assets.zip",
+      "packageSha256": "47257a369240897ff84937831ec8efd4d4ee16c101773c602f49433cea3a7351",
+      "packageBytes": 3451927,
+      "formalFiles": 17,
+      "formalBytes": 3580666,
+      "mediaDigest": "ef5239ba9a61ef12738366aeb88deba568d2928160b79d14dc5be6679125374f"
+    },
+    "hsr-mydei": {
+      "version": "1.0.3",
+      "package": "hsr-mydei-1.0.3-assets.zip",
+      "packageSha256": "1a8fd341b6a68e3c81186f924cbf49e0b457ab5b337082fed8d3cce1815232d2",
+      "packageBytes": 2972122,
+      "formalFiles": 14,
+      "formalBytes": 3008368,
+      "mediaDigest": "c26d8fc8088e61b7c2b14ddae574276509203ce147d64f94dd96c7ab2719f012"
+    },
+    "hsr-natasha": {
+      "version": "1.0.8",
+      "package": "hsr-natasha-1.0.8-assets.zip",
+      "packageSha256": "31d9e702a346c546c3cdcc47b0175b4b606b306a9618fe5a42e4b8a11158f831",
+      "packageBytes": 3657649,
+      "formalFiles": 9,
+      "formalBytes": 3660296,
+      "mediaDigest": "ee37b33d157ee59bdf662b5dd9c448e124aabf2aa0df3025f7feb758bf3fd3c0"
+    },
+    "hsr-ruan-mei": {
+      "version": "1.0.1",
+      "package": "hsr-ruan-mei-1.0.1-assets.zip",
+      "packageSha256": "d83078d4da47d0dc9befef435585a0e1b7de1992fade7876c1c53775779e674c",
+      "packageBytes": 4639523,
+      "formalFiles": 9,
+      "formalBytes": 5133940,
+      "mediaDigest": "b02fe305b4004e0e54db64c9758c56a33e31413ca3bed2065e19da6c7b7e035a"
+    },
+    "hsr-silver-wolf-lv999": {
+      "version": "1.0.0",
+      "package": "hsr-silver-wolf-lv999-1.0.0-assets.zip",
+      "packageSha256": "108f7cac063c63450e1d7b5b9d79755995bacadf81d393e82d58149a5e8ad295",
+      "packageBytes": 2416574,
+      "formalFiles": 7,
+      "formalBytes": 2497477,
+      "mediaDigest": "9aaa1e2d12572c08cbf3395bfd31c35664fca65f54cc15510b01df1000a7df53"
+    },
+    "hsr-sparkle": {
+      "version": "1.0.0",
+      "package": "hsr-sparkle-1.0.0-assets.zip",
+      "packageSha256": "7bd6721c96dd5f132a41963e38c45326d88edb1a5a8e74d2f3b54b42d2dc8f8d",
+      "packageBytes": 2487888,
+      "formalFiles": 7,
+      "formalBytes": 2600050,
+      "mediaDigest": "9266db994793c832e7fd834f1afb177557c52dea395a7b0a23eca6053eb1e8a0"
+    },
+    "hsr-sparxie": {
+      "version": "1.0.0",
+      "package": "hsr-sparxie-1.0.0-assets.zip",
+      "packageSha256": "0490eede1d5977581f59541a14fe5da417e941e3e25b0da50e6ecd105946a144",
+      "packageBytes": 2809921,
+      "formalFiles": 7,
+      "formalBytes": 2923590,
+      "mediaDigest": "06923e3b005387736f7ffad7508d1dd83986b7b4e3f43a3333019e08cbf5fd63"
+    },
+    "hsr-sunday": {
+      "version": "1.0.2",
+      "package": "hsr-sunday-1.0.2-assets.zip",
+      "packageSha256": "880451aae4c2f92366ba93a1d9171634c3f34da221582153abfd1b639c7b6143",
+      "packageBytes": 4879294,
+      "formalFiles": 9,
+      "formalBytes": 5273093,
+      "mediaDigest": "e8cab70e3ffb2c68302df3f4f4bb9ceffbe4a6aa9d26955e44f254beecbbf88a"
+    },
+    "hsr-trailblazer": {
+      "version": "1.0.2",
+      "package": "hsr-trailblazer-1.0.2-assets.zip",
+      "packageSha256": "9020605c84bd0564d3cdf82a1e5684e7f2fe3ffffa3b47ac994e13c4a3c60ac7",
+      "packageBytes": 3420630,
+      "formalFiles": 7,
+      "formalBytes": 3472915,
+      "mediaDigest": "1189b3df5bebc1a165b79ad9cae88785994cca2dd41bab4a75f9a8d5b075f968"
+    },
+    "hsr-welt": {
+      "version": "1.0.5",
+      "package": "hsr-welt-1.0.5-assets.zip",
+      "packageSha256": "f93d2998ff50a7bafe200ce238bcaaf372f29c2760bc9e0023fc61d36083aec4",
+      "packageBytes": 4561239,
+      "formalFiles": 17,
+      "formalBytes": 4630099,
+      "mediaDigest": "a9e45f1635a354a4bac390d864fe1624e3941e54c82438c94df09d8b6106324a"
+    },
+    "hsr-yao-guang": {
+      "version": "1.0.0",
+      "package": "hsr-yao-guang-1.0.0-assets.zip",
+      "packageSha256": "0c8defd57086a88e873080ba30736ddfecefe8b1d2111e04d51007c7d3cbf28a",
+      "packageBytes": 2812114,
+      "formalFiles": 8,
+      "formalBytes": 2923284,
+      "mediaDigest": "f30cf117c129a64b351ec8b61fe4cbcf0e4075a4475315a7f1543cef87c09f50"
+    }
+  }
+}

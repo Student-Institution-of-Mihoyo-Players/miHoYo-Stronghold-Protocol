@@ -432,6 +432,23 @@ export function createBattleRunner(deps) {
     return out;
   }
 
+  /** Which source gave the layers of layerMap(): { [playerId]: { [bondId]: { [sourceKey]: layers } } }. */
+  function layerSourceMap() {
+    const out = {};
+    for (const e of entries.values())
+      for (const [pid, m] of Object.entries(e.liveSources || {})) out[pid] = { ...(out[pid] || {}), ...m };
+    return out;
+  }
+
+  /** The part of layerMap() that Full Ensemble lends for this battle only: { [playerId]: { [bondId]: layers } }. */
+  function layerTempMap() {
+    const out = {};
+    if (!cur || !activeEnsemble(cur)) return out;
+    for (const [pid, m] of Object.entries(cur.temporaryLayers || {}))
+      for (const [id, n] of Object.entries(m)) (out[pid] ??= {})[id] = n - (cur.realLayers?.[pid]?.[id] ?? 0);
+    return out;
+  }
+
   /**
    * The 联防 field on screen (never an older round's kept entry, nor while a new battle is being prepared): each
    * leaker's enemies still standing { [playerId]: n } (absent = none left), else null.
@@ -453,6 +470,8 @@ export function createBattleRunner(deps) {
             leaks: leakMap(),
             uniteLeft: uniteLeftMap(),
             bondLayers: layerMap(),
+            bondLayerSources: layerSourceMap(),
+            bondLayerTemps: layerTempMap(),
           }
         : null;
     return {
@@ -471,6 +490,8 @@ export function createBattleRunner(deps) {
       uniteLeft: uniteLeftMap(),
       ensemble: activeEnsemble(e) ? e.battle?.ensemble : undefined,
       bondLayers: layerMap(),
+      bondLayerSources: layerSourceMap(),
+      bondLayerTemps: layerTempMap(),
       ...(e.quintetCasts && { quintetCasts: { ...e.quintetCasts } }),
     };
   }
@@ -552,7 +573,9 @@ export function createBattleRunner(deps) {
     let sum = 0;
     let tempSum = 0;
     let live = null;
+    let sources = null;
     let temporaryLayers = null;
+    let realLayers = null;
     for (const sp of Array.isArray(e.spec.players) ? e.spec.players : []) {
       const ps = sp && sp.playerId != null ? b.getPlayer(sp.playerId) : null;
       if (!ps || !ps.bonds || typeof ps.bonds !== 'object') continue;
@@ -565,11 +588,15 @@ export function createBattleRunner(deps) {
           sum += real - from;
           live ??= {};
           (live[sp.playerId] ??= {})[id] = real;
+          const parts = ps.layerSources?.[id];
+          if (parts) ((sources ??= {})[sp.playerId] ??= {})[id] = { ...parts };
         }
         if (current > real) {
           tempSum += current - real;
           temporaryLayers ??= {};
           (temporaryLayers[sp.playerId] ??= {})[id] = current;
+          realLayers ??= {};
+          (realLayers[sp.playerId] ??= {})[id] = real;
         }
       }
     }
@@ -577,7 +604,9 @@ export function createBattleRunner(deps) {
     e.layerSum = sum;
     e.tempLayerSum = tempSum;
     e.live = live;
+    e.liveSources = sources;
     e.temporaryLayers = temporaryLayers;
+    e.realLayers = realLayers;
     leaksDirty = true;
   }
 
@@ -1121,6 +1150,7 @@ export function createBattleRunner(deps) {
       layerSum: 0,
       tempLayerSum: 0,
       temporaryLayers: null,
+      realLayers: null,
       // state-bearing events of the steps run while the tab was hidden (hold(); delivered by the next rendered frame;
       // heldAt = the game time each was drained at), and whether that backlog overflowed (the next frame re-enters the
       // view from the field meta); the event batches of the current sliced step (stepEntry)

@@ -42,20 +42,25 @@ Rooms and matches reside strictly in memory (no database or disk match saves). R
 Equivalent manual steps: `npm ci`, `node tools/setup.mjs`, `npm start`.
 
 First-party plugin runtime media (portraits, Spine models, effects, icons, and Chinese battle voices) is distributed
-as separate `<id>-<plugin-version>-assets.zip` attachments on the matching game release. Install any plugin archive
-(or a directory containing multiple `*-assets.zip` files) with SHA-256 verification via `--plugin-assets`:
+as a single verified bundle `miHoYo-Stronghold-Protocol-assets.zip` from the
+[plugin assets repository](https://github.com/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets/releases)
+(or as individual `<id>-<plugin-version>-assets.zip` attachments). Install the bundle (or a directory containing it
+or individual `*-assets.zip` files) with 5-layer SHA-256 verification via `--plugin-assets`:
 
 ```bash
-npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <zip-or-dir>
+npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <bundle-zip-or-dir>
 ```
 
-Setup verifies every file in the ZIP against the plugin's `plugin.lock.json` (or dedicated release lock when present)
-before extracting into `plugins/<id>/`, caches the verified ZIP in `.cache/plugin-assets/`, and preserves locally
-customized files that match the local plugin lock (such as replacement voice clips). Pass `--plugin-assets` multiple
-times, use `<id>=<zip>` for a renamed archive, or point `--plugin-assets` at a flat folder containing the downloaded
-`<id>-<version>-assets.zip` files. If an archive's `<version>` differs from the plugin's current version, setup still
-accepts it (preferring an exact version match, then the highest semver version in a directory), verifies its files
-against the current lock, and prints a version-mismatch warning.
+Setup verifies outer bundle limits and game compatibility, inner ZIP SHA-256 digests, and every file against the
+plugin's `plugin.lock.json` (or dedicated release lock such as `tools/assets/currency-protocol-release.json` /
+`tools/assets/march7-release.json`) before writing transactionally into `plugins/<id>/`, caches verified inner ZIPs in
+`.cache/plugin-assets/`, and preserves locally customized files that match the local plugin lock (such as replacement
+voice clips) while aborting on unrecognized local conflicts. Setup never modifies `plugin.json`, `plugin.lock.json`, or
+`assets.lock.json`. Pass `--plugin-assets` multiple times, use `<id>=<zip>` for a renamed single-plugin archive, or
+point `--plugin-assets` at a flat folder containing the bundle or `<id>-<version>-assets.zip` files. If a single-plugin
+archive's `<version>` differs from the plugin's current version, setup still accepts it (preferring an exact version
+match, then the highest semver version in a directory), verifies its files against the current lock, and prints a
+version-mismatch warning.
 
 **Official Tables Needed for Plugins (0.3.1):** Neither Full nor Lite bundles ship the cached Excel data tables. Only when Forge import resolves out-of-roster official operators, or setup detects an installed plugin referencing one, does setup fetch `character_table.json`, `skill_table.json`, `range_table.json`, `uniequip_table.json`, `battle_equip_table.json`, and `activity_table.json` into `.cache/gamedata/excel/` (~50 MB uncompressed, sourced from `Kengxxiao/ArknightsGameData` zh_CN via direct/jsDelivr/configured mirror). Existing tables are cached unless `--refresh-index` is passed; `--check`, `--no-assets`, and `--offline` / `--no-network` skip network requests completely. Failed downloads never block setup/import cleanly. See [§34.33](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/history/0.3.1.md#3433-official-tables-for-plugin-operators-outside-the-roster-downloaded-when-needed) (owner decision 2026-10-17).
 
@@ -390,8 +395,8 @@ using the game version tag, such as `v0.4.0`. To release changed media, bump the
 `tools/assets/march7-release.json`) refresh it (`npm run package:march7 -- --refresh-release-lock`) before committing
 and packaging the attachment.
 
-- **Included**: git-tracked `server/`, `shared/`, `data/`, `public/` (excluding `public/dev/`), tracked `packs/`, `plugins/{README.md,AGENTS.md,_template/}`, March 7th plugin definitions (see [plugin asset locations](PLUGINS.md#plugin-asset-locations)), launch scripts, player tools (`setup`, `vendor`, `fetch-assets`, `tools/assets/`, `doctor`, `tools/local-extract/`, `crop-board-atlas.mjs`, `plugin.mjs`), `schemas/`, plugin author docs (`PLUGINS.md`, `PLUGIN-GUIDE.md`, `PLUGIN-DSL.md`, `PLUGIN-API.md`, `PROTOCOL.md`, `RENDER.md`, `VFX-FORMAT.md`), `test/helpers/battleHarness.js`, four runtime tables in `sources/arknights/`, `package.json`/`package-lock.json`, notices, the [Playing Guide](PLAYING.md), `docs/DEPLOY.md`, generated `packs/index.json`, production `node_modules` (`npm ci --omit=dev`), and `public/vendor`. Full zips add `data/assets.json` art, `public/fonts`, `public/assets/local/`, and `data/local-assets.json`. Japanese operator voices (`audio.voiceJp`, 2,674 files / ~85 MB / ~76 MB zipped) are controlled by `FULL_ZIP_JP_VOICE` in `tools/package.mjs` (default `true`; when set to `false`, Lite setup downloads them on demand and players fall back to CN voices beforehand). EN/KR/Regional voices (`audio.voiceEn` / `audio.voiceKr` / `audio.voiceNative`, 5,712 files / ~169 MB / ~157 MB zipped) are controlled by `FULL_ZIP_OPTIONAL_VOICE` (default `true`).
-- **Excluded**: dev tests, build/check tools, `make-windows-bundle.mjs`, `docs/img/`, `handoff/`, `.github/`, `types/`, Docker/lint configs, personal host paths, untracked plugins, and unstaged tracked edits.
+- **Included**: git-tracked `server/`, `shared/`, `data/`, `public/` (excluding `public/dev/`), tracked `packs/`, `plugins/{README.md,AGENTS.md,_template/}`, first-party plugin definitions and `plugin.lock.json` (see [plugin asset locations](PLUGINS.md#plugin-asset-locations)), launch scripts, player tools (`setup`, `vendor`, `fetch-assets`, `tools/assets/`, `doctor`, `tools/local-extract/`, `crop-board-atlas.mjs`, `plugin.mjs`), `schemas/`, plugin author docs (`PLUGINS.md`, `PLUGIN-GUIDE.md`, `PLUGIN-DSL.md`, `PLUGIN-API.md`, `PROTOCOL.md`, `RENDER.md`, `VFX-FORMAT.md`), `test/helpers/battleHarness.js`, four runtime tables in `sources/arknights/`, `package.json`/`package-lock.json`, `assets.lock.json`, notices, the [Playing Guide](PLAYING.md), `docs/DEPLOY.md`, generated `packs/index.json`, production `node_modules` (`npm ci --omit=dev`), and `public/vendor`. Full zips add `data/assets.json` art, `public/fonts`, `public/assets/local/`, and `data/local-assets.json`. Japanese operator voices (`audio.voiceJp`, 2,674 files / ~85 MB / ~76 MB zipped) are controlled by `FULL_ZIP_JP_VOICE` in `tools/package.mjs` (default `true`; when set to `false`, Lite setup downloads them on demand and players fall back to CN voices beforehand). EN/KR/Regional voices (`audio.voiceEn` / `audio.voiceKr` / `audio.voiceNative`, 5,712 files / ~169 MB / ~157 MB zipped) are controlled by `FULL_ZIP_OPTIONAL_VOICE` (default `true`).
+- **Excluded**: dev tests, build/check/sync tools (`tools/asset-sync/`, `tools/ci.mjs`, etc.), `make-windows-bundle.mjs`, `docs/img/`, `handoff/`, `.github/`, `types/`, Docker/lint configs, personal host paths, untracked plugins, and unstaged tracked edits.
 - **Closure Theme Pack (`--theme-packs`, 0.4.0+)**: keeps `ac_s_closur` and 12 `ui/outer` images out of standard zips per owner decision (2026-11-15, §37.232) and packages `Stronghold-Protocol-v<version>-theme-ac_s_closur.zip` separately for Settings -> UI Themes import.
 
 ## 8. Plugins: Server Owner Policy (0.3.0+)

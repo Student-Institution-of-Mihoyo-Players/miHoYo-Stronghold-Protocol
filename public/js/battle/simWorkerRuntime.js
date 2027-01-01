@@ -48,7 +48,11 @@ export function createSimWorker({ loadSim, prepareScripts = browserScripts } = {
       players: Object.fromEntries(
         pids.map((id) => [
           id,
-          { bonds: b.getPlayer(id)?.bonds, ensembleRealLayers: b.getPlayer(id)?.ensembleRealLayers },
+          {
+            bonds: b.getPlayer(id)?.bonds,
+            ensembleRealLayers: b.getPlayer(id)?.ensembleRealLayers,
+            layerSources: b.getPlayer(id)?.layerSources,
+          },
         ]),
       ),
       ops: Object.fromEntries(pids.map((id) => [id, host.ownerOps(id)])),

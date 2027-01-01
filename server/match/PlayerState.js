@@ -187,6 +187,8 @@ export class PlayerState {
     this.spaceAnchor = null;
     /** persistent bond layers */
     this.layers = {};
+    /** where those layers came from (shared/layerSources.js; display only) */
+    this.layerSources = {};
     /** computed bond states */
     this.bonds = {};
     /** Match-long Chimera inventories and shop covers, keyed by the declaring bond. */
@@ -201,6 +203,7 @@ export class PlayerState {
      * settle() makes them persistent — the views add them (bondsView, DESIGN §20.15); null otherwise
      */
     this.pendingLayerGains = null;
+    this.pendingLayerSources = null;
     /** optional per-bond count bonus written by effects */
     this.bondCountBonus = {};
     /** EffectRef list: { id, key, name, desc, iconKind, iconId, counter?, battle, params, data } */

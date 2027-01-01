@@ -156,6 +156,7 @@ export class PlayerViews {
     for (const { r, c, piece } of boardOrder(this.board)) board.push(this.pieceView(piece, [r, c]));
     // a boss round's prep: the partner's board on its half of the boss field (Match.bossMateView, item 51)
     const bossMate = typeof this.m.bossMateView === 'function' ? this.m.bossMateView(this) : null;
+    const layerSources = this.layerSourcesView();
     return {
       t: 'm.private',
       playerId: this.playerId,
@@ -236,6 +237,8 @@ export class PlayerViews {
         off: offBondCounts(this.gd, this),
         effectOverrides: commandBondOverrides(this),
       }),
+      // 叠层详情 of the player's own bond popup; omitted until a layer was added
+      ...(Object.keys(layerSources).length ? { layerSources } : {}),
       effects: this.effectsView(),
       nextEnemies: this.m.nextEnemiesFor(this),
       // DESIGN §16: the effective operator loadout ({ [baseChessId]: { skill, module } }; chess not listed use defaults)

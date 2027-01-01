@@ -363,6 +363,34 @@ test("validation: implausible client results are rejected and replaced by the se
     null,
   );
   assert.equal(specBounds(spec).bountyCoins, 6);
+
+  // `layerSources` is display only: b.result keeps its valid parts and never refuses the battle for the others
+  const report = (layerSources) => ({ ...ok, perPlayer: { p: { ...ok.perPlayer.p, layerSources } } });
+  const upload = (layerSources) => {
+    // over the wire, as the server reads it
+    const msg = JSON.parse(JSON.stringify({ t: 'b.result', battleId: 'x', result: report(layerSources) }));
+    assert.equal(validateC2S(msg), null, `protocol: ${JSON.stringify(layerSources)}`);
+    const v = validateClientResult(spec, msg.result, {});
+    assert.ok(v.ok, `${JSON.stringify(layerSources)}: ${v.reason}`);
+    assert.deepEqual(v.result.perPlayer.p.layerGains, { yanShip: 3 });
+    return v.result.perPlayer.p.layerSources;
+  };
+  const part = { 'chess:chess_a': 2 };
+  assert.deepEqual(upload({ yanShip: part }), { yanShip: part });
+  assert.deepEqual(
+    upload({
+      yanShip: { ...part, 'not a source!': 1, 'item:a': -4, 'item:b': 'x', 'item:c': 1e9, 'item:d': null },
+      egirShip: part,
+      'bad id!': part,
+    }),
+    { yanShip: part },
+  );
+  for (const junk of [null, 7, 'x', [], [part], {}, { yanShip: null }, { yanShip: 'x' }, { yanShip: [1] }])
+    assert.equal(upload(junk), undefined);
+  // the size limits stay
+  const many = (n, key, value) => Object.fromEntries(Array.from({ length: n }, (_, i) => [key(i), value]));
+  for (const big of [many(41, (i) => `b${i}`, part), { yanShip: many(62, (i) => `chess:c${i}`, 1) }])
+    assert.notEqual(validateC2S({ t: 'b.result', battleId: 'x', result: report(big) }), null);
 });
 
 test('takeover: an authority that disconnects mid-combat loses its field; the server re-simulates it; reconnect gets a display replica', () => {

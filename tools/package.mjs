@@ -139,6 +139,7 @@ export const FOLDER = 'Stronghold-Protocol';
 export const ROOT_FILES = [
   'package.json',
   'package-lock.json',
+  'assets.lock.json',
   'LICENSE',
   'NOTICE.md',
   'THIRD-PARTY-NOTICES.md',

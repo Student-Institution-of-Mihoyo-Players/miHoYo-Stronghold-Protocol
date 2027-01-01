@@ -19,6 +19,7 @@ import {
   CULTIVATE_DEFAULT,
   hasPotentialData,
 } from './potential.js';
+import { LAYER_SOURCES_MAX } from './layerSources.js';
 import { isContentHash } from './plugins/identity.js';
 import { isPluginId } from './plugins/manifest.js';
 import { isTestCommand } from './testMode.js';
@@ -100,6 +101,14 @@ const isUnitStat = (u) =>
   isStat(u.heal) &&
   isStat(u.taken) &&
   isStat(u.attacks);
+/**
+ * `layerSources` (shared/layerSources.js) is display only, so just its size is checked here: a bad entry must not cost
+ * the player a valid result. validateClientResult (server/match/fields.js) drops what is not a source of a real gain.
+ */
+const isSmallBook = (book) =>
+  !isPlain(book) ||
+  (Object.keys(book).length <= RESULT_LIMITS.layerGains &&
+    Object.values(book).every((row) => !isPlain(row) || Object.keys(row).length <= LAYER_SOURCES_MAX + 1));
 const isPerPlayer = (p) =>
   isPlain(p) &&
   isInt(p.killed, 0, 1e5) &&
@@ -113,6 +122,7 @@ const isPerPlayer = (p) =>
   isList(p.leaked, RESULT_LIMITS.leaked, isLeak) &&
   isBool(p.perfect) &&
   isMap(p.layerGains, RESULT_LIMITS.layerGains, isId, (v) => isNum(v, 0, 1e4)) &&
+  isSmallBook(p.layerSources) &&
   // 规程: temporary layers converted at settle. Absent on every result that has none.
   (p.quintetCasts === undefined || isInt(p.quintetCasts, 0, 9)) &&
   (p.tempLayerGains === undefined ||
