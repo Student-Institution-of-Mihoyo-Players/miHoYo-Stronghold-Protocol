@@ -317,6 +317,34 @@ test('debuffs applied to allies during the skill last 24% shorter, once for each
   assert.deepEqual(h.b.errors, []);
 });
 
+test('a weaker debuff that resumes after a stronger one is shortened once', () => {
+  const h = battle([op(1, 10, 5), op(3, 12, 9, DUMMY)]);
+  const [u, x] = [h.unit(1), h.unit(3)];
+  hold(u, x);
+  const foe = h.spawn(WALL, { pos: [9, 8] });
+  const down = (value, duration) => h.b.applyStatus(x, 'defDown', { source: foe, value, duration });
+  cast(u);
+  const ends = (apply) => {
+    const t = h.b.time;
+    apply();
+    h.runUntil(() => !x.findBuff('defDown'), 20);
+    return h.b.time - t;
+  };
+  const pushedBack = ends(() => {
+    down(0.2, 10);
+    h.run(1);
+    down(0.5, 2);
+  });
+  near(pushedBack, 7.6, 'shortened before the stronger one came', 0.1);
+  const waited = ends(() => {
+    down(0.5, 2);
+    h.run(0.5);
+    down(0.2, 10);
+  });
+  near(waited, 0.5 + 7.6, 'applied while the stronger one stood', 0.1);
+  assert.deepEqual(h.b.errors, []);
+});
+
 test('all enemies move and attack 24% slower while the skill runs, and later spawns too', () => {
   const h = battle([op(1, 10, 5), op(2, 10, 3)]);
   const [u, v] = [h.unit(1), h.unit(2)];

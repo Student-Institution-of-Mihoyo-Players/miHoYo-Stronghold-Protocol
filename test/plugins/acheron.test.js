@@ -280,6 +280,25 @@ test('an aura that renews its status counts once until it lapses, a later applic
   assert.equal(stacks(foe), 2);
 });
 
+test('independent debuffs of one source count each, however close together', () => {
+  const h = battle([['u', 10, 3]]);
+  const u = h.unit('u');
+  hold(u);
+  const foe = h.spawn(WALL, { pos: [10, 4] });
+  const stun = () => h.b.applyStatus(foe, 'stun', { source: u, duration: 0.2 });
+  stun();
+  h.step(9);
+  assert.ok(!foe.findBuff('stun'), 'the first has run out');
+  stun();
+  assert.equal(stacks(foe), 2, 'short debuffs 0.3s apart');
+  const other = h.spawn(WALL, { pos: [10, 5] });
+  for (let i = 0; i < 3; i++) {
+    h.b.applyStatus(other, 'defDown', { source: u, value: 0.2, duration: 5 });
+    h.step(6);
+  }
+  assert.equal(stacks(other), 3, 'a long debuff applied again is no aura');
+});
+
 test('four enhanced attacks hit all in range and spend the stacks of the most marked enemy', () => {
   for (const [form, atk] of [
     ['a', 800],

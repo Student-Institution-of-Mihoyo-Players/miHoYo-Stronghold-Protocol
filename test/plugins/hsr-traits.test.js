@@ -97,6 +97,9 @@ test('spBlocked reports energy that a running timed skill turns away', (t) => {
   assert.deepEqual(seen, [[1, 5, 'talent']]);
   assert.equal(giveSp(h.unit(1), 4), 0, 'the helper of the kits reports it too');
   assert.deepEqual(seen[1], [1, 4, 'talent']);
+  b.addBuff(h.unit(1), { key: 'sealed', flags: { noSp: true } });
+  assert.equal(skill.gainSp(5, 'talent'), 0);
+  assert.equal(seen.length, 2, 'nothing is turned away while SP recovery is prohibited');
 });
 
 test('bondsOf includes bonds from equipment', (t) => {

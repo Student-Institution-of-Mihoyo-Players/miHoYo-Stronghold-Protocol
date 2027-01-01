@@ -332,6 +332,13 @@ test('Energy gifts extend a running skill by 0.25s per point without a limit, na
   near(n.skill.timeLeft, 12, 'eight points');
   n.skill.gainSp(100, 'skill');
   near(n.skill.timeLeft, 37, 'no limit');
+  h.b.addBuff(n, { key: 'test:sealed', flags: { noSp: true } });
+  assert.equal(n.skill.gainSp(8, 'skill'), 0);
+  near(n.skill.timeLeft, 37, 'no Energy reaches her while recovery is prohibited');
+  h.b.removeBuff(n, 'test:sealed');
+  n.skill.gainSp(4, 'skill');
+  near(n.skill.timeLeft, 38, 'and the running skill alone does not stop the extension');
+  n.skill.timeLeft = 37;
   near(other.skill.timeLeft, 10, 'the other copy');
   h.run(1);
   near(n.skill.timeLeft, 36, 'natural recovery', 0.05);

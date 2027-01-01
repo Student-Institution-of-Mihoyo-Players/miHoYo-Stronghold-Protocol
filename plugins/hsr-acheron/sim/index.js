@@ -3,8 +3,11 @@ import { constants, kit } from 'sp:sdk@1';
 const ID = 'plugin:hsr-acheron';
 // [ASSUMED] One pool of stacks per enemy: every Acheron adds to it and any of them can spend it.
 const MARK = `${ID}:crimson-knot`;
-// [ASSUMED] An aura keeps itself up by applying its status again at least this often. Only its first application counts.
-const RENEWAL = 0.6;
+// [ASSUMED] An aura keeps itself up by applying a debuff shorter than this again before it runs out (or a permanent one
+// again within this time). Only the first application of such a chain counts.
+const AURA = 1;
+// A renewal may come on the very tick the last application runs out.
+const SLACK = 1.5 / 30;
 
 const fielded = (unit) => unit.alive && unit.deployed;
 const stacksOn = (enemy) => enemy.findBuff(MARK)?.stacks ?? 0;
@@ -78,21 +81,26 @@ export default function setup(sp) {
       install(battle, unit) {
         const seen = new WeakMap();
         /** True for an aura that merely renews its own effect. DoTs and Paralysis are always new instances. */
-        function renewed(source, target, buff) {
-          if (!buff || buff.status === 'palsy' || buff.tags?.includes('dot')) return false;
-          let times = seen.get(target);
-          if (!times) seen.set(target, (times = new Map()));
+        function renewed(source, target, buff, duration) {
+          if (!buff || buff.status === 'palsy' || buff.refresh === 'stack' || buff.tags?.includes('dot')) return false;
+          let ends = seen.get(target);
+          if (!ends) seen.set(target, (ends = new Map()));
           const key = `${buff.status ?? buff.key}|${source?.id ?? ''}`;
-          const last = times.get(key);
-          times.set(key, battle.time);
-          return last != null && battle.time - last < RENEWAL;
+          const end = ends.get(key);
+          // A longer debuff is no aura: each application is its own, even while the last one stands.
+          if (duration !== Infinity && !(duration < AURA)) {
+            ends.delete(key);
+            return false;
+          }
+          ends.set(key, battle.time + Math.min(duration, AURA));
+          return end != null && battle.time < end + SLACK;
         }
 
         battle.on(
           'debuffApplied',
-          ({ source, target, buff, spread }) => {
+          ({ source, target, buff, duration, spread }) => {
             if (!fielded(unit) || !target?.alive || target.side !== 'enemy') return;
-            if (!spread && renewed(source, target, buff)) return;
+            if (!spread && renewed(source, target, buff, duration)) return;
             if (!inRange(battle, unit, target)) return;
             addStacks(battle, unit, target, 1);
             kit.giveSp(unit, markSp, 'talent');

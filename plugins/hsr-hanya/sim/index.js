@@ -112,14 +112,17 @@ export default function setup(sp) {
         unit.mem.hanya = { gain, cap, pulse: null };
         stateOf(battle).hanyas.add(unit);
         // [ASSUMED] The first entry of her own equipment, shared once with whoever stands in front at the start. It is
-        // given before the first deployment, so effects that happen on deployment count too.
+        // given before the first deployment, so effects that happen on deployment count too, but only once every unit is
+        // set up: an item that changes the skill needs the skill to exist, whatever the order of the lineup.
         const item = unit.items?.[0];
         if (!item || unit.commandReserveFor != null) return;
-        const [row, col] = dir.offsetTile(unit.homeR, unit.homeC, 0, 1, unit.dir);
-        const ally = battle.allyUnits.find(
-          (a) => a.kind === 'op' && a.homeR === row && a.homeC === col && a.commandReserveFor == null,
-        );
-        if (ally) battle.shareItem(ally, item);
+        battle.on('beforeInitialDeploy', () => {
+          const [row, col] = dir.offsetTile(unit.homeR, unit.homeC, 0, 1, unit.dir);
+          const ally = battle.allyUnits.find(
+            (a) => a.kind === 'op' && a.homeR === row && a.homeC === col && a.commandReserveFor == null,
+          );
+          if (ally) battle.shareItem(ally, item);
+        });
       },
     };
   });

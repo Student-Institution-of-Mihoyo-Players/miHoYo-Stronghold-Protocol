@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "2271c3876ba63ec2b4d4b484d1fce485e8c3a581bf6fac970cb9c6b4a6e5c52d",
-      "bytes": 3392
+      "sha256": "e00f85d31f7a8173dedda0fc01cb55e0bc7662733cda5882541b4134f0dd732a",
+      "bytes": 3488
     },
     "assets/art/acheron/avatar.webp": {
       "sha256": "04dda3b131a6352c70e3608cfe8ee4f804823263d21ba6a38de30c7b3b24ff4b",
@@ -65,8 +65,8 @@
       "bytes": 1623
     },
     "sim/index.js": {
-      "sha256": "e788c31a1b5595561558a7f64e793478d72c482ea3847101745a1388211b5f37",
-      "bytes": 4675
+      "sha256": "69a8500e975c4176cf5097b6fe40b929b33eb5f36e8b31b33bc40752304c1217",
+      "bytes": 5148
     }
   },
   "spine": {

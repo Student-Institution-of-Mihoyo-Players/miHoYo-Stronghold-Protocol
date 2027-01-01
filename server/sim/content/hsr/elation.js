@@ -90,6 +90,13 @@ export function installElation(battle) {
   };
   battle.elation = {
     teams,
+    /** The Punchline the formula counts right now, Shared Punchline included. Closes a window that has run out first. */
+    punchline(ownerId) {
+      const team = teams.get(ownerId);
+      if (!team) return 0;
+      if (team.until && battle.time + 1e-9 >= team.until) finish(team);
+      return team.points + (team.until ? team.shared : 0);
+    },
     /**
      * Punchline from a member's SP or skill, scaled by the unit's own `punchlineMul` (Sparxie). Each gain emits
      * `hsr:punchlineGain` at once, so a listener sees the battle as it was at that moment.
@@ -111,18 +118,14 @@ export function installElation(battle) {
       const team = teams.get(source?.ownerId);
       const tagged = dmg.tags.includes('elation');
       if ((!team && !tagged) || target.side !== 'enemy' || !(dmg.amount > 0) || !member(source)) return null;
-      if (team?.until && battle.time + 1e-9 >= team.until) finish(team);
+      const points = this.punchline(source?.ownerId);
       // Skill-applied DoT can carry isSkill, but it is not a direct skill hit.
       if (dmg.tags.some((tag) => tag === 'dot' || tag === 'periodic')) return null;
       if (!tagged && (!team.until || (!dmg.isAttack && !dmg.isSkill) || (dmg.attackType === 'BUFF' && !dmg.isSkill)))
         return null;
       if (!tagged) dmg.tags = [...dmg.tags, 'elation'];
       const base = team
-        ? elationDamage(
-            bondLayers(battle, source.ownerId, ELATION),
-            team.bonus,
-            team.points + (team.until ? team.shared : 0),
-          )
+        ? elationDamage(bondLayers(battle, source.ownerId, ELATION), team.bonus, points)
         : elationDamage(0, 0, 0);
       const ratio = dmg.elationScale ?? scale;
       const amount = base * (Number.isFinite(ratio) && ratio > 0 ? ratio : 1);

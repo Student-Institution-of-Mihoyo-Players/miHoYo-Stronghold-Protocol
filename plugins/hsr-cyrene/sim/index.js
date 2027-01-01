@@ -64,13 +64,22 @@ export default function setup(sp) {
 
     /**
      * Shorten what was applied since the last look. No event reports a debuff on an ally, so this compares the
-     * remaining time with the expected one: a new buff, or one an application extended in place.
+     * remaining time with the expected one: a new buff, or one an application extended in place. A weaker debuff that
+     * waits behind a stronger one is shortened while it waits. `application` identifies it when it resumes.
      */
     function shorten(battle, state, target) {
+      const now = battle.time;
       for (const buff of target.buffs.slice()) {
-        if (!Number.isFinite(buff.timeLeft) || !isDebuff(buff)) continue;
-        const known = state.seen.get(buff);
-        const expected = known ? known.left - (battle.time - known.at) : 0;
+        if (!isDebuff(buff)) continue;
+        for (let waiting = buff.data?.tail; waiting; waiting = waiting.tail) {
+          if (!waiting.application || !Number.isFinite(waiting.until) || state.seen.has(waiting.application)) continue;
+          waiting.until -= Math.max(0, waiting.until - now) * debuffCut;
+          state.seen.set(waiting.application, { left: waiting.until - now, at: now });
+        }
+        if (!Number.isFinite(buff.timeLeft)) continue;
+        const id = buff.application ?? buff;
+        const known = state.seen.get(id);
+        const expected = known ? known.left - (now - known.at) : 0;
         if (!known || buff.timeLeft > expected + 0.05) {
           const full = Number.isFinite(buff.duration) ? Math.min(buff.duration, buff.timeLeft + SYNC) : buff.timeLeft;
           buff.timeLeft = Math.max(expected, buff.timeLeft - full * debuffCut);
@@ -79,7 +88,7 @@ export default function setup(sp) {
             continue;
           }
         }
-        state.seen.set(buff, { left: buff.timeLeft, at: battle.time });
+        state.seen.set(id, { left: buff.timeLeft, at: now });
       }
     }
 

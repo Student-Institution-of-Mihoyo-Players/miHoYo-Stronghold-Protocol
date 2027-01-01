@@ -14,6 +14,7 @@ import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSe
 import { DataSource } from '../../server/sim/simdata.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { resetExtensions } from '../../server/sim/content/extensions.js';
+import { budgetUsed } from '../../server/sim/content/dsl/budget.js';
 import { loadScripts } from '../../shared/plugins/scriptLoad.js';
 import { installOfficialBounds } from '../../shared/plugins/officialBounds.js';
 import { UF } from '../../shared/constants.js';
@@ -454,21 +455,31 @@ test('the server allows the raised caps in a battle report', () => {
   assert.deepEqual([allow(TRIBBIE), allow(ELITE)], [28, 56]);
 });
 
-test('a crowded 120s battle stays inside the script budget', () => {
+test('a crowded battle of ten minutes with several copies stays far inside the script budget', () => {
   const h = battle(
     [
       ['t', TRIBBIE, 10, 5],
       ['e', ELITE, 10, 6],
       ...[9, 11].flatMap((row) => [4, 5, 6, 7].map((col) => [`${row}-${col}`, ALLY, row, col])),
     ],
-    { timeLimit: 130 },
+    {
+      partner: [
+        ['t2', TRIBBIE, 10, 4],
+        ['e2', ELITE, 10, 7],
+      ],
+      timeLimit: 610,
+    },
   );
   const walls = [5, 6, 7].map((col) => h.spawn(WALL, { pos: [col === 6 ? 10 : 11, col] }));
-  for (let i = 0; i < 120; i++) {
+  const seen = extras(h);
+  for (let i = 0; i < 600; i++) {
     h.step(30);
+    for (const wall of walls) wall.hp = wall.s.maxHp;
     for (const wall of walls) for (let n = 0; n < 4; n++) hit(h, h.unit('9-5'), wall, { isAttack: true, amount: 1 });
   }
-  assert.ok(h.unit('t').skill.activations >= 1);
+  assert.ok(h.unit('t').skill.activations >= 5);
+  assert.ok(seen.length > 1000, 'the additional damage ran');
+  assert.ok(budgetUsed(h.b, 'hsr-tribbie') < 1500, `${budgetUsed(h.b, 'hsr-tribbie')} actions`);
   near(hit(h, h.unit('9-5'), walls[0]), 130, 'the aura still works');
   assert.deepEqual(h.b.errors, []);
 });

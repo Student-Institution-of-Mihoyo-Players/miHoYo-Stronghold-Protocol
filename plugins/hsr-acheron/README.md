@@ -17,7 +17,7 @@ Standalone character plugin for 黄泉. It requires `currency-protocol` 0.1.21 o
 - [ASSUMED] Her damage is Physical. The archive names no type.
 - [ASSUMED] The enhanced attacks also hit aerial enemies, as the archive says "all enemy units". Her basic attack hits ground enemies only. The talent counts aerial enemies.
 - [ASSUMED] Crimson Knot has no time limit and no cap. All copies of Acheron share the stacks on an enemy: each copy in range adds 1 stack per debuff, and each spends the stacks only with her own attacks.
-- [ASSUMED] A DoT counts as a debuff. Every application counts, also one that refreshes a running effect. An aura that renews its own status within 0.6s (Sparkle's DEF reduction, Evernight's Vulnerability) counts once until it lapses. DoTs, Paralysis and spread effects always count.
+- [ASSUMED] A DoT counts as a debuff. Every application counts, also one that refreshes a running effect. An aura (Sparkle's DEF reduction, Evernight's Vulnerability) counts once until it lapses: a debuff shorter than 1s that the same source applies again before it runs out. Two short debuffs with a gap between them count twice. DoTs, Paralysis and spread effects always count.
 - [ASSUMED] The most marked enemy is chosen after the hit on all enemies. On a tie the first one in target order is taken.
 - [ASSUMED] The extra hit is attack damage, so it can roll the spread of the AoE ATK bond once more. It cannot loop, because the stacks are removed before the hit and each attack spends only once.
 - [ASSUMED] Stacks are lost if no enemy stands within 1 tile of the defeated one, or if the marked enemy leaks. They move wherever the enemy falls, also outside her range and while she is off the field.

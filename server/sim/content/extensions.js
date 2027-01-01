@@ -17,6 +17,7 @@ const ACTIONS = new Set([
   'takeOver',
   'traitLayers',
   'shareItem',
+  'cover',
   'removeBuff',
   'spawnToken',
   'spawnEnemy',

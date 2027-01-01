@@ -1119,6 +1119,7 @@ registration order. `battle.off(handle)` / `battle.off(name, fn)` / `battle.offO
 <!-- prettier-ignore -->
 | name | ctx | notes |
 | --- | --- | --- |
+| `beforeInitialDeploy` | `{}` | once, when every unit is set up with its kit, skill and equipment and nobody is deployed yet |
 | `battleStart` | `{}` | after the initial deployment |
 | `battleReady` | `{}` | once after opening effects and joint-defense carry restoration, before the first step |
 | `deploy` | `{ unit, initial, move? }` | ops/tokens (initial & redeploy), enemies (`initial:false`), devices; `move: true` = a 【移动】 (`moveRedeploy`: 乌尔比安 S3 — no exit before it, the unit keeps its buffs) |
@@ -2156,17 +2157,21 @@ A buff with `data: { hsrBreak: { effect, efficiency } }` gives its holder Break 
 
 `battle.bondsOf(unit)` lists the bonds of a unit, those from equipment included.
 
+### Standing effects around a unit
+
+`battle.cover(unit, { id, buffs, attackSp, additionalRatio })` keeps effects on the operators around `unit` while it is on the field, whoever owns them. Each entry of `buffs` is `{ key, area, mods, data }` with `area` `range` (the attack range) or `beside` (the 4 adjacent tiles). Each operator holds one buff per key. `attackSp` is the energy `unit` gets per attack of another operator in range, except while its skill runs. `additionalRatio` adds True DMG worth that share of the unit's ATK to every attack damage instance of an operator in range. It acts after `additional(true)` on the returned object and ends with the skill. Of several units with the same `id` only the one with the highest ATK adds it. The whole call costs one plugin action, because the engine does the watching. See `server/sim/content/hsr/coverage.js`.
+
 ### Longer damage over time
 
 `battle.extendDots(target, seconds, max)` lengthens every damage-over-time effect on `target` by `seconds`, to at most `max` seconds left, and adds the matching ticks. It never shortens one, keeps the tick limit of `applyDot`, and returns how many effects it lengthened.
 
 ### Shared equipment
 
-`battle.shareItem(unit, itemId)` gives `unit` the battle effects of an item for the rest of the battle, without a slot or an entry in `unit.items`. It returns a function that takes the item back, or null when the item has no battle effect.
+`battle.shareItem(unit, itemId)` gives `unit` the battle effects of an item for the rest of the battle, without a slot or an entry in `unit.items`. Call it from `beforeInitialDeploy`, not while a kit is installed: some items change the skill, and the other unit may not have one yet. It returns a function that takes the item back, or null when the item has no battle effect.
 
 ### Energy lost to a running skill
 
-`spBlocked` reports `{ unit, amount, reason, skill }` when a running timed skill turns an energy gift away. `amount` is the gift before any recovery bonus.
+`spBlocked` reports `{ unit, amount, reason, skill }` when a running timed skill turns an energy gift away. `amount` is the gift before any recovery bonus. Nothing is reported while SP recovery is prohibited (`noSp`), because no energy reaches the unit.
 
 ### Extra skill casts
 
@@ -2178,4 +2183,4 @@ While a player has the bond active, `battle.littleGiants.covers(unit)` tells whe
 
 ### Elation
 
-The shared bond emits `hsr:ahaMoment` every 30s from the first damaging contact per player. Each window lasts 14 + 0.01 × layers seconds (maximum 30). An early restart closes the previous window. Each member contributes actual positive SP gained after the cap, excluding initialization. `battle.elation.gain(unit, amount)` adds it, multiplied by the unit's `punchlineMul` (default 1, Sparxie sets 2). `teams.get(playerId).points` is the live pool. Every gain emits `hsr:punchlineGain` with `{ ownerId, unit, amount }` at that moment (`amount` after the multiplier): react to the event, not to changes of `points`, which a window's end reduces. That reduction emits `hsr:punchlineLoss` with `{ ownerId, amount }`. The team keeps half at five members and zero otherwise. During the window each member's direct basic attack (including skill-enhanced basic attacks) or direct skill hit uses its own multiplier × (800 + layers + purchased base bonuses) × (1 + 2 × P / (P + 300)), where P is [current Punchline](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#formulas), ignoring ATK, outgoing boosts, DEF and RES while preserving shields. The multiplier is the hit's amount × `mul` ÷ the source's ATK, read before `hit` handlers, so 40% ATK becomes 40% of the Elation base. A hit stated directly in Elation DMG sets `dmg.elationScale` instead (Silver Wolf LV.999). DoT ticks (including skill-applied DoT) and other non-attack damage retain their normal values. Explicitly tagged Elation damage, such as Trailblazer's train impact, still uses the formula outside the window, and without an active bond uses the plain base of 800. Shared Punchline adds 50 only during that battle's windows. A `hit` handler may set `dmg.elationMul` for a dedicated Elation DMG bonus (Yao Guang), which scales the formula result. The Trailblazer listens for the event without starting a second clock.
+The shared bond emits `hsr:ahaMoment` every 30s from the first damaging contact per player. Each window lasts 14 + 0.01 × layers seconds (maximum 30). An early restart closes the previous window. Each member contributes actual positive SP gained after the cap, excluding initialization. `battle.elation.gain(unit, amount)` adds it, multiplied by the unit's `punchlineMul` (default 1, Sparxie sets 2). `teams.get(playerId).points` is the live pool. `battle.elation.punchline(playerId)` is the value the formula counts, shared points included. It closes a window that has run out first, so use it for a multiplier of your own. Every gain emits `hsr:punchlineGain` with `{ ownerId, unit, amount }` at that moment (`amount` after the multiplier): react to the event, not to changes of `points`, which a window's end reduces. That reduction emits `hsr:punchlineLoss` with `{ ownerId, amount }`. The team keeps half at five members and zero otherwise. During the window each member's direct basic attack (including skill-enhanced basic attacks) or direct skill hit uses its own multiplier × (800 + layers + purchased base bonuses) × (1 + 2 × P / (P + 300)), where P is [current Punchline](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#formulas), ignoring ATK, outgoing boosts, DEF and RES while preserving shields. The multiplier is the hit's amount × `mul` ÷ the source's ATK, read before `hit` handlers, so 40% ATK becomes 40% of the Elation base. A hit stated directly in Elation DMG sets `dmg.elationScale` instead (Silver Wolf LV.999). DoT ticks (including skill-applied DoT) and other non-attack damage retain their normal values. Explicitly tagged Elation damage, such as Trailblazer's train impact, still uses the formula outside the window, and without an active bond uses the plain base of 800. Shared Punchline adds 50 only during that battle's windows. A `hit` handler may set `dmg.elationMul` for a dedicated Elation DMG bonus (Yao Guang), which scales the formula result. The Trailblazer listens for the event without starting a second clock.

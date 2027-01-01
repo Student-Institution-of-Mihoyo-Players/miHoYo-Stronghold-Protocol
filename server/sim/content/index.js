@@ -46,6 +46,7 @@ import { installFollowUp } from './hsr/followUp.js';
 import { installBreak } from './hsr/break.js';
 import { installTakeOver } from './hsr/takeOver.js';
 import { installTraits } from './hsr/traits.js';
+import { installCoverage } from './hsr/coverage.js';
 import { installLittleGiants } from './hsr/littleGiants.js';
 import { installElation } from './hsr/elation.js';
 import { installDreamweave } from './hsr/dreamweave.js';
@@ -460,8 +461,9 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
   } catch (e) {
     battle._handlerError?.('loadoutView', null, e);
   }
-  // Before the kits: 寒鸦 shares an item while she is installed.
+  // Before the kits, which use them while they are installed.
   installTraits(battle);
+  installCoverage(battle);
   for (const u of battle.allyUnits) {
     if (u.kit) continue;
     try {

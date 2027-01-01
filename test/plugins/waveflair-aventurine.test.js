@@ -309,6 +309,27 @@ test('the 50 extra points of Shared Punchline count for both parts', () => {
   near(hits.at(-1)[1], expected(4, 150), 'extra cast', 0.01);
 });
 
+test('a cast on the tick an Aha Instant runs out uses one Punchline for every target', () => {
+  for (const tier of [1, 2]) {
+    const h = battle([[ave(1, 10, 3)]], { bonds: elation(0, tier) });
+    const u = h.b.allyUnits[0];
+    u.atkCd = 1e6;
+    for (const pos of [
+      [10, 4],
+      [10, 5],
+    ])
+      h.spawn(WALL, { pos });
+    h.step();
+    const hits = skillHits(h, u);
+    team(h).until = h.b.time;
+    cast(h, u, 100);
+    const left = tier >= 2 ? 50 : 0;
+    assert.equal(hits.length, 2);
+    for (const [, n] of hits) near(n, expected(3, left), `tier ${tier}`, 0.01);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
 test('the bond itself starts Aha Instant 30s after contact and he answers each one once', () => {
   const h = battle([[ave('a', 10, 3)]], { bonds: elation(), timeLimit: 120 });
   const a = h.unit('a');

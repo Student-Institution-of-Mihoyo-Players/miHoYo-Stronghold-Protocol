@@ -40,7 +40,7 @@ const temp = [];
 let built;
 let data;
 
-function compose(scriptMode) {
+function compose(scriptMode, version = undefined) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-hsr-hanya-'));
   temp.push(dir);
   const pluginsDir = path.join(dir, 'plugins');
@@ -81,7 +81,7 @@ function compose(scriptMode) {
     },
     { scriptMode, scriptHost: '127.0.0.1' },
   );
-  const set = buildContentSet({ registry, ids: IDS });
+  const set = buildContentSet({ registry, ids: IDS, version });
   assert.deepEqual(set.problems, []);
   return set;
 }
@@ -366,6 +366,28 @@ test('trait: the operator in front has the effects of her first equipment for th
   h.step(5);
   near(ally.s.atk, plain.atk * 1.15, 'is not shared twice', 0.01);
   assert.deepEqual(h.b.errors, []);
+});
+
+test('trait: an item that changes the skill works for both orders of the lineup', () => {
+  // The Reliable Pocket Watch (energy cost -20%) belongs to act 3.
+  const act3 = compose('trusted', 'act3autochess@V3_1').data;
+  const kept = data;
+  setGameData(act3);
+  data = new DataSource(act3);
+  try {
+    const lineup = [
+      ['rear', HANYA, 10, 3, { items: ['chess_item_4_11_e_a'] }],
+      ['front', HANYA, 10, 4],
+    ];
+    for (const units of [lineup, lineup.toReversed()]) {
+      const h = battle(units);
+      assert.deepEqual([h.unit('front').skill.spCost, h.unit('rear').skill.spCost], [24, 24], units[0][0]);
+      assert.deepEqual(h.b.errors, []);
+    }
+  } finally {
+    data = kept;
+    setGameData(built.data);
+  }
 });
 
 test('trait: sharing follows her facing, reaches a partner and needs an item with a battle effect', () => {

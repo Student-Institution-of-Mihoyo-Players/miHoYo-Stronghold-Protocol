@@ -388,8 +388,9 @@ export class SkillRuntime {
   gainSp(amount, reason = 'time', silent = false, { ignoreLock = false } = {}) {
     if (this.noSkill || this.kind === 'passive' || !(amount > 0)) return 0;
     if (this.active && this.isTimed && reason !== 'init' && !ignoreLock) {
-      // the gift is lost, but an effect may still count it (姬子•启行: energy received lengthens the running skill)
-      if (!silent && this.battle._hooks.spBlocked)
+      // The gift is lost, but an effect may still count it (姬子•启行: energy received lengthens the running skill).
+      // Under 阻回 (below) there is no gift at all.
+      if (!silent && this.battle._hooks.spBlocked && !this.unit.s.flags.noSp)
         this.battle.emit('spBlocked', { unit: this.unit, amount, reason, skill: this });
       return 0;
     }

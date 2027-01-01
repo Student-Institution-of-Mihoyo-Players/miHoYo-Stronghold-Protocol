@@ -9,12 +9,6 @@ export default function setup(sp) {
     const perPoint = kit.num(bb?.punchline_scale, 0.01);
     const ahaScale = kit.num(bb?.aha_scale, 1);
 
-    /** The Punchline the Elation formula counts, with the extra points of the Shared Punchline Miracle. */
-    function punchline(battle, unit) {
-      const team = battle.elation?.teams.get(unit.ownerId);
-      return team ? team.points + (team.until ? team.shared : 0) : 0;
-    }
-
     return {
       skill: {
         kind: 'instant',
@@ -27,7 +21,8 @@ export default function setup(sp) {
           const base = scale + (reason === AHA ? ahaScale : 0);
           for (const target of kit.enemiesInGrid(battle, unit, null)) {
             // Tagged hits are Elation DMG even without the bond. The multiplier applies to the Elation base, never to ATK.
-            const elationScale = base + perPoint * punchline(battle, unit);
+            // The same Punchline the formula counts, also on the tick an Aha Instant runs out.
+            const elationScale = base + perPoint * (battle.elation?.punchline(unit.ownerId) ?? 0);
             battle.dealDamage({
               source: unit,
               target,
