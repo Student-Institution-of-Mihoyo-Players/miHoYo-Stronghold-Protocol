@@ -1,0 +1,60 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-topaz",
+  "name": {
+    "zh": "星穹铁道 · 托帕&账账",
+    "en": "HSR · Topaz & Numby"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add", "meta.code"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json", "data/token.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js",
+    "meta": "meta/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "远程物理单体。开技时若账账不在场，在托帕攻击范围内的地面格召唤账账。造成伤害后转移【负债证明】至目标，受到伤害提高15%，来自召唤物的伤害额外提高15%。",
+    "en": "Ranged Physical. Topaz summons Numby on skill activation if absent. Damage transfers Proof of Debt to the victim, increasing damage taken by 15%, plus another 15% from summons."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_topaz_one": {
+        "spine": {
+          "front": {
+            "skel": "assets/spine/topaz/topaz.skel",
+            "atlas": "assets/spine/topaz/topaz.atlas",
+            "textures": ["assets/spine/topaz/topaz.png"]
+          }
+        },
+        "avatar": "assets/art/topaz/avatar.webp",
+        "portrait": "assets/art/topaz/portrait.webp",
+        "illust": "assets/art/topaz/illust.webp"
+      }
+    },
+    "skills": {
+      "skx_hsr_topaz_skill": "assets/art/topaz/skill.png"
+    },
+    "tokens": {
+      "token_x_hsr_topaz_numby": {
+        "spine": {
+          "skel": "assets/spine/numby/numby.skel",
+          "atlas": "assets/spine/numby/numby.atlas",
+          "textures": ["assets/spine/numby/numby.png"]
+        }
+      }
+    }
+  }
+}

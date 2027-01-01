@@ -11,6 +11,10 @@ import { build, isRefused, plan, selectTracked, stageProblems } from '../tools/p
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ENV = { ...process.env, SP_PACKAGE_SCAN_USER: '0' };
 const HSR_META_SCRIPTS = new Set([
+  'hsr-topaz',
+  'hsr-fugue',
+  'hsr-cerydra',
+  'hsr-pearl',
   'hsr-aventurine',
   'hsr-yao-guang',
   'hsr-silver-wolf-lv999',
@@ -143,6 +147,12 @@ const REQUIRED = [
     'hsr-sparkle',
     'hsr-kafka',
     'hsr-firefly',
+    'hsr-topaz',
+    'hsr-jing-yuan',
+    'hsr-fugue',
+    'hsr-boothill',
+    'hsr-cerydra',
+    'hsr-pearl',
     'hsr-blade',
     'hsr-aventurine',
     'hsr-yao-guang',
@@ -178,7 +188,9 @@ const REQUIRED = [
       'data/trait.json',
       'sim/index.js',
       'i18n/en.json',
-      ...(['hsr-castorice', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id) ? ['data/token.json'] : []),
+      ...(['hsr-castorice', 'hsr-topaz', 'hsr-jing-yuan', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id)
+        ? ['data/token.json']
+        : []),
       ...(HSR_META_SCRIPTS.has(id) ? ['meta/index.js'] : []),
     ].map((file) => `plugins/${id}/${file}`),
   ),
@@ -294,6 +306,9 @@ const PRIVATE = [
   'plugins/hsr-sparkle/assets/spine/sparkle/sparkle.skel',
   'plugins/hsr-kafka/assets/art/kafka/avatar.png',
   'plugins/hsr-kafka/assets/spine/kafka/kafka.skel',
+  'plugins/hsr-topaz/assets/spine/topaz/topaz.skel',
+  'plugins/hsr-jing-yuan/assets/spine/jing-yuan/jing-yuan.skel',
+  'plugins/hsr-fugue/assets/spine/fugue/fugue.skel',
   'plugins/hsr-firefly/assets/art/firefly/avatar.png',
   'plugins/hsr-firefly/assets/spine/firefly/firefly.skel',
   'plugins/hsr-blade/assets/art/blade/avatar.png',

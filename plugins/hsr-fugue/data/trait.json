@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_fugue_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_CHESS_SOLD",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "<售出时>下回合额外获得1资金。",
+        "descRaw": "<售出时>下回合额外获得1资金。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_fugue_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_CHESS_SOLD",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "<售出时>下回合额外获得2资金。",
+        "descRaw": "<售出时>下回合额外获得2资金。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

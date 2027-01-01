@@ -111,6 +111,7 @@ export const FLAG_KEYS = Object.freeze([
   'isolated',
   'camou',
   'liftoff',
+  'unlimitedBlock',
   // 自缚 (the unit's own immobility: 守墓石像's 转换模式, the 自缚 leaders) beside its `noMove` — 束缚 sets noMove too, and
   // only 自缚 makes a unit "不视为可达目标" for 余 S2's teleport (PRTS 余 S2 备注)
   'selfBound',

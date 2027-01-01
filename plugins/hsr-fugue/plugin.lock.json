@@ -1,0 +1,137 @@
+{
+  "lock": 1,
+  "id": "hsr-fugue",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "0ac28a9f2d89c0aabc199c2378b6fd5b4abb171cff7f0de9e0d2a7ac6be3085b",
+      "bytes": 872
+    },
+    "assets/art/fugue/avatar.webp": {
+      "sha256": "becac972b600455a3beb607712529a5e4eef8bb10d4239e1b98ef75f869bd60a",
+      "bytes": 15004
+    },
+    "assets/art/fugue/illust.webp": {
+      "sha256": "c2ea7248c230cd053f37ffa8033af900d0ed7f44a6a3daa9717dc23e91904d22",
+      "bytes": 228944
+    },
+    "assets/art/fugue/portrait.webp": {
+      "sha256": "15474fcb17e3d93c82f44affe06a7cd806f31ab95b2e0d0778b250d8737ab566",
+      "bytes": 96640
+    },
+    "assets/art/fugue/skill.png": {
+      "sha256": "ad5c2742a04aa529fd111f410f5c189615af801ab6ea7ed031f9206d3d93e3b0",
+      "bytes": 14912
+    },
+    "assets/spine/fugue/fugue.atlas": {
+      "sha256": "4f9a2e30edbc241d6262db525ed3c2375c11c3133b3c00114ded3d5bca33e87b",
+      "bytes": 3096
+    },
+    "assets/spine/fugue/fugue.png": {
+      "sha256": "cd7973ddfb7e1a891cbbb74f9d832e77e69963cbaab9b8e86763db4cdcf55c05",
+      "bytes": 339604
+    },
+    "assets/spine/fugue/fugue.skel": {
+      "sha256": "ba6676077c18862cc7f4781169cef1cdcb96e4db40c71a216c679563eabf4506",
+      "bytes": 224389
+    },
+    "data/operator.json": {
+      "sha256": "b1bfcb7f5f8f3be61ba11b3382f5b63cf516d8b3f751a4499bce7e5a606e0bf7",
+      "bytes": 1849
+    },
+    "data/trait.json": {
+      "sha256": "3781965f90a3a232bbcdd089d7b64988dee8063bdc537660b09390d91c464412",
+      "bytes": 888
+    },
+    "i18n/en.json": {
+      "sha256": "7d99b63cd70180d1dc60f2b22b004ac14cd4f1546339884af745252a9160c1a2",
+      "bytes": 3354
+    },
+    "meta/index.js": {
+      "sha256": "4432f7cc4078b6a0c9a8a3d6f848e5217567f8882c95f3a4db1752da1b46ffbf",
+      "bytes": 259
+    },
+    "plugin.json": {
+      "sha256": "fb0faa3d1d4448c77c34fcb322b0f5b60b54f935bdca2039795019fa0b6cb46e",
+      "bytes": 1519
+    },
+    "sim/index.js": {
+      "sha256": "ba9b1005f254bf46ece50bc8b92c1d5201f60997d132e40f7494a2c045eca5b5",
+      "bytes": 2162
+    }
+  },
+  "spine": {
+    "assets/spine/fugue/fugue.skel": {
+      "sha256": "ba6676077c18862cc7f4781169cef1cdcb96e4db40c71a216c679563eabf4506",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "AimRange": 4,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -217.631,
+        "y": 0,
+        "width": 435.262,
+        "height": 435.262
+      }
+    }
+  }
+}

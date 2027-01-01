@@ -1,0 +1,133 @@
+{
+  "lock": 1,
+  "id": "hsr-boothill",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "bb717ff27a35a068396cf6483d261e7c3b7c366211b05409527f427f6e306828",
+      "bytes": 832
+    },
+    "assets/art/boothill/avatar.webp": {
+      "sha256": "5937754fb56403160d5ba280dbe9265f29f9f3a34ed1b035b81a78917a3cc3c0",
+      "bytes": 21866
+    },
+    "assets/art/boothill/illust.webp": {
+      "sha256": "78d93bf481f3262cee1bb19a086498fbf35fbfbdb879c8f84a27e51707e53afc",
+      "bytes": 240354
+    },
+    "assets/art/boothill/portrait.webp": {
+      "sha256": "4d6363599905662a1fa72cca4a5e888949133ab12b87d9f0b2cc858f361a0064",
+      "bytes": 90652
+    },
+    "assets/art/boothill/skill.png": {
+      "sha256": "2f3ab6da32f6798a4b449ba6c037d77f4b0b2a6fa0142cd39cbc79c96cfb32d0",
+      "bytes": 18872
+    },
+    "assets/spine/boothill/boothill.atlas": {
+      "sha256": "7c307a4b394e3ff709865c8015893b8258ebc16b0020f9f6b297d44467700a82",
+      "bytes": 2473
+    },
+    "assets/spine/boothill/boothill.png": {
+      "sha256": "bcdb68d6aaeccd8a6eb52440d32338d8ead7a3280f36123cbfd457e64bd44f35",
+      "bytes": 294091
+    },
+    "assets/spine/boothill/boothill.skel": {
+      "sha256": "3d384eeb3a780e4a49d3412268e9454cbfdab8738575f8aed8f3fb2b0d14ca34",
+      "bytes": 196267
+    },
+    "data/operator.json": {
+      "sha256": "9f265466a2877b29e22b7fd117107106bf48705a7c1536ef847576bbee0b38d7",
+      "bytes": 2053
+    },
+    "data/trait.json": {
+      "sha256": "3ab70dce605f3d1580c9b503098642bfd89fe6588f8a1d997789aba081a05d64",
+      "bytes": 1166
+    },
+    "i18n/en.json": {
+      "sha256": "043a5488b6e3bd220b46a3466e73bf66770e88e1ea1c3b191f3b3263da926aca",
+      "bytes": 3296
+    },
+    "plugin.json": {
+      "sha256": "1b9bc373c95b376c96f730e3a4e1cc79dddf2cd3c4c4573ff82bf7cf9266dadc",
+      "bytes": 1557
+    },
+    "sim/index.js": {
+      "sha256": "26940795986f6a753347d08d0ae1e0f9fca42e8356c1d5e4f1b29bbbdf7e2c0e",
+      "bytes": 2894
+    }
+  },
+  "spine": {
+    "assets/spine/boothill/boothill.skel": {
+      "sha256": "3d384eeb3a780e4a49d3412268e9454cbfdab8738575f8aed8f3fb2b0d14ca34",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3.333,
+        "AimRange": 3.333,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -200.8,
+        "y": 0,
+        "width": 401.6,
+        "height": 401.6
+      }
+    }
+  }
+}

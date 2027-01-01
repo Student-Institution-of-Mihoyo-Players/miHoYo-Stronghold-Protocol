@@ -168,6 +168,7 @@ function storeEnergy(b, u, prof) {
 
 /** Release blocked enemies beyond the current block capacity (latest blocked first). */
 export function enforceBlockCapacity(b, u) {
+  if (u.alive && u.deployed && u.s.flags.unlimitedBlock) return;
   const cap = u.alive && u.deployed ? u.s.blockCnt : 0;
   let used = 0;
   for (const e of u.blocking) used += e.blockWeight ?? 1;

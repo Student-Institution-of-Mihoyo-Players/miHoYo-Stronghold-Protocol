@@ -44,7 +44,7 @@ test('generated roster files match the source without rewriting them', () => {
       cwd: ROOT,
       encoding: 'utf8',
     }),
-    /Built 13 operators/,
+    /Built 7 operators/,
   );
 });
 
@@ -53,8 +53,8 @@ test('the design roster is the only visible shop roster in its test version', (t
   const gd = new GameData(data);
   const visible = gd.visibleChess.map((id) => gd.chess(id));
   const consoleOptions = testChessOptions(data.chess);
-  assert.equal(visible.length, 13);
-  assert.equal(consoleOptions.length, 26);
+  assert.equal(visible.length, 7);
+  assert.equal(consoleOptions.length, 14);
   const source = new DataSource(data);
   for (const rec of Object.values(data.chess).filter((c) => c.charId?.startsWith('char_x_currency_roster_test_'))) {
     assert.ok(rec.name.endsWith(UNIMPLEMENTED), rec.name);
@@ -99,7 +99,7 @@ test('the design roster is the only visible shop roster in its test version', (t
     3: '<释放技能时>所属的已激活盟约层数+1。',
   };
   const standalone = roster.characters.filter((c) => c.standalonePlugin);
-  assert.equal(standalone.length, 47);
+  assert.equal(standalone.length, 53);
   for (const { id, standalonePlugin } of standalone)
     assert.ok(fs.existsSync(path.join(ROOT, 'plugins', standalonePlugin, 'plugin.json')), id);
   for (const character of roster.characters) {
@@ -158,7 +158,7 @@ test('the design roster is the only visible shop roster in its test version', (t
   assert.ok(visible.every((c) => c.charId.startsWith('char_x_currency_roster_test_')));
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((cost) => visible.filter((c) => c.tier === cost).length),
-    [6, 0, 0, 0, 7],
+    [0, 0, 0, 0, 7],
   );
   assert.ok(!visible.some((c) => c.name === shown('灵砂')));
   const art = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/plugin.json'), 'utf8')).assets
@@ -205,7 +205,7 @@ test('the design roster is the only visible shop roster in its test version', (t
 });
 
 test('High-Cloud Quintet carries nine casts, rewards only deployed members and shares DMG once', (t) => {
-  const set = composed(t, ['hsr-imbibitor-lunae', 'hsr-blade', 'hsr-bailu', 'hsr-jingliu'], true);
+  const set = composed(t, ['hsr-imbibitor-lunae', 'hsr-blade', 'hsr-bailu', 'hsr-jingliu', 'hsr-jing-yuan'], true);
   const id = 'bond_x_currency_protocol_high_cloud_quintet';
   const en = JSON.parse(contentSetFiles(set).get('i18n/en.json').body.toString('utf8')).files.bonds[id];
   assert.equal(en.name, 'High-Cloud Quintet');
@@ -231,6 +231,7 @@ test('High-Cloud Quintet carries nine casts, rewards only deployed members and s
       '012': 'hsr_blade_one',
       '025': 'hsr_jingliu_one',
       '036': 'hsr_bailu_one',
+      '049': 'hsr_jing_yuan_one',
     }[suffix];
     const chess = 'chess_x_' + (own ?? 'currency_roster_test_' + suffix) + '_a';
     give(h.m, ps, chess, 'board', legalTileFor(h.m, ps, chess));
@@ -240,8 +241,9 @@ test('High-Cloud Quintet carries nine casts, rewards only deployed members and s
     input.bonds[id].layers = 0;
     const field = makeBattle({ data: new DataSource(set.data), players: [input] });
     field.b.start();
-    // Jingliu's own kit needs an enemy in range. The bond rules below want members that cast freely.
-    for (const u of field.b.allyUnits) if (u.defId.endsWith('jingliu_one_a')) u.skill.rule = 'SP_FULL';
+    // Jingliu's own kit needs an enemy in range, and the data-only fixture has no Lightning-Lord kit. The bond rules
+    // below want members that cast freely.
+    for (const u of field.b.allyUnits) if (/(jingliu|jing_yuan)_one_a$/.test(u.defId)) u.skill.rule = 'SP_FULL';
     assert.deepEqual(field.b.errors, []);
     return field;
   };
@@ -269,7 +271,7 @@ test('High-Cloud Quintet carries nine casts, rewards only deployed members and s
   // Replay this snapshot with only two members. The extra casts still fire but grant no layers.
   const low = start();
   assert.equal(low.b.getPlayer('p_0').bonds[id].quintetCasts, 9);
-  const live = low.b.allyUnits.find((u) => u.defId.endsWith('049_a'));
+  const live = low.b.allyUnits.find((u) => u.defId.endsWith('jing_yuan_one_a'));
   let extras = 0;
   low.b.on('skillStart', ({ reason }) => {
     if (reason === 'highCloudQuintet') extras++;
@@ -335,7 +337,7 @@ test('High-Cloud Quintet carries nine casts, rewards only deployed members and s
   const outside = b.allyUnits.find((u) => u.defId.endsWith('010_a'));
   const team = b.allyUnits.filter((u) => u !== outside && u.kind === 'op');
   assert.equal(team.length, 5);
-  const trigger = team.find((u) => u.defId.endsWith('049_a'));
+  const trigger = team.find((u) => u.defId.endsWith('jing_yuan_one_a'));
   const casts = [];
   b.on('skillStart', ({ unit, reason }) => {
     if (reason === 'highCloudQuintet') casts.push(unit.id);
@@ -680,13 +682,13 @@ test('skill template grants only active bonds when the placeholder skill starts'
     await installOperatorTraits(DATA);
     setGameData(null);
   });
-  const jingyuan = Object.values(set.data.chess).find((c) => c.name === shown('景元') && !c.isGolden);
-  const h = makeBattle({ data: new DataSource(set.data), units: [{ chessId: jingyuan.chessId, row: 10, col: 5 }] });
+  const placeholder = Object.values(set.data.chess).find((c) => c.name === shown('雪衣') && !c.isGolden);
+  const h = makeBattle({ data: new DataSource(set.data), units: [{ chessId: placeholder.chessId, row: 10, col: 5 }] });
   h.step();
   const unit = h.b.allyUnits[0];
   const player = h.b.getPlayer(unit.ownerId);
-  const active = jingyuan.bonds[0];
-  const inactive = jingyuan.bonds[1];
+  const active = placeholder.bonds[0];
+  const inactive = placeholder.bonds[1];
   player.bonds[active] = { active: true, layers: 0 };
   if (inactive) player.bonds[inactive] = { active: false, layers: 0 };
   h.b.emit('skillStart', { unit });
@@ -1043,7 +1045,7 @@ test('Toughness follows a single deployed Break member in the composed roster', 
   });
   const h = makeBattle({
     data: new DataSource(data),
-    units: [piece('景元', 1, 3), piece('波提欧', 2, 5)],
+    units: [piece('翡翠', 1, 3), piece('雪衣', 2, 5)],
     autoFinish: false,
   });
   h.step();
@@ -1059,7 +1061,14 @@ test('Toughness follows a single deployed Break member in the composed roster', 
 });
 
 test('Break roster: tier-specific Toughness, Super Break payouts and percentage recovery', (t) => {
-  const { data } = composed(t, ['hsr-lingsha', 'hsr-rappa', 'hsr-the-dahlia']);
+  const { data } = composed(t, [
+    'hsr-lingsha',
+    'hsr-rappa',
+    'hsr-the-dahlia',
+    'hsr-boothill',
+    'hsr-fugue',
+    'hsr-jing-yuan',
+  ]);
   const names = ['波提欧', '雪衣', '乱破', '大丽花', '灵砂', '忘归人', '波提欧', '景元'];
   const h = makeBattle({
     data: new DataSource(data),
@@ -1102,8 +1111,17 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
 
   // Without either active tier, the inherent basic reductions still work.
   // Standalone characters bring theirs in their own kits, which this data-only composition does not load.
+  // `op` gets a stand-in for his: 10 per basic attack, once per attack and target.
+  const struck = new Set();
+  b.on('damageApplied', ({ source, target, dmg }) => {
+    if (source !== op || !dmg.isAttack || dmg.isSkill) return;
+    const key = `${dmg.attackId}:${target.id}`;
+    if (dmg.attackId && struck.has(key)) return;
+    struck.add(key);
+    reduceToughness(b, op, target, 10);
+  });
   bonds[id] = { active: false, tier: 0, layers: 30 };
-  for (const [i, amount] of [10, 20, 0, 0, 0, 10, 10, 0].entries()) {
+  for (const [i, amount] of [10, 20, 0, 0, 0, 0, 0, 0].entries()) {
     const before = enemy.toughness;
     hit(h.unit(i + 1), enemy);
     near(before - enemy.toughness, amount);
@@ -1111,10 +1129,10 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   // Keep natural attacks out of the explicitly driven damage/recovery cases below.
   for (const ally of h.allies()) ally.atkCd = 999;
   assert.equal(b.forceAttack(op, [enemy]), true);
-  h.runUntil(() => enemy.toughness < 950, 3); // a ranged attack lands after its flight
-  near(enemy.toughness, 940);
+  h.runUntil(() => enemy.toughness < 970, 3); // a ranged attack lands after its flight
+  near(enemy.toughness, 960);
   hit(op, enemy, { isSkill: true });
-  near(enemy.toughness, 940);
+  near(enemy.toughness, 960);
   expectExtras(op, []);
   const solo = spawn();
   solo.toughness = 1;
@@ -1258,7 +1276,7 @@ test('roster heals use the designed base and ally eligibility', (t) => {
         { uid: 1, chessId: 'chess_x_currency_roster_test_' + id + '_a', row: 10, col: 4 },
         { uid: 2, chessId: 'chess_x_currency_roster_test_002_a', row: 10, col: 5 },
         { uid: 3, chessId: 'chess_x_currency_roster_test_007_a', row: 10, col: 6 },
-        { uid: 4, chessId: 'chess_x_currency_roster_test_060_a', row: 9, col: 5 },
+        { uid: 4, chessId: 'chess_x_currency_roster_test_004_a', row: 9, col: 5 },
       ],
     });
     h.b.start();

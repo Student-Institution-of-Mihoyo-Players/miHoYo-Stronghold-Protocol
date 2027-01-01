@@ -446,7 +446,7 @@ const roster = (set, id, not) =>
   Object.entries(set.data.chess)
     .filter(
       ([key, r]) =>
-        /^chess_x_(currency_roster_test|hsr_yao_guang)_.*_a$/.test(key) &&
+        /^chess_x_(currency_roster_test|hsr_yao_guang|hsr_fugue|hsr_boothill)_.*_a$/.test(key) &&
         r.bonds.includes(id) &&
         !r.bonds.includes(not),
     )
@@ -483,7 +483,11 @@ test('the trait adds layers per refresh to the active Elation bond only', (t) =>
 });
 
 test('Galactic Voyager repeats the trait at three members', (t) => {
-  const set = compose('trusted', ['currency-roster-test', 'hsr-yao-guang'], 'act3autochess@V3_1');
+  const set = compose(
+    'trusted',
+    ['currency-roster-test', 'hsr-yao-guang', 'hsr-fugue', 'hsr-boothill'],
+    'act3autochess@V3_1',
+  );
   const others = roster(set, ELATION, VOYAGER);
   const voyagers = roster(set, VOYAGER, ELATION);
   for (const [form, { layers }] of Object.entries(FORMS)) {

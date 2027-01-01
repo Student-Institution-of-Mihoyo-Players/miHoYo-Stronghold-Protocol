@@ -25,7 +25,7 @@ function field(t, ids, bonds, items = {}) {
 }
 
 test('traitLayers feeds active bonds up to the cap, which counts per bond, unit and key', (t) => {
-  const { h, b } = field(t, ['055', '055']);
+  const { h, b } = field(t, ['004', '004']);
   const [unit, other] = [h.unit(1), h.unit(2)];
   const bonds = b.getPlayer(unit.ownerId).bonds;
   const [first, second] = unit.def.bonds;
@@ -42,7 +42,7 @@ test('traitLayers feeds active bonds up to the cap, which counts per bond, unit 
 });
 
 test('extra layers do not use the cap up, and hsrLayerCap buffs raise it while they stand', (t) => {
-  const { h, b } = field(t, ['055']);
+  const { h, b } = field(t, ['004']);
   const unit = h.unit(1);
   const [bond] = unit.def.bonds;
   for (const id of unit.def.bonds) b.getPlayer(unit.ownerId).bonds[id] = { active: id === bond, tier: 1, layers: 0 };
@@ -63,7 +63,7 @@ test('extra layers do not use the cap up, and hsrLayerCap buffs raise it while t
 });
 
 test('shareItem gives the effects of an item without a slot and survives a timed loan of the same item', (t) => {
-  const { h, b } = field(t, ['055', '055']);
+  const { h, b } = field(t, ['004', '004']);
   const [holder, other] = [h.unit(1), h.unit(2)];
   const data = b.data?.items ?? composed(t).data.items;
   const id = Object.keys(data).find(
@@ -85,7 +85,7 @@ test('shareItem gives the effects of an item without a slot and survives a timed
 });
 
 test('spBlocked reports energy that a running timed skill turns away', (t) => {
-  const { h, b } = field(t, ['055']);
+  const { h, b } = field(t, ['004']);
   const { skill } = h.unit(1);
   const seen = [];
   b.on('spBlocked', ({ unit, amount, reason }) => seen.push([unit.uid, amount, reason]));
@@ -103,7 +103,7 @@ test('spBlocked reports energy that a running timed skill turns away', (t) => {
 });
 
 test('bondsOf includes bonds from equipment', (t) => {
-  const { h, b } = field(t, ['055']);
+  const { h, b } = field(t, ['004']);
   const unit = h.unit(1);
   assert.deepEqual(b.bondsOf(unit), unit.def.bonds);
   const { data } = composed(t);

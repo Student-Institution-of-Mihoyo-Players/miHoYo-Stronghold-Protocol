@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_cerydra_one_a": {
+        "name": "Cerydra",
+        "skill": {
+          "name": "Promotion",
+          "desc": "Adjacent operators gain 1 Military Merit and 10% ATK for 6s. Cooldown 4s.",
+          "descRaw": "Adjacent operators gain 1 Military Merit and 10% ATK for 6s. Cooldown 4s."
+        },
+        "skills": [
+          {
+            "name": "Promotion",
+            "desc": "Adjacent operators gain 1 Military Merit and 10% ATK for 6s. Cooldown 4s.",
+            "descRaw": "Adjacent operators gain 1 Military Merit and 10% ATK for 6s. Cooldown 4s."
+          }
+        ],
+        "trait": {
+          "desc": "When an adjacent operator finishes a skill, spend 6 Military Merit to recast it without cost, cooldown restriction or Combo. If below 6, gain 1 instead.",
+          "descRaw": "When an adjacent operator finishes a skill, spend 6 Military Merit to recast it without cost, cooldown restriction or Combo. If below 6, gain 1 instead."
+        }
+      },
+      "chess_x_hsr_cerydra_one_b": {
+        "name": "Cerydra",
+        "skill": {
+          "name": "Promotion",
+          "desc": "Adjacent operators gain 1 Military Merit and 10% ATK for 6s. Cooldown 4s.",
+          "descRaw": "Adjacent operators gain 1 Military Merit and 10% ATK for 6s. Cooldown 4s."
+        },
+        "skills": [
+          {
+            "name": "Promotion",
+            "desc": "Adjacent operators gain 1 Military Merit and 10% ATK for 6s. Cooldown 4s.",
+            "descRaw": "Adjacent operators gain 1 Military Merit and 10% ATK for 6s. Cooldown 4s."
+          }
+        ],
+        "trait": {
+          "desc": "When an adjacent operator finishes a skill, spend 6 Military Merit to recast it without cost, cooldown restriction or Combo. If below 6, gain 1 instead.",
+          "descRaw": "When an adjacent operator finishes a skill, spend 6 Military Merit to recast it without cost, cooldown restriction or Combo. If below 6, gain 1 instead."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_cerydra_trait": {
+        "eventTypeDesc": "Preparation",
+        "desc": "<End of preparation> Add 1 to each active bond of this unit.",
+        "descRaw": "<End of preparation> Add 1 to each active bond of this unit."
+      },
+      "garrison_x_hsr_cerydra_trait_elite": {
+        "eventTypeDesc": "Preparation",
+        "desc": "<End of preparation> Add 2 to each active bond of this unit.",
+        "descRaw": "<End of preparation> Add 2 to each active bond of this unit."
+      }
+    }
+  }
+}

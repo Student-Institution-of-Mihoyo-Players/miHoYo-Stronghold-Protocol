@@ -1179,10 +1179,59 @@ async function main() {
   }
 
   if (opts.pluginAssets.length) {
+    const formatPluginAssetError = (error) =>
+      typeof error?.code === 'string' && error.code.startsWith('BUNDLE_')
+        ? `[${error.code}] ${error.message}`
+        : error.message;
     try {
-      const { resolvePluginAssetInputs, setupPluginAssets } = await import('./assets/plugin-assets.mjs');
-      const jobs = resolvePluginAssetInputs(ROOT, opts.pluginAssets);
-      for (const job of jobs) {
+      const { preparePluginAssetInstall, setupPluginAssets } = await import('./assets/plugin-assets.mjs');
+      const { bundles, singleJobs } = preparePluginAssetInstall(ROOT, opts.pluginAssets);
+
+      if (bundles.length > 0) {
+        const { setupPluginAssetBundle } = await import('./assets/plugin-bundle-install.mjs');
+        for (const bundle of bundles) {
+          const label = 'Plugin asset bundle';
+          try {
+            log(`\n${c.cyan('▶')} Verifying plugin asset bundle: ${path.basename(bundle.archive)}`);
+            const result = await setupPluginAssetBundle(ROOT, bundle.archive, { check: opts.check });
+            log(
+              `  Plugin bundle verified: ${result.pluginCount} plugins (${result.installedFiles} installed, ${result.readyFiles} ready, ${result.preservedFiles} preserved)`,
+            );
+            for (const warning of result.warnings) {
+              log(c.warn(`  Warning: ${warning}`));
+            }
+            const warningNote = result.warnings.length ? ` (${result.warnings.length} warning(s))` : '';
+            if (result.status === 'missing') {
+              add(
+                'warn',
+                label,
+                `${result.missingFiles} missing file(s) across ${result.pluginCount} plugins (check mode: no writes)${warningNote}`,
+              );
+            } else if (result.status === 'installed') {
+              add(
+                result.warnings.length ? 'warn' : 'ok',
+                label,
+                `verified & installed (${result.pluginCount} plugins, ${result.installedFiles} installed, ${result.readyFiles} ready, ${result.preservedFiles} preserved)${warningNote}`,
+              );
+            } else {
+              add(
+                result.warnings.length ? 'warn' : 'ok',
+                label,
+                `already up to date (${result.pluginCount} plugins, ${result.readyFiles} ready, ${result.preservedFiles} preserved)${warningNote}`,
+              );
+            }
+          } catch (error) {
+            add(
+              opts.check ? 'warn' : 'err',
+              label,
+              `${formatPluginAssetError(error)} → npm run setup -- --plugin-assets <ZIP|dir>`,
+            );
+            if (!opts.check) fatal = true;
+          }
+        }
+      }
+
+      for (const job of singleJobs) {
         const label = `插件素材 ${job.id}`;
         try {
           let versionWarning = null;
@@ -1210,7 +1259,12 @@ async function main() {
         }
       }
     } catch (error) {
-      add(opts.check ? 'warn' : 'err', '插件素材', `${error.message} → npm run setup -- --plugin-assets <ZIP|目录>`);
+      const isBundleError = typeof error?.code === 'string' && error.code.startsWith('BUNDLE_');
+      add(
+        opts.check ? 'warn' : 'err',
+        isBundleError ? 'Plugin asset bundle' : '插件素材',
+        `${formatPluginAssetError(error)} → npm run setup -- --plugin-assets <ZIP|目录>`,
+      );
       if (!opts.check) fatal = true;
     }
   }

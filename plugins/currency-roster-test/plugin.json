@@ -132,90 +132,6 @@
             ]
           }
         }
-      },
-      "char_x_currency_roster_test_048": {
-        "avatar": "assets/art/048/avatar.webp",
-        "portrait": "assets/art/048/portrait.webp",
-        "illust": "assets/art/048/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/048/048.skel",
-            "atlas": "assets/spine/048/048.atlas",
-            "textures": [
-              "assets/spine/048/048.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_049": {
-        "avatar": "assets/art/049/avatar.webp",
-        "portrait": "assets/art/049/portrait.webp",
-        "illust": "assets/art/049/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/049/049.skel",
-            "atlas": "assets/spine/049/049.atlas",
-            "textures": [
-              "assets/spine/049/049.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_053": {
-        "avatar": "assets/art/053/avatar.webp",
-        "portrait": "assets/art/053/portrait.webp",
-        "illust": "assets/art/053/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/053/053.skel",
-            "atlas": "assets/spine/053/053.atlas",
-            "textures": [
-              "assets/spine/053/053.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_055": {
-        "avatar": "assets/art/055/avatar.webp",
-        "portrait": "assets/art/055/portrait.webp",
-        "illust": "assets/art/055/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/055/055.skel",
-            "atlas": "assets/spine/055/055.atlas",
-            "textures": [
-              "assets/spine/055/055.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_057": {
-        "avatar": "assets/art/057/avatar.webp",
-        "portrait": "assets/art/057/portrait.webp",
-        "illust": "assets/art/057/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/057/057.skel",
-            "atlas": "assets/spine/057/057.atlas",
-            "textures": [
-              "assets/spine/057/057.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_060": {
-        "avatar": "assets/art/060/avatar.webp",
-        "portrait": "assets/art/060/portrait.webp",
-        "illust": "assets/art/060/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/060/060.skel",
-            "atlas": "assets/spine/060/060.atlas",
-            "textures": [
-              "assets/spine/060/060.png"
-            ]
-          }
-        }
       }
     },
     "audio": {
@@ -264,24 +180,6 @@
             "ref": "char_140_whitew"
           },
           "char_x_currency_roster_test_021": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_048": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_049": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_053": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_055": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_057": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_060": {
             "ref": "char_140_whitew"
           }
         }

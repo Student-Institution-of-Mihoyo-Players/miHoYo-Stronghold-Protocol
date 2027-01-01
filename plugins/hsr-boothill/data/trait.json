@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_boothill_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>绝命对峙的目标被击破或倒下时，自身已激活的羁绊层数+1，每回合最多1层。",
+        "descRaw": "<战斗中>绝命对峙的目标被击破或倒下时，自身已激活的羁绊层数+1，每回合最多1层。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_boothill_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>绝命对峙的目标被击破或倒下时，自身已激活的羁绊层数+2，每回合最多2层。",
+        "descRaw": "<战斗中>绝命对峙的目标被击破或倒下时，自身已激活的羁绊层数+2，每回合最多2层。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

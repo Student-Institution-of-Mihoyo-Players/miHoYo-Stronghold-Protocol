@@ -75,12 +75,17 @@ export class SharedPool {
     const ban = new Set(banned);
     /** @type {Map<string, { cap: number, left: number, tier: number }>} */
     this.entries = new Map();
+    // Partial plugin rosters can start above tier one. Base the shop floor on the
+    // roster itself, never on bans, player filters or exhausted stock.
+    this.shopFloor = Infinity;
     for (const id of gd.visibleChess) {
+      this.shopFloor = Math.min(this.shopFloor, gd.tierOf(id));
       if (ban.has(id)) continue;
       const cap = gd.poolCopies(id);
       if (cap <= 0) continue;
       this.entries.set(id, { cap, left: cap, tier: gd.tierOf(id) });
     }
+    if (!Number.isFinite(this.shopFloor)) this.shopFloor = 1;
     this.banned = [...ban].sort();
   }
 
