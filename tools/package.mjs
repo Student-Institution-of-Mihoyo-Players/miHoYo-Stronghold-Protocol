@@ -139,6 +139,7 @@ export const FOLDER = 'Stronghold-Protocol';
 export const ROOT_FILES = [
   'package.json',
   'package-lock.json',
+  'assets.lock.json',
   'LICENSE',
   'NOTICE.md',
   'THIRD-PARTY-NOTICES.md',
@@ -260,6 +261,10 @@ const SUNDAY_FILES = [
   'i18n/en.json',
 ].map((file) => `plugins/hsr-sunday/${file}`);
 const HSR_META_SCRIPTS = new Set([
+  'hsr-topaz',
+  'hsr-fugue',
+  'hsr-cerydra',
+  'hsr-pearl',
   'hsr-aventurine',
   'hsr-yao-guang',
   'hsr-silver-wolf-lv999',
@@ -279,6 +284,12 @@ const HSR_NEW_CHARACTER_FILES = [
   'hsr-sparkle',
   'hsr-kafka',
   'hsr-firefly',
+  'hsr-topaz',
+  'hsr-jing-yuan',
+  'hsr-fugue',
+  'hsr-boothill',
+  'hsr-cerydra',
+  'hsr-pearl',
   'hsr-blade',
   'hsr-aventurine',
   'hsr-yao-guang',
@@ -310,7 +321,9 @@ const HSR_NEW_CHARACTER_FILES = [
     'i18n/ja.json',
     'i18n/ko.json',
     'i18n/zh-TW.json',
-    ...(['hsr-castorice', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id) ? ['data/token.json'] : []),
+    ...(['hsr-castorice', 'hsr-topaz', 'hsr-jing-yuan', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id)
+      ? ['data/token.json']
+      : []),
     ...(HSR_META_SCRIPTS.has(id) ? ['meta/index.js'] : []),
   ].map((file) => `plugins/${id}/${file}`),
 );

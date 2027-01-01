@@ -10,6 +10,14 @@ let hookSeq = 0;
 
 let schedSeq = 0;
 
+// Scoped hooks accept native Sets only. Call the intrinsic, not a user-supplied .has() method;
+// skipping an unrelated hook must never execute plugin code outside the callback budget.
+function scopeSet(set) {
+  if (set == null) return null;
+  Set.prototype.has.call(set, null); // brand check; rejects a predicate, proxy or duck-typed object
+  return set;
+}
+
 export class BattleHooks {
   // =============================================================================================================
   // hook bus
@@ -24,6 +32,8 @@ export class BattleHooks {
       seq: ++hookSeq,
       removed: false,
       once: !!opts.once,
+      sourceSet: scopeSet(opts.sourceSet),
+      targetSet: scopeSet(opts.targetSet),
     };
     const list = this._hooks[name] ?? (this._hooks[name] = []);
     let i = list.length;
@@ -96,6 +106,8 @@ export class BattleHooks {
       for (let i = 0; i < arr.length; i++) {
         const h = arr[i];
         if (h.removed) continue;
+        if (h.sourceSet && !Set.prototype.has.call(h.sourceSet, ctx?.source)) continue;
+        if (h.targetSet && !Set.prototype.has.call(h.targetSet, ctx?.target)) continue;
         this._frameName[d] = name;
         this._frameOwner[d] = h.owner;
         try {

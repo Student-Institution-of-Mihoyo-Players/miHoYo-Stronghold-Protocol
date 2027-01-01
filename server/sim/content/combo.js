@@ -27,7 +27,9 @@ export function install(battle) {
         refresh();
       });
     }
-    battle.on('skillStart', ({ unit, skill, extra }) => {
+    battle.on('skillStart', ({ unit, skill, extra, reason }) => {
+      // Cerydra's free recast explicitly triggers neither Combo effect.
+      if (reason === 'plugin:hsr-cerydra') return;
       if (unit.ownerId !== pid || unit.side !== 'ally' || unit.kind !== 'op' || !unit.deployed) return;
       if (tier >= 2 && stacks < 20) {
         // [ASSUMED] Start the decay clock on the first stack. Further casts do not reset it.

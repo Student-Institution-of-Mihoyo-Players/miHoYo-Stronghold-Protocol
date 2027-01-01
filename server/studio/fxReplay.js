@@ -21,7 +21,8 @@ export function addFxReplay(result, registry, selected, data, files, { staged = 
   for (const id of ids)
     for (const op of previews.preview(id, files.root(id)).ops) {
       if (op.at?.[0] === 'fx' && op.value) fx[id] = op.value;
-      if (op.at?.[0] === 'chars') characterAssetOps.push(op);
+      // Include models spawned after the initial field snapshot as well as their owners.
+      if (op.at?.[0] === 'chars' || op.at?.[0] === 'tokens') characterAssetOps.push(op);
     }
   if (characterAssetOps.length) result.plugin.characterAssetOps = characterAssetOps;
   // [ASSUMED] Embed at most 8 MiB of staged compressed PNG bytes (inside the 16 MiB trial result cap).

@@ -33,12 +33,17 @@ Put runtime files inside `plugins/<id>/`. Use `assets/art/<character>/` for imag
 Reference them with plugin-relative paths in the manifest. Use supported `{ "ref": "<key>" }` slots to reuse installed
 base-game assets.
 
-For first-party plugins, keep the media Git-ignored and distribute it as `<id>-<version>-assets.zip` on the matching
-GitHub Release. Track the plugin definition and generated `plugin.lock.json`. All current and future first-party
-plugins **must** use the unified hash-verified installer (`npm run setup -- --plugin-assets <zip|dir>`, implemented in
-`tools/assets/plugin-assets.mjs`) and packager (`npm run package:plugin-assets -- <id>`) instead of manual extraction
-or per-plugin `--<name>-assets` setup flags. Use the standard plugin ZIP (`node tools/plugin.mjs pack <id> --zip`) to
-distribute a standalone third-party plugin. [Plugin asset locations](../docs/PLUGINS.md#plugin-asset-locations)
+For first-party plugins, keep the media Git-ignored and manage runtime media in the sibling
+[plugin assets repository](https://github.com/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets),
+pinned at the root by `assets.lock.json`. Track the plugin definition and generated `plugin.lock.json` here; after
+building or tagging a new assets bundle, run `npm run assets:pull -- --local` (or `--tag <tag>`) to sync updated
+media, `plugin.lock.json`, dedicated release locks, and `assets.lock.json`, and verify with `npm run assets:check`.
+All current and future first-party plugins **must** use the unified hash-verified installer
+(`npm run setup -- --plugin-assets <bundle-zip|zip|dir>`, implemented in `tools/assets/plugin-assets.mjs`,
+`tools/assets/plugin-bundle.mjs`, and `tools/assets/plugin-bundle-install.mjs`) and packager
+(`npm run package:plugin-assets -- <id>`) instead of manual extraction or per-plugin `--<name>-assets` setup flags.
+Use the standard plugin ZIP (`node tools/plugin.mjs pack <id> --zip`) to distribute a standalone third-party plugin.
+[Plugin asset locations](../docs/PLUGINS.md#plugin-asset-locations)
 
 ## Rules the checker enforces (so you can plan, not guess)
 

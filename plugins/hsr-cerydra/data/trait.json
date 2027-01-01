@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_cerydra_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>自身已激活的羁绊层数+1。",
+        "descRaw": "<整备期结束时>自身已激活的羁绊层数+1。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_cerydra_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>自身已激活的羁绊层数+2。",
+        "descRaw": "<整备期结束时>自身已激活的羁绊层数+2。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "lock": 1,
+  "id": "hsr-cerydra",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "6dc7d47b66edec328ef4baf0e88d703f50a2dd93f35e118590bbd017e88d2f3c",
+      "bytes": 857
+    },
+    "assets/art/cerydra/avatar.webp": {
+      "sha256": "f9559e5fcf9689f03912314e3ce861b75d3ee97f3186c52aeb1101f21538f805",
+      "bytes": 21842
+    },
+    "assets/art/cerydra/illust.webp": {
+      "sha256": "bea787b5f460ad9a12a4709a9220650a443a92292c6c3deee4dc6d95c74c105d",
+      "bytes": 186920
+    },
+    "assets/art/cerydra/portrait.webp": {
+      "sha256": "15dcac0756ff6d8a9d464f9f6c15bb01d35f1dffd2e630ffd52150ee065dbfbb",
+      "bytes": 110550
+    },
+    "assets/art/cerydra/skill.png": {
+      "sha256": "323e7ac5332ee1ba73fc14663b54631442334fd13b80848dd6106e0b7324b433",
+      "bytes": 16949
+    },
+    "assets/spine/cerydra/cerydra.atlas": {
+      "sha256": "124348c1c82c1a3cc7f957e48e32aae262f44c9c0eee4b7c06e014a89de7cb58",
+      "bytes": 6247
+    },
+    "assets/spine/cerydra/cerydra.png": {
+      "sha256": "14860f25c52a4363dfffab6255877d69e6183ede8322a22017e0241cdad94f36",
+      "bytes": 595314
+    },
+    "assets/spine/cerydra/cerydra.skel": {
+      "sha256": "7b0c3a6ad05a1cc55a96d72bf12a561fc01d7154882ae39d07d9a4e6eda7e3c4",
+      "bytes": 292763
+    },
+    "data/operator.json": {
+      "sha256": "32e140953d483df0d21fdf313f8a1007743329ce0678b7c3921a0032ddab1e7c",
+      "bytes": 1626
+    },
+    "data/trait.json": {
+      "sha256": "b74637e0f8c99d552b50228ae31af5e0505c611545436385da64bbb4c42e8d3c",
+      "bytes": 940
+    },
+    "i18n/en.json": {
+      "sha256": "c54c3cd2fa6caa6dcc9d2ae807af92d07bc2852f45e51c5e0f2bfe7548de24cd",
+      "bytes": 2584
+    },
+    "meta/index.js": {
+      "sha256": "637b1a5746a5d48268ecc791abdd481619a3a63bab9ac351edfc075dde88480d",
+      "bytes": 371
+    },
+    "plugin.json": {
+      "sha256": "67fd66a096e852708ddd3f1870a37f7a2d0a68921ae792320d38bbbec733db24",
+      "bytes": 1646
+    },
+    "sim/index.js": {
+      "sha256": "3e1e089f85002e5af65d351ba5eeda329bae701b02c40365f0fbc1c2826fa162",
+      "bytes": 2494
+    }
+  },
+  "spine": {
+    "assets/spine/cerydra/cerydra.skel": {
+      "sha256": "7b0c3a6ad05a1cc55a96d72bf12a561fc01d7154882ae39d07d9a4e6eda7e3c4",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3.333,
+        "AimRange": 3.333,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -240,
+        "y": 0,
+        "width": 480,
+        "height": 480
+      }
+    }
+  }
+}

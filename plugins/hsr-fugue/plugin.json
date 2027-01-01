@@ -1,0 +1,51 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-fugue",
+  "name": {
+    "zh": "星穹铁道 · 忘归人",
+    "en": "HSR · Fugue"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add", "meta.code"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js",
+    "meta": "meta/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "远程法术单体，普攻削韧10点。身前1格的友方角色击破特攻+50，击破效率+50%。",
+    "en": "Ranged Arts. Basic attacks reduce Toughness by 10. The ally one tile ahead gains 50 Break Effect and 50% Break Efficiency."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_fugue_one": {
+        "spine": {
+          "front": {
+            "skel": "assets/spine/fugue/fugue.skel",
+            "atlas": "assets/spine/fugue/fugue.atlas",
+            "textures": ["assets/spine/fugue/fugue.png"]
+          }
+        },
+        "avatar": "assets/art/fugue/avatar.webp",
+        "portrait": "assets/art/fugue/portrait.webp",
+        "illust": "assets/art/fugue/illust.webp"
+      }
+    },
+    "skills": {
+      "skx_hsr_fugue_skill": "assets/art/fugue/skill.png"
+    }
+  }
+}

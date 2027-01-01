@@ -59,7 +59,10 @@ test('studio replay includes character Spine resources and records without custo
     class: 'cosmetic',
     permissions: ['assets.add'],
     scope: ['room'],
-    assets: { chars: { [charId]: { spine: { front: { skel: 'm/guard.skel' } } } } },
+    assets: {
+      chars: { [charId]: { spine: { front: { skel: 'm/guard.skel' } } } },
+      tokens: { token_x_model_demo_pet: { spine: { skel: 'm/guard.skel' } } },
+    },
   });
   f.put(`plugins/${id}/m/guard.skel`, skel({ animations: { Idle: [['OnStart', 1]] } }));
   f.put(`plugins/${id}/m/guard.atlas`, Buffer.from(atlas(['guard.png'])));
@@ -79,6 +82,8 @@ test('studio replay includes character Spine resources and records without custo
   addFxReplay(result, registry, id, { chess: { guard: record } }, { root: () => dir });
   const model = result.plugin.characterAssetOps.find((op) => op.at.join('.') === `chars.${charId}.spine.front`).value;
   assert.equal(model.anims.idle, 'Idle');
+  const pet = result.plugin.characterAssetOps.find((op) => op.at.join('.') === 'tokens.token_x_model_demo_pet.spine');
+  assert.equal(pet.value.skel, model.skel);
   assert.match(model.skel, /^\/studio\/api\/plugins\/model-demo\/f\/[a-f0-9]{8}\/m\/guard\.skel$/);
   assert.equal(model.atlas, model.skel.replace('.skel', '.atlas'));
   assert.deepEqual(model.textures, [model.skel.replace('.skel', '.png')]);

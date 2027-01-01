@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_jing_yuan_one_a": {
+        "name": "Jing Yuan",
+        "skill": {
+          "name": "Lightbringer",
+          "desc": "Redeploys a fallen Lightning-Lord on its original tile. Adds 3 hits to Lightning-Lord and activates it. Each hit deals 100% ATK Physical damage to a random enemy in range. SP recovery resumes when all hits are spent. Cooldown 6s.",
+          "descRaw": "Redeploys a fallen Lightning-Lord on its original tile. Adds 3 hits to Lightning-Lord and activates it. Each hit deals 100% ATK Physical damage to a random enemy in range. SP recovery resumes when all hits are spent. Cooldown 6s."
+        },
+        "skills": [
+          {
+            "name": "Lightbringer",
+            "desc": "Redeploys a fallen Lightning-Lord on its original tile. Adds 3 hits to Lightning-Lord and activates it. Each hit deals 100% ATK Physical damage to a random enemy in range. SP recovery resumes when all hits are spent. Cooldown 6s.",
+            "descRaw": "Redeploys a fallen Lightning-Lord on its original tile. Adds 3 hits to Lightning-Lord and activates it. Each hit deals 100% ATK Physical damage to a random enemy in range. SP recovery resumes when all hits are spent. Cooldown 6s."
+          }
+        ],
+        "trait": {
+          "stacks": { "lightningLord": "Lightning-Lord hits remaining: {count}" },
+          "desc": "Melee Physical. Every two basic attacks grant Lightning-Lord one hit with no cap. At 10 or more hits, each such gain also restores 1 SP while the skill is inactive.",
+          "descRaw": "Melee Physical. Every two basic attacks grant Lightning-Lord one hit with no cap. At 10 or more hits, each such gain also restores 1 SP while the skill is inactive."
+        }
+      },
+      "chess_x_hsr_jing_yuan_one_b": {
+        "name": "Jing Yuan",
+        "skill": {
+          "name": "Lightbringer",
+          "desc": "Redeploys a fallen Lightning-Lord on its original tile. Adds 3 hits to Lightning-Lord and activates it. Each hit deals 100% ATK Physical damage to a random enemy in range. SP recovery resumes when all hits are spent. Cooldown 6s.",
+          "descRaw": "Redeploys a fallen Lightning-Lord on its original tile. Adds 3 hits to Lightning-Lord and activates it. Each hit deals 100% ATK Physical damage to a random enemy in range. SP recovery resumes when all hits are spent. Cooldown 6s."
+        },
+        "skills": [
+          {
+            "name": "Lightbringer",
+            "desc": "Redeploys a fallen Lightning-Lord on its original tile. Adds 3 hits to Lightning-Lord and activates it. Each hit deals 100% ATK Physical damage to a random enemy in range. SP recovery resumes when all hits are spent. Cooldown 6s.",
+            "descRaw": "Redeploys a fallen Lightning-Lord on its original tile. Adds 3 hits to Lightning-Lord and activates it. Each hit deals 100% ATK Physical damage to a random enemy in range. SP recovery resumes when all hits are spent. Cooldown 6s."
+          }
+        ],
+        "trait": {
+          "stacks": { "lightningLord": "Lightning-Lord hits remaining: {count}" },
+          "desc": "Melee Physical. Every two basic attacks grant Lightning-Lord one hit with no cap. At 10 or more hits, each such gain also restores 1 SP while the skill is inactive.",
+          "descRaw": "Melee Physical. Every two basic attacks grant Lightning-Lord one hit with no cap. At 10 or more hits, each such gain also restores 1 SP while the skill is inactive."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_jing_yuan_trait": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> +1 ASPD per 3 High-Cloud Quintet layers.",
+        "descRaw": "<In battle> +1 ASPD per 3 High-Cloud Quintet layers."
+      },
+      "garrison_x_hsr_jing_yuan_trait_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> +1 ASPD per 2 High-Cloud Quintet layers.",
+        "descRaw": "<In battle> +1 ASPD per 2 High-Cloud Quintet layers."
+      }
+    },
+    "tokens": {
+      "token_x_hsr_jing_yuan_lightning_lord": {
+        "name": "Lightning-Lord",
+        "desc": "Deploy during preparation. Spends one hit every 0.2s during the skill."
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-boothill",
+  "name": {
+    "zh": "星穹铁道 · 波提欧",
+    "en": "HSR · Boothill"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "左轮普攻削韧10点。技能开始或结束时，范围内所有友方单位（包括自己）击破特攻+10，最多5层。",
+    "en": "Basic attacks reduce Toughness by 10. At skill start and end, allies in range including Boothill gain 10 Break Effect, up to 5 stacks."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_boothill_one": {
+        "spine": {
+          "front": {
+            "skel": "assets/spine/boothill/boothill.skel",
+            "atlas": "assets/spine/boothill/boothill.atlas",
+            "textures": ["assets/spine/boothill/boothill.png"]
+          }
+        },
+        "avatar": "assets/art/boothill/avatar.webp",
+        "portrait": "assets/art/boothill/portrait.webp",
+        "illust": "assets/art/boothill/illust.webp"
+      }
+    },
+    "skills": {
+      "skx_hsr_boothill_skill": "assets/art/boothill/skill.png"
+    }
+  }
+}

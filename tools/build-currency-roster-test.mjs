@@ -82,7 +82,7 @@ const write = (name, doc) => {
 // Keep the full workbook above for membership checks. Standalone kits own both
 // forms and must never receive a second shop entry or a placeholder reward.
 const templates = source.characters.filter((c) => !c.standalonePlugin);
-assert.equal(templates.length, 21);
+assert.equal(templates.length, 15);
 const operators = templates.map((c) => {
   const id = c.id;
   const position = positions[c.profession.split('+')[0]];
@@ -200,15 +200,17 @@ for (const file of ['bands', 'choices', 'effects']) {
   const visit = (value, path = []) => {
     if (typeof value === 'string' && /^chess_char_.*_a$/.test(value) && chess[value]) {
       if (!replacements.has(value)) {
-        // Tiers 2 and 3 have no placeholder left: fall back to the next cheaper tier that has one, never a dearer one.
-        let tier = chess[value].tier;
-        while (tier > 1 && !operators.some((op) => op.chess.tier === tier)) tier--;
+        // A tier whose characters all have plugins leaves no placeholder: take the next cheaper tier that has one, and
+        // a dearer one only when none is left below. Pieces repeat when there are more grants than pieces.
+        let { tier } = chess[value];
+        const stocked = (cost) => operators.some((op) => op.chess.tier === cost);
+        while (tier > 1 && !stocked(tier)) tier--;
+        if (!stocked(tier)) tier = [1, 2, 3, 4, 5].find(stocked);
         const candidates = operators
           .filter((op) => op.chess.tier === tier)
           .sort((a, b) => a.charId.localeCompare(b.charId));
         const index = nextByTier.get(tier) ?? 0;
-        assert.ok(index < candidates.length, value);
-        replacements.set(value, candidates[index].charId.replace(/^char_x_/, 'chess_x_') + '_a');
+        replacements.set(value, candidates[index % candidates.length].charId.replace(/^char_x_/, 'chess_x_') + '_a');
         nextByTier.set(tier, index + 1);
       }
       fixedGrants.push({ op: 'set', file, path, value: replacements.get(value) });

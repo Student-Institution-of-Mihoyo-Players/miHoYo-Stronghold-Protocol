@@ -1,0 +1,51 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-pearl",
+  "name": {
+    "zh": "星穹铁道 · 真珠",
+    "en": "HSR · Pearl"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add", "meta.code"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js",
+    "meta": "meta/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "小队每失去1点笑点或友方角色每失去1点能量，获得20点抵御值。友方角色受伤时，先于护盾消耗抵御值抵挡60%的伤害。",
+    "en": "Gain 20 Resistance per Punchline lost by the team or Energy lost by allied operators. Spend Resistance to absorb 60% of incoming damage before shields."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_pearl_one": {
+        "spine": {
+          "front": {
+            "skel": "assets/spine/pearl/pearl.skel",
+            "atlas": "assets/spine/pearl/pearl.atlas",
+            "textures": ["assets/spine/pearl/pearl.png"]
+          }
+        },
+        "avatar": "assets/art/pearl/avatar.webp",
+        "portrait": "assets/art/pearl/portrait.webp",
+        "illust": "assets/art/pearl/illust.webp"
+      }
+    },
+    "skills": {
+      "skx_hsr_pearl_skill": "assets/art/pearl/skill.png"
+    }
+  }
+}

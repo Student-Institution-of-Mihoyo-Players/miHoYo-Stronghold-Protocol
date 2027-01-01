@@ -75,10 +75,12 @@ export function resolveDamage(battle, ctx) {
   }
   const type = dmg.type;
   const dodgeMode = damageDodgeMode(dmg);
+  let deferValueShields = false;
   const effects = (amount) =>
     injuryEffects(battle, target, amount, type, {
       dodgeMode,
       context: ctx,
+      deferValueShields,
       onDodge(cancelled, amount) {
         const red = cancelled && officialDamageMark(amount, expected) === 'r';
         battle.fx(
@@ -113,8 +115,9 @@ export function resolveDamage(battle, ctx) {
   }
   // Target ON_APPLYING_MODIFIER (damage only), including source-less instances, before ON_TAKE_DAMAGE.
   if (battle._hooks.damageApplying) {
-    const applying = { ...ctx, amount: final };
+    const applying = { ...ctx, amount: final, deferValueShields: false };
     battle.emit('damageApplying', applying);
+    deferValueShields = applying.deferValueShields === true;
     final = Number.isFinite(applying.amount) ? Math.max(0, applying.amount) : 0;
     if (dmg.cancel || !target.alive || !target.deployed) return 0;
     ts = target.s;

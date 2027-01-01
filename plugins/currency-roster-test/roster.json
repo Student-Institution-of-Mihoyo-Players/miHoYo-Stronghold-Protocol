@@ -949,7 +949,8 @@
         "召唤"
       ],
       "template": 2,
-      "id": "048"
+      "id": "048",
+      "standalonePlugin": "hsr-topaz"
     },
     {
       "name": "景元",
@@ -960,7 +961,8 @@
         "召唤"
       ],
       "template": 3,
-      "id": "049"
+      "id": "049",
+      "standalonePlugin": "hsr-jing-yuan"
     },
     {
       "name": "桂乃芬",
@@ -1011,7 +1013,8 @@
         "击破"
       ],
       "template": 3,
-      "id": "053"
+      "id": "053",
+      "standalonePlugin": "hsr-fugue"
     },
     {
       "name": "黑天鹅",
@@ -1034,7 +1037,8 @@
         "击破"
       ],
       "template": 2,
-      "id": "055"
+      "id": "055",
+      "standalonePlugin": "hsr-boothill"
     },
     {
       "name": "那刻夏",
@@ -1057,7 +1061,8 @@
         "连击"
       ],
       "template": 3,
-      "id": "057"
+      "id": "057",
+      "standalonePlugin": "hsr-cerydra"
     },
     {
       "name": "长夜月",
@@ -1095,7 +1100,8 @@
         "守护"
       ],
       "template": 3,
-      "id": "060"
+      "id": "060",
+      "standalonePlugin": "hsr-pearl"
     }
   ]
 }

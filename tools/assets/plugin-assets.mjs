@@ -1,10 +1,12 @@
 // Unified hash-verified packager and installer for Git-ignored first-party plugin media.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readPluginZip, zipFiles } from '../../server/plugins/zip.js';
 import { isPackPath } from '../../shared/plugins/manifest.js';
+import { BundleError, isPluginAssetBundle, readPluginAssetBundle, validateBundleManifest } from './plugin-bundle.mjs';
 
 function plainPath(dir, rel) {
   const parts = String(rel).split('/');
@@ -107,8 +109,12 @@ export function formatVersionMismatchWarning(id, archiveVersion, expectedVersion
 
 /** Optional dedicated release lock path relative to root, or '' when the plugin's own plugin.lock.json is authoritative. */
 export function releaseLockPath(root, id) {
-  const standard = `tools/assets/${id}-release.json`;
-  return fs.existsSync(path.join(root, standard)) ? standard : '';
+  const candidates = [`tools/assets/${id}-release.json`];
+  if (id === 'hsr-march-test') candidates.push('tools/assets/march7-release.json');
+  for (const standard of candidates) {
+    if (fs.existsSync(path.join(root, standard))) return standard;
+  }
+  return '';
 }
 
 function countParentDirs(names) {
@@ -181,14 +187,14 @@ export function pluginAssetSpec(root, id) {
 }
 
 /** Return sorted media specs for all plugins under `plugins/` that declare locked media files. */
-export function listLockedMediaPlugins(root) {
+export function listLockedMediaPlugins(root, include = null) {
   const pluginsDir = path.join(root, 'plugins');
   if (!fs.existsSync(pluginsDir)) return [];
   const specs = [];
   for (const entry of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith('_') || entry.name.startsWith('.'))
       continue;
-    if (!PLUGIN_ID_RE.test(entry.name)) continue;
+    if (!PLUGIN_ID_RE.test(entry.name) || (include && !include(entry.name))) continue;
     const dir = path.join(pluginsDir, entry.name);
     if (!fs.existsSync(path.join(dir, 'plugin.json')) || !fs.existsSync(path.join(dir, 'plugin.lock.json'))) continue;
     try {
@@ -198,6 +204,26 @@ export function listLockedMediaPlugins(root) {
     }
   }
   return specs.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Releases ship the root inventory. In a checkout, also catch newly tracked media missing from it. */
+export function managedMediaPluginIds(root, inventory) {
+  const lockPath = path.join(root, 'assets.lock.json');
+  if (inventory === undefined && fs.existsSync(lockPath)) inventory = json(lockPath).plugins;
+  const ids = new Set(Object.keys(inventory || {}));
+  let tracked = new Set();
+  if (fs.existsSync(path.join(root, '.git'))) {
+    const result = spawnSync('git', ['ls-files', '-z', '--', 'plugins/*/plugin.lock.json'], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    if (result.status === 0) tracked = new Set(result.stdout.split('\0'));
+  }
+  const additional = (id) =>
+    !ids.has(id) && (tracked.has(`plugins/${id}/plugin.lock.json`) || releaseLockPath(root, id));
+  for (const spec of listLockedMediaPlugins(root, additional)) ids.add(spec.id);
+  return [...ids].sort();
 }
 
 function readLocalLockFiles(spec) {
@@ -359,6 +385,94 @@ export function resolvePluginAssetInputs(root, rawArgs) {
     });
   }
   return [...byId.values()];
+}
+
+/**
+ * Resolve `--plugin-assets` arguments into bundle archives and/or legacy per-plugin install jobs.
+ * - Renamed bundle ZIPs are detected via `isPluginAssetBundle` and never fall back to single-plugin heuristics.
+ * - Directories containing 1 bundle select that bundle; >1 bundles throw `BUNDLE_MULTIPLE_FOUND`; 0 bundles fall back
+ *   to `resolvePluginAssetInputs`.
+ * - Rejects `<id>=<bundle.zip>` with `BUNDLE_INVALID_FORMAT` and overlapping bundle/single-plugin targets with
+ *   `BUNDLE_DUPLICATE_TARGET`.
+ * @param {string} root
+ * @param {(string | { id: string, target: string })[]} rawArgs
+ * @param {{ appVersion?: string }} [opts]
+ */
+export function preparePluginAssetInstall(root, rawArgs, opts = {}) {
+  const bundles = [];
+  const singleInputs = [];
+
+  for (const raw of rawArgs) {
+    const { id, target } = typeof raw === 'string' ? parsePluginAssetArg(raw) : raw;
+    let st;
+    try {
+      st = fs.statSync(target);
+    } catch {
+      throw new Error(`Plugin asset path not found: ${target}`);
+    }
+    if (st.isDirectory()) {
+      if (id) throw new Error(`Cannot pair plugin id "${id}" with a directory: ${target}`);
+      const dirZips = fs
+        .readdirSync(target, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.zip'))
+        .map((entry) => path.join(target, entry.name))
+        .sort();
+      const foundBundles = dirZips.filter((zipPath) => isPluginAssetBundle(zipPath));
+      if (foundBundles.length === 1) {
+        bundles.push({ archive: foundBundles[0], source: target });
+      } else if (foundBundles.length > 1) {
+        throw new BundleError(
+          'BUNDLE_MULTIPLE_FOUND',
+          `Multiple asset bundles found in ${target}: ${foundBundles.map((p) => path.basename(p)).join(', ')}. Specify one explicitly with --plugin-assets <path/to/bundle.zip>`,
+          { dir: target, bundles: foundBundles },
+        );
+      } else {
+        singleInputs.push({ id: '', target });
+      }
+      continue;
+    }
+    if (!st.isFile()) throw new Error(`Invalid plugin asset path: ${target}`);
+    if (isPluginAssetBundle(target)) {
+      if (id) {
+        throw new BundleError(
+          'BUNDLE_INVALID_FORMAT',
+          `Cannot pair plugin id "${id}" with an asset bundle: ${path.basename(target)}`,
+          { id, archive: target },
+        );
+      }
+      bundles.push({ archive: target, source: target });
+    } else {
+      singleInputs.push({ id, target });
+    }
+  }
+
+  const singleJobs = singleInputs.length ? resolvePluginAssetInputs(root, singleInputs) : [];
+
+  if (bundles.length > 1 || (bundles.length > 0 && singleJobs.length > 0)) {
+    const seenTargets = new Map();
+    for (const job of singleJobs) {
+      seenTargets.set(job.id, path.basename(job.archive));
+    }
+    const duplicates = new Set();
+    for (const bundleInfo of bundles) {
+      const parsed = readPluginAssetBundle(bundleInfo.archive);
+      validateBundleManifest(parsed.manifest, { root, appVersion: opts.appVersion });
+      for (const p of parsed.manifest.plugins) {
+        if (seenTargets.has(p.id)) duplicates.add(p.id);
+        else seenTargets.set(p.id, path.basename(bundleInfo.archive));
+      }
+    }
+    if (duplicates.size > 0) {
+      const list = [...duplicates].sort();
+      throw new BundleError(
+        'BUNDLE_DUPLICATE_TARGET',
+        `Duplicate plugin target(s) across bundle and single-plugin inputs: ${list.join(', ')}`,
+        { duplicates: list },
+      );
+    }
+  }
+
+  return { bundles, singleJobs };
 }
 
 /**

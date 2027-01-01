@@ -1,0 +1,71 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_cerydra_one",
+  "name": "刻律德菈",
+  "position": "MELEE",
+  "attackKind": "ranged",
+  "dmgType": "arts",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 1,
+    "bonds": ["bond_x_currency_protocol_little_giants", "bond_x_currency_protocol_combo"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_cerydra_trait"],
+      "golden": ["garrison_x_hsr_cerydra_trait_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1100,
+        "atk": 220,
+        "def": 75,
+        "aspd": 100,
+        "bat": 1.9,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1386,
+        "atk": 277,
+        "def": 94,
+        "aspd": 100,
+        "bat": 1.9,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_cerydra_skill",
+      "name": "升变，士皆可帅",
+      "desc": "周围8格角色各获得1层军功，攻击力+10%，持续6秒。结束后冷却4秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 6,
+      "spCost": 16,
+      "initSp": 6,
+      "bb": {
+        "end_cooldown": 4
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "周围8格角色结束技能时，若军功达到6层，消耗6层额外施放一次技能，无视冷却、不消耗能量且不触发连击。否则获得1层军功。"
+  },
+  "kit": "generic",
+  "deploymentOverride": "MELEE"
+}

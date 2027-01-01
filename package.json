@@ -34,6 +34,8 @@
     "assets": "node tools/vendor.mjs && node tools/fetch-assets.mjs",
     "postinstall": "node tools/vendor.mjs",
     "setup": "node tools/setup.mjs",
+    "assets:pull": "node tools/asset-sync/pull.mjs",
+    "assets:check": "node tools/asset-sync/check.mjs",
     "doctor": "node tools/doctor.mjs",
     "launch": "node scripts/launch.mjs",
     "lint": "eslint .",

@@ -445,12 +445,12 @@ test('trait: the active bond with the most layers gains 2 or 4, from the board a
 });
 
 test('Galactic Voyager repeats the trait at three members, also from the hand', (t) => {
-  const set = compose('trusted', ['hsr-aventurine', 'currency-roster-test'], 'act3autochess@V3_1');
+  const set = compose('trusted', ['hsr-aventurine', 'hsr-fugue', 'hsr-boothill'], 'act3autochess@V3_1');
   const { h, ps, put, end } = prep(t, set);
   const total = (gain) => Object.values(gain).reduce((sum, n) => sum + n, 0);
-  // Two placeholders without a trait and Aventurine, who gives nothing while no funds were spent.
-  put('chess_x_currency_roster_test_053_a');
-  put('chess_x_currency_roster_test_055_a');
+  // Two members without a prep-end trait and Aventurine, who gives nothing while no funds were spent.
+  put('chess_x_hsr_fugue_one_a');
+  put('chess_x_hsr_boothill_one_a');
   put('chess_x_hsr_aventurine_one_a');
   ps.round.spent = 0;
   assert.equal(ps.bonds[VOYAGER].tier, 2);

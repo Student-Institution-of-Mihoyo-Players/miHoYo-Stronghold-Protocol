@@ -145,7 +145,11 @@ export function unitTuple(u, t) {
   const cd = u.alive ? u.countdown : null;
   const left = cd ? Math.max(0, Math.min(1, (cd.until - t) / Math.max(1e-9, cd.until - cd.from))) : 1;
   const hp = u.alive ? Math.min(Math.max(1, Math.ceil(cd ? maxHp * left : u.hp)), maxHp) : 0;
-  return [u.id, r2(u.x), r2(u.y), hp, maxHp, r1(sp), spMax, flagsOf(u), animOf(u, t)];
+  // A mobile summon may interpolate between occupied tiles without changing targeting or block ownership.
+  const pos = u.kind === 'token' && u.alive && u.mem?.displayPosition;
+  const x = Number.isFinite(pos?.x) ? pos.x : u.x;
+  const y = Number.isFinite(pos?.y) ? pos.y : u.y;
+  return [u.id, r2(x), r2(y), hp, maxHp, r1(sp), spMax, flagsOf(u), animOf(u, t)];
 }
 
 /**

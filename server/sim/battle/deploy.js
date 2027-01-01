@@ -31,8 +31,9 @@ export class BattleDeploy {
       return false;
     }
     const k = R0 * COLS + C0;
+    const patrol = u.kind === 'token' && u.def?.raw?.groundPatrol === true;
     const occ = this._occ[k];
-    if (!mobile && occ && occ !== u && occ.alive && occ.deployed) {
+    if (!mobile && !patrol && occ && occ !== u && occ.alive && occ.deployed) {
       this.log(`tile ${R0},${C0} occupied; ${u} not deployed`);
       return false;
     }
@@ -75,7 +76,10 @@ export class BattleDeploy {
       u.hp = u.s.maxHp * Math.min(1, cs.hpPct);
     // The marked Leithania pursuers are continuous entities, not deployment-tile occupants. Their exact death-site
     // position may overlap a friend, a downed body, another pursuer, or a non-deployable road tile.
-    if (!mobile) this._occ[k] = u;
+    if (patrol) {
+      this._groundPatrols = true;
+      u.mem.groundPatrol = true;
+    } else if (!mobile) this._occ[k] = u;
     this._refreshRange(u); // also rebuilds baseRangeKeys (initial range incl. permanent rangeExtend)
     if (!u.skill) this._setupUnit(u);
     u.skill.reset(restoreLater ? null : cs);

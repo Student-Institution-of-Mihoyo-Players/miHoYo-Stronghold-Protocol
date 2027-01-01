@@ -51,12 +51,11 @@ export class BattleBlocking {
         }
       }
     }
-    // Continuous Leithania pursuers do not occupy `_occ`; scan their entity list by actual coordinates so multiple
-    // summons may share a deployment tile without hiding one another from blocking. Only in a battle that has had a
-    // pursuer (`_lethaniaPursuers`, set where the mark is given): elsewhere the scan would cost every enemy every tick.
-    if (this._lethaniaPursuers)
+    // Mobile tokens share tiles without claiming _occ. Strict distance ties favour the stationary ally.
+    if (this._lethaniaPursuers || this._groundPatrols)
       for (const o of this.allyUnits) {
-        if (!o.mem?.lethaniaPursuit || o.kind !== 'token' || !o.alive || !o.deployed) continue;
+        if ((!o.mem?.lethaniaPursuit && !o.mem?.groundPatrol) || o.kind !== 'token' || !o.alive || !o.deployed)
+          continue;
         if (!this._blockerFor(o, e, w, fly)) continue;
         const d2 = (e.x - o.x) * (e.x - o.x) + (e.y - o.y) * (e.y - o.y);
         const k = fly ? 1 + (o.s.blockRadiusScale || 0) : 1;
@@ -110,6 +109,7 @@ export class BattleBlocking {
     // ground enemies: only a ground unit that has not taken off (起飞 "不阻挡地面敌人": flag `liftoff`), standing on a tile
     // ground units can pass (not a fenced 围墙 / 围栏 tile)
     if (!fly && (!u.ground || us.flags.liftoff || this.grid.tile(u.tileR, u.tileC).pass !== 'ALL')) return false;
+    if (us.flags.unlimitedBlock) return true;
     const cap = us.blockCnt;
     if (cap <= 0) return false;
     let used = 0;
