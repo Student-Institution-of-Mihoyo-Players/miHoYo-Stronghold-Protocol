@@ -1,4 +1,5 @@
 // Unified hash-verified packager and installer for Git-ignored first-party plugin media.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -186,14 +187,14 @@ export function pluginAssetSpec(root, id) {
 }
 
 /** Return sorted media specs for all plugins under `plugins/` that declare locked media files. */
-export function listLockedMediaPlugins(root) {
+export function listLockedMediaPlugins(root, include = null) {
   const pluginsDir = path.join(root, 'plugins');
   if (!fs.existsSync(pluginsDir)) return [];
   const specs = [];
   for (const entry of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith('_') || entry.name.startsWith('.'))
       continue;
-    if (!PLUGIN_ID_RE.test(entry.name)) continue;
+    if (!PLUGIN_ID_RE.test(entry.name) || (include && !include(entry.name))) continue;
     const dir = path.join(pluginsDir, entry.name);
     if (!fs.existsSync(path.join(dir, 'plugin.json')) || !fs.existsSync(path.join(dir, 'plugin.lock.json'))) continue;
     try {
@@ -203,6 +204,26 @@ export function listLockedMediaPlugins(root) {
     }
   }
   return specs.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Releases ship the root inventory. In a checkout, also catch newly tracked media missing from it. */
+export function managedMediaPluginIds(root, inventory) {
+  const lockPath = path.join(root, 'assets.lock.json');
+  if (inventory === undefined && fs.existsSync(lockPath)) inventory = json(lockPath).plugins;
+  const ids = new Set(Object.keys(inventory || {}));
+  let tracked = new Set();
+  if (fs.existsSync(path.join(root, '.git'))) {
+    const result = spawnSync('git', ['ls-files', '-z', '--', 'plugins/*/plugin.lock.json'], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    if (result.status === 0) tracked = new Set(result.stdout.split('\0'));
+  }
+  const additional = (id) =>
+    !ids.has(id) && (tracked.has(`plugins/${id}/plugin.lock.json`) || releaseLockPath(root, id));
+  for (const spec of listLockedMediaPlugins(root, additional)) ids.add(spec.id);
+  return [...ids].sort();
 }
 
 function readLocalLockFiles(spec) {

@@ -177,6 +177,30 @@ test('I01–I04: single-command install, idempotent re-run, --check read-only, a
   assert.match(againCli.stdout, /already up to date \(2 plugins, 3 ready, 0 preserved\)/);
 });
 
+test('a release install ignores unrelated locked plugins and still requires every root lock ID', async (t) => {
+  const { root, put, runSetup } = await createSetupFixture(t);
+  const art = Buffer.from('official');
+  const official = addPluginFixture(put, 'official', '1.0.0', { 'assets/icon.png': art });
+  const local = addPluginFixture(put, 'hsr-local-addon', '1.0.0', { 'assets/icon.png': Buffer.from('user') });
+  put('assets.lock.json', JSON.stringify({ schemaVersion: 1, plugins: { official: {} } }));
+  const bundle = path.join(root, 'official.zip');
+  createBundleFile(bundle, [official]);
+  const result = runSetup(['--no-assets', '--no-local', '--no-scenes', '--plugin-assets', bundle]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(fs.readFileSync(path.join(root, 'plugins/official/assets/icon.png')), art);
+  assert.equal(fs.existsSync(path.join(root, 'plugins/hsr-local-addon/assets')), false);
+  assert.equal(
+    fs.readFileSync(path.join(root, 'plugins/hsr-local-addon/plugin.lock.json'), 'utf8'),
+    local.localLockText,
+  );
+
+  put('assets.lock.json', JSON.stringify({ schemaVersion: 1, plugins: { official: {}, 'another-official': {} } }));
+  await assert.rejects(
+    setupPluginAssetBundle(root, bundle),
+    (err) => err.code === 'BUNDLE_INCOMPATIBLE' && err.details.missing.join() === 'another-official',
+  );
+});
+
 test('I05–I10: renamed bundle, dir detection, multiple bundles, legacy fallback, duplicate target, and no corrupt fallback', async (t) => {
   const { root, put, runSetup } = await createSetupFixture(t);
   const { march, cp, mArt } = setupDefaultTwoPlugins(put);

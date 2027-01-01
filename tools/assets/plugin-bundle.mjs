@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readPluginZip } from '../../server/plugins/zip.js';
 import { APP_VERSION } from '../../shared/constants.js';
 import { appVersionMatches, isSemver, isVersionRange } from '../../shared/plugins/manifest.js';
-import { listLockedMediaPlugins, pluginAssetSpec, PLUGIN_ID_RE, verifyPluginAssetArchive } from './plugin-assets.mjs';
+import { managedMediaPluginIds, pluginAssetSpec, PLUGIN_ID_RE, verifyPluginAssetArchive } from './plugin-assets.mjs';
 
 export const BUNDLE_FORMAT = 'stronghold-plugin-assets';
 export const BUNDLE_SCHEMA_VERSION = 1;
@@ -267,7 +267,12 @@ export function readPluginAssetBundle(archivePath) {
     throw new BundleError('BUNDLE_MANIFEST_INVALID', 'Bundle manifest.json must be a JSON object');
   }
 
-  return { manifest, packages, archiveBytes: buf.length };
+  return {
+    manifest,
+    packages,
+    archiveBytes: buf.length,
+    archiveSha256: createHash('sha256').update(buf).digest('hex'),
+  };
 }
 
 /**
@@ -387,7 +392,7 @@ export function validateBundleManifest(manifest, { root = '', appVersion = APP_V
     }
   }
 
-  const expected = expectedIds ? [...expectedIds] : root ? listLockedMediaPlugins(root).map((spec) => spec.id) : [];
+  const expected = expectedIds ? [...expectedIds] : root ? managedMediaPluginIds(root) : [];
   const missing = expected.filter((id) => !seenIds.has(id));
   if (missing.length) {
     throw new BundleError(
@@ -412,7 +417,7 @@ export function verifyBundlePackages(bundle, { root, expectedIds } = {}) {
     throw new BundleError('BUNDLE_MANIFEST_INVALID', 'Invalid bundle object');
   }
 
-  const expected = expectedIds ? [...expectedIds] : listLockedMediaPlugins(root).map((spec) => spec.id);
+  const expected = expectedIds ? [...expectedIds] : managedMediaPluginIds(root);
   const manifestIds = new Set(manifest.plugins.map((p) => p.id));
   const missingExpected = expected.filter((id) => !manifestIds.has(id));
   if (missingExpected.length) {
@@ -545,6 +550,7 @@ export function verifyBundlePackages(bundle, { root, expectedIds } = {}) {
  */
 export function resolveBundleJobs(archivePath, { root, appVersion = APP_VERSION, expectedIds } = {}) {
   const bundle = readPluginAssetBundle(archivePath);
+  expectedIds ??= managedMediaPluginIds(root);
   const manifest = validateBundleManifest(bundle.manifest, { root, appVersion, expectedIds });
   const jobs = verifyBundlePackages({ manifest, packages: bundle.packages }, { root, expectedIds });
   return { manifest, jobs, archiveBytes: bundle.archiveBytes };

@@ -423,15 +423,12 @@ test('assets:pull --tag fetches release via injectable fetcher, rejects floating
     'assets/spine/march7/march7.atlas': Buffer.from(atlas(['march7.png'])),
     'assets/spine/march7/march7.png': png(6, 6),
   };
-  const { bundleBuf } = buildAssetsRepoBundle(
-    assetsRoot,
-    [
-      { id: 'currency-protocol', version: '0.1.21', files: cpFilesV1 },
-      { id: 'hsr-march-test', version: '1.0.5', files: marchFilesV2 },
-    ],
-    { writeManifests: false },
-  );
+  const { bundleBuf } = buildAssetsRepoBundle(assetsRoot, [
+    { id: 'currency-protocol', version: '0.1.21', files: cpFilesV1 },
+    { id: 'hsr-march-test', version: '1.0.5', files: marchFilesV2 },
+  ]);
 
+  const requested = [];
   const fakeSha = 'a'.repeat(40);
   const res = await pullAssets({
     root: gameRoot,
@@ -443,8 +440,18 @@ test('assets:pull --tag fetches release via injectable fetcher, rejects floating
       return target;
     },
     resolveTagCommit: async () => fakeSha,
+    fetchManifest: async ({ commit, file }) => {
+      assert.equal(commit, fakeSha);
+      requested.push(file);
+      return JSON.parse(fs.readFileSync(path.join(assetsRoot, file), 'utf8'));
+    },
   });
 
+  assert.deepEqual(requested.sort(), [
+    'manifests/manifest.json',
+    'manifests/plugins/currency-protocol.json',
+    'manifests/plugins/hsr-march-test.json',
+  ]);
   assert.equal(res.ok, true);
   assert.equal(res.ref, 'v0.4.0-assets.2');
   assert.equal(res.commit, fakeSha);
@@ -454,6 +461,88 @@ test('assets:pull --tag fetches release via injectable fetcher, rejects floating
   const syncCache = path.join(gameRoot, '.cache', 'asset-sync');
   const leftover = fs.existsSync(syncCache) ? fs.readdirSync(syncCache) : [];
   assert.deepEqual(leftover, []);
+});
+
+test('assets:pull --tag rejects an unrelated valid ZIP and mismatched commit manifests before applying anything', async (t) => {
+  const { gameRoot, assetsRoot } = makeWorkspace(t);
+  const { cpFilesV1, marchFilesV1 } = setupInitialGamePlugins(gameRoot);
+  const specs = [
+    { id: 'currency-protocol', version: '0.1.21', files: cpFilesV1 },
+    { id: 'hsr-march-test', version: '1.0.4', files: marchFilesV1 },
+  ];
+  const { bundleBuf } = buildAssetsRepoBundle(assetsRoot, specs);
+  const other = buildAssetsRepoBundle(assetsRoot, [{ ...specs[0], version: '0.1.22' }, specs[1]], {
+    writeManifests: false,
+  });
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(assetsRoot, file), 'utf8'));
+  const opts = {
+    root: gameRoot,
+    tag: 'v0.4.0-assets.1',
+    resolveTagCommit: () => 'b'.repeat(40),
+    downloadRelease: () => bundleBuf,
+    fetchManifest: ({ file }) => read(file),
+    packPluginFn: () => assert.fail('verification must precede repacking'),
+  };
+  await assert.rejects(pullAssets({ ...opts, downloadRelease: () => other.bundleBuf }), {
+    code: 'SYNC_UNTRUSTED_RELEASE_BUNDLE',
+    message: /bundle SHA-256/,
+  });
+  await assert.rejects(
+    pullAssets({
+      ...opts,
+      fetchManifest: ({ file }) => ({ ...read(file), bundleSha256: null, bundleBytes: null }),
+    }),
+    { code: 'SYNC_UNTRUSTED_RELEASE_BUNDLE', message: /bundle SHA-256/ },
+  );
+  for (const field of ['sha256', 'mediaDigest', 'missing']) {
+    await assert.rejects(
+      pullAssets({
+        ...opts,
+        fetchManifest: ({ file }) => {
+          const doc = read(file);
+          if (file === 'manifests/plugins/currency-protocol.json') {
+            if (field === 'missing') return null;
+            if (field === 'mediaDigest') doc.mediaDigest = '0'.repeat(64);
+            else doc.formal.files['assets/bonds/test.png'].sha256 = '0'.repeat(64);
+          }
+          return doc;
+        },
+      }),
+      { code: 'SYNC_UNTRUSTED_RELEASE_BUNDLE', message: /currency-protocol/ },
+    );
+  }
+  assert.equal(fs.existsSync(path.join(gameRoot, 'assets.lock.json')), false);
+  assert.deepEqual(fs.readdirSync(path.join(gameRoot, '.cache', 'asset-sync')), []);
+});
+
+test('assets:check rejects a same-size media replacement even after packing at the same version', async (t) => {
+  const { gameRoot, assetsRoot } = makeWorkspace(t);
+  const { cpFilesV1, marchFilesV1 } = setupInitialGamePlugins(gameRoot);
+  const { bundlePath } = buildAssetsRepoBundle(assetsRoot, [
+    { id: 'currency-protocol', version: '0.1.21', files: cpFilesV1 },
+    { id: 'hsr-march-test', version: '1.0.4', files: marchFilesV1 },
+  ]);
+  const dataDir = path.join(REPO_ROOT, 'data');
+  // Exercise an ordinary plugin with only plugin.lock.json as its authoritative lock.
+  fs.unlinkSync(path.join(gameRoot, 'tools/assets/currency-protocol-release.json'));
+  await pullAssets({ root: gameRoot, local: bundlePath, dataDir });
+  const baseline = checkAssetsLock(gameRoot);
+  assert.equal(baseline.ok, true);
+  const rel = 'assets/bonds/test.png';
+  assert.equal(
+    baseline.lock.plugins['currency-protocol'].mediaDigest,
+    computeMediaDigest({ [rel]: pin(cpFilesV1[rel]) }),
+  );
+  const replacement = png(4, 4, [41, 50, 60, 255]);
+  assert.equal(replacement.length, cpFilesV1[rel].length);
+  assert.notDeepEqual(replacement, cpFilesV1[rel]);
+  const dir = path.join(gameRoot, 'plugins/currency-protocol');
+  fs.writeFileSync(path.join(dir, rel), replacement);
+  assert.equal(packPlugin(dir, { dataDir }).wrote, true);
+  const result = checkAssetsLock(gameRoot);
+  assert.equal(result.ok, false);
+  assert.equal(result.errors.length, 1);
+  assert.match(result.errors[0], /currency-protocol.*mediaDigest/);
 });
 
 test('assets:pull --dry-run writes nothing and assets:check catches tampering, version drift, and missing plugin entries', async (t) => {
@@ -499,7 +588,8 @@ test('assets:pull --dry-run writes nothing and assets:check catches tampering, v
   fs.writeFileSync(cpPng, origPng);
   assert.equal(checkAssetsLock(gameRoot).ok, true);
 
-  // Adding a new locked-media plugin not in assets.lock.json must fail assets:check.
+  // The same locked plugin only becomes first-party when tracked by the game repository.
+  execFileSync('git', ['init', '-q'], { cwd: gameRoot });
   const extraPluginDir = writePlugin(
     path.join(gameRoot, 'plugins', 'hsr-extra-test'),
     {
@@ -517,9 +607,15 @@ test('assets:pull --dry-run writes nothing and assets:check catches tampering, v
     { 'assets/art/icon.png': png(2, 2) },
   );
   assert.equal(packPlugin(extraPluginDir, { dataDir: path.join(REPO_ROOT, 'data') }).wrote, true);
+  const withAddon = checkAssetsLock(gameRoot);
+  assert.equal(withAddon.ok, true, withAddon.errors.join('; '));
+  assert.equal(withAddon.summary.plugins, 2);
+  await pullAssets({ root: gameRoot, local: v1Bundle, dataDir: path.join(REPO_ROOT, 'data') });
+  execFileSync('git', ['add', '--', 'plugins/hsr-extra-test/plugin.lock.json'], { cwd: gameRoot });
   const driftRes = checkAssetsLock(gameRoot);
   assert.equal(driftRes.ok, false);
   assert.ok(driftRes.errors.some((e) => e.includes('hsr-extra-test') && e.includes('missing from assets.lock.json')));
+  execFileSync('git', ['rm', '--cached', '-q', '--', 'plugins/hsr-extra-test/plugin.lock.json'], { cwd: gameRoot });
   fs.rmSync(extraPluginDir, { recursive: true, force: true });
 
   // CLI smoke check for check.mjs and pull.mjs.

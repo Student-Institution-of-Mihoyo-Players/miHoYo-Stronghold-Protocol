@@ -8,11 +8,11 @@ import { APP_VERSION } from '../../shared/constants.js';
 import { isPackPath } from '../../shared/plugins/manifest.js';
 import { MEDIA_PATH_RE } from '../assets/plugin-assets.mjs';
 import { BUNDLE_LIMITS, BundleError, readPluginAssetBundle, validateBundleManifest } from '../assets/plugin-bundle.mjs';
+import { computeMediaDigest } from './check.mjs';
 
 export const DEFAULT_ASSETS_REPO = 'Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets';
 export const BUNDLE_FILENAME = 'miHoYo-Stronghold-Protocol-assets.zip';
 
-const SHA256_RE = /^[0-9a-f]{64}$/;
 const COMMIT_SHA_RE = /^[0-9a-f]{40}$/i;
 const SAFE_TAG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
@@ -218,115 +218,105 @@ function verifyInnerPackagesForSync(bundle) {
   return plugins;
 }
 
-function crossVerifyWithAssetsManifests(assetsRepoDir, { manifest, plugins, bundleBytes, bundleSha256 }) {
-  const masterPath = path.join(assetsRepoDir, 'manifests', 'manifest.json');
-  const pluginManifestDir = path.join(assetsRepoDir, 'manifests', 'plugins');
-  if (!fs.existsSync(masterPath) || !fs.existsSync(pluginManifestDir)) {
-    throw new SyncError(
-      'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-      `Untrusted local bundle: verifiable assets repo manifests/ not found under ${assetsRepoDir}`,
-      { assetsRepoDir },
-    );
+function defaultFetchManifest({ assetsRepo, commit, file }) {
+  const result = spawnSync(
+    'gh',
+    ['api', '-H', 'Accept: application/vnd.github.raw+json', `repos/${assetsRepo}/contents/${file}?ref=${commit}`],
+    { encoding: 'utf8', timeout: 30000, maxBuffer: BUNDLE_LIMITS.maxManifestBytes },
+  );
+  if (result.status !== 0) {
+    const detail = result.stderr?.trim() || result.error?.message || 'gh api failed';
+    throw new SyncError('SYNC_FETCH_FAILED', `Cannot fetch ${assetsRepo}@${commit}/${file}: ${detail}`);
   }
+  try {
+    return JSON.parse(result.stdout);
+  } catch (error) {
+    throw new SyncError('SYNC_FETCH_FAILED', `Invalid JSON at ${assetsRepo}@${commit}/${file}`, null, { cause: error });
+  }
+}
 
-  const master = readJsonSafe(masterPath);
+// Both sources use the same checks. Only the manifest reader changes, and file names come from validated IDs.
+async function verifySyncBundle(bundlePath, { root, appVersion, readManifest, mode }) {
+  const bundle = readPluginAssetBundle(bundlePath);
+  const manifest = validateBundleManifest(bundle.manifest, { root, appVersion });
+  const bundleBytes = bundle.archiveBytes;
+  const bundleSha256 = bundle.archiveSha256;
+  const untrusted = (reason, details = null) =>
+    new SyncError(
+      mode === 'tag' ? 'SYNC_UNTRUSTED_RELEASE_BUNDLE' : 'SYNC_UNTRUSTED_LOCAL_BUNDLE',
+      `Untrusted ${mode === 'tag' ? 'release' : 'local'} bundle: ${reason}`,
+      details,
+    );
+
+  const master = await readManifest('manifests/manifest.json');
   if (
-    !master ||
-    master.format !== 'stronghold-plugin-assets-index' ||
+    master?.format !== 'stronghold-plugin-assets-index' ||
     master.schemaVersion !== 1 ||
-    !Array.isArray(master.plugins)
+    !Array.isArray(master.plugins) ||
+    master.plugins.some((p) => typeof p?.id !== 'string')
   ) {
-    throw new SyncError(
-      'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-      `Untrusted local bundle: invalid assets repo master manifest at ${masterPath}`,
-      { masterPath },
+    throw untrusted('invalid assets repo master manifest at manifests/manifest.json');
+  }
+  // Local source manifests may precede the first build. Releases must always pin the complete ZIP.
+  const requireBundlePin = mode === 'tag' || master.bundleSha256 != null || master.bundleBytes != null;
+  if (requireBundlePin && (master.bundleSha256 !== bundleSha256 || master.bundleBytes !== bundleBytes)) {
+    throw untrusted('bundle SHA-256 or byte size does not match assets repo manifests/manifest.json', {
+      expectedSha256: master.bundleSha256,
+      actualSha256: bundleSha256,
+      expectedBytes: master.bundleBytes,
+      actualBytes: bundleBytes,
+    });
+  }
+
+  if (manifest.plugins.length !== master.plugins.length) {
+    throw untrusted(
+      `plugin count (${manifest.plugins.length}) does not match manifests/manifest.json (${master.plugins.length})`,
     );
   }
 
-  if (master.bundleSha256 !== null && master.bundleSha256 !== undefined) {
-    if (master.bundleSha256 !== bundleSha256 || master.bundleBytes !== bundleBytes) {
-      throw new SyncError(
-        'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-        'Untrusted local bundle: bundle SHA-256 or byte size does not match assets repo manifests/manifest.json',
-        {
-          expectedSha256: master.bundleSha256,
-          actualSha256: bundleSha256,
-          expectedBytes: master.bundleBytes,
-          actualBytes: bundleBytes,
-        },
-      );
-    }
-  }
-
-  if (master.plugins.length !== plugins.length || manifest.plugins.length !== master.plugins.length) {
-    throw new SyncError(
-      'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-      `Untrusted local bundle: plugin count (${plugins.length}) does not match manifests/manifest.json (${master.plugins.length})`,
-    );
-  }
-
+  const plugins = verifyInnerPackagesForSync({ manifest, packages: bundle.packages });
   const masterById = new Map(master.plugins.map((p) => [p.id, p]));
   for (const plugin of plugins) {
     const mp = masterById.get(plugin.id);
-    if (!mp) {
-      throw new SyncError(
-        'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-        `Untrusted local bundle: plugin ${plugin.id} is missing from manifests/manifest.json`,
-        { id: plugin.id },
-      );
-    }
     if (
+      !mp ||
       mp.version !== plugin.version ||
       mp.package !== plugin.packageName ||
       mp.formalFiles !== plugin.formalFiles ||
       mp.formalBytes !== plugin.formalBytes
     ) {
-      throw new SyncError(
-        'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-        `Untrusted local bundle: ${plugin.id} metadata mismatches manifests/manifest.json`,
-        { id: plugin.id },
-      );
+      throw untrusted(`${plugin.id} metadata mismatches manifests/manifest.json`, { id: plugin.id });
     }
 
-    const pluginManifestPath = path.join(pluginManifestDir, `${plugin.id}.json`);
-    const pm = readJsonSafe(pluginManifestPath);
-    if (!pm || pm.schemaVersion !== 1 || pm.id !== plugin.id || pm.version !== plugin.version) {
-      throw new SyncError(
-        'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-        `Untrusted local bundle: manifests/plugins/${plugin.id}.json missing or version mismatch`,
-        { id: plugin.id },
-      );
+    const file = `manifests/plugins/${plugin.id}.json`;
+    const pm = await readManifest(file);
+    if (pm?.schemaVersion !== 1 || pm.id !== plugin.id || pm.version !== plugin.version) {
+      throw untrusted(`${file} missing or version mismatch`, { id: plugin.id });
     }
     const formalFiles = pm.formal?.files;
     if (
       !formalFiles ||
       typeof formalFiles !== 'object' ||
-      pm.formal?.count !== plugin.formalFiles ||
-      pm.formal?.bytes !== plugin.formalBytes ||
+      Array.isArray(formalFiles) ||
+      pm.formal.count !== plugin.formalFiles ||
+      pm.formal.bytes !== plugin.formalBytes ||
       Object.keys(formalFiles).length !== plugin.entries.length
     ) {
-      throw new SyncError(
-        'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-        `Untrusted local bundle: manifests/plugins/${plugin.id}.json file counts/bytes mismatch`,
-        { id: plugin.id },
-      );
+      throw untrusted(`${file} file counts/bytes mismatch`, { id: plugin.id });
     }
     for (const entry of plugin.entries) {
       const pin = formalFiles[entry.name];
-      if (
-        !pin ||
-        pin.bytes !== entry.data.length ||
-        !SHA256_RE.test(String(pin.sha256 || '')) ||
-        sha256(entry.data) !== pin.sha256
-      ) {
-        throw new SyncError(
-          'SYNC_UNTRUSTED_LOCAL_BUNDLE',
-          `Untrusted local bundle: ${plugin.id}/${entry.name} does not match manifests/plugins/${plugin.id}.json`,
-          { id: plugin.id, rel: entry.name },
-        );
+      if (!pin || pin.bytes !== entry.data.length || sha256(entry.data) !== pin.sha256) {
+        throw untrusted(`${plugin.id}/${entry.name} does not match ${file}`, { id: plugin.id, rel: entry.name });
       }
     }
+    plugin.mediaDigest = computeMediaDigest(Object.entries(formalFiles));
+    if (pm.mediaDigest !== plugin.mediaDigest || mp.mediaDigest !== plugin.mediaDigest) {
+      throw untrusted(`${plugin.id} mediaDigest mismatch in assets repo manifests`, { id: plugin.id });
+    }
   }
+
+  return { manifest, plugins, bundleBytes, bundleSha256 };
 }
 
 function defaultDownloadRelease({ tag, assetsRepo, destDir, filename }) {
@@ -404,6 +394,7 @@ function defaultResolveTagCommit({ tag, assetsRepo }) {
  *   appVersion?: string,
  *   downloadRelease?: (opts: { tag: string, assetsRepo: string, destDir: string, filename: string }) => Promise<string | Buffer> | string | Buffer,
  *   resolveTagCommit?: (opts: { tag: string, assetsRepo: string }) => Promise<string> | string,
+ *   fetchManifest?: (opts: { assetsRepo: string, commit: string, file: string }) => any,
  *   gitExec?: (args: string[], cwd: string) => { status: number | null, stdout?: string },
  * }} [opts]
  */
@@ -464,11 +455,13 @@ export async function stageSyncSource(root, opts = {}) {
         });
       }
 
-      const rawBundle = fs.readFileSync(bundlePath);
-      const bundleSha256 = sha256(rawBundle);
-      const bundle = readPluginAssetBundle(bundlePath);
-      const manifest = validateBundleManifest(bundle.manifest, { root, appVersion });
-      const plugins = verifyInnerPackagesForSync({ manifest, packages: bundle.packages });
+      const fetchManifest = opts.fetchManifest || defaultFetchManifest;
+      const verified = await verifySyncBundle(bundlePath, {
+        root,
+        appVersion,
+        mode: 'tag',
+        readManifest: (file) => fetchManifest({ assetsRepo: assetsRepoSlug, commit, file }),
+      });
 
       return {
         mode: 'tag',
@@ -478,10 +471,7 @@ export async function stageSyncSource(root, opts = {}) {
         assetsRepoDir: null,
         ref: tag,
         commit,
-        bundleBytes: rawBundle.length,
-        bundleSha256,
-        manifest,
-        plugins,
+        ...verified,
       };
     } catch (error) {
       fs.rmSync(stageDir, { recursive: true, force: true });
@@ -522,17 +512,11 @@ export async function stageSyncSource(root, opts = {}) {
       { assetsRepoDir },
     );
   }
-  const rawBundle = fs.readFileSync(bundlePath);
-  const bundleSha256 = sha256(rawBundle);
-  const bundle = readPluginAssetBundle(bundlePath);
-  const manifest = validateBundleManifest(bundle.manifest, { root, appVersion });
-  const plugins = verifyInnerPackagesForSync({ manifest, packages: bundle.packages });
-
-  crossVerifyWithAssetsManifests(assetsRepoDir, {
-    manifest,
-    plugins,
-    bundleBytes: rawBundle.length,
-    bundleSha256,
+  const verified = await verifySyncBundle(bundlePath, {
+    root,
+    appVersion,
+    mode: 'local',
+    readManifest: (file) => readJsonSafe(path.join(assetsRepoDir, file)),
   });
 
   const gitMeta = readGitMeta(assetsRepoDir, opts.gitExec || defaultGitExec);
@@ -545,9 +529,6 @@ export async function stageSyncSource(root, opts = {}) {
     assetsRepoDir,
     ref: gitMeta.ref,
     commit: gitMeta.commit,
-    bundleBytes: rawBundle.length,
-    bundleSha256,
-    manifest,
-    plugins,
+    ...verified,
   };
 }

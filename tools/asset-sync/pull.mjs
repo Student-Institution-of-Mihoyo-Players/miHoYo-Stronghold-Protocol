@@ -80,6 +80,7 @@ export function parsePullArgs(argv) {
  *   dataDir?: string,
  *   downloadRelease?: any,
  *   resolveTagCommit?: any,
+ *   fetchManifest?: any,
  *   gitExec?: any,
  *   packPluginFn?: any,
  *   onAfterPluginApply?: any,

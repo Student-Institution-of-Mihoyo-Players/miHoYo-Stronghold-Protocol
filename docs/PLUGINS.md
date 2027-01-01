@@ -225,7 +225,10 @@ All current and future first-party plugins use the unified hash-verified install
   and post-install disk verification) with full transactional rollback and recovery under `.cache/plugin-assets/`.
   Passing a renamed bundle ZIP still auto-detects the bundle format; passing a directory auto-selects a unique bundle
   ZIP (or rejects ambiguous multi-bundle directories), and mixing a bundle with overlapping per-plugin ZIPs is rejected.
-  Locally customized files matching local `plugin.lock.json` are preserved; unrecognized local conflicts abort before
+  Bundle installation and `assets:check` require all plugin IDs in `assets.lock.json` and all plugins with dedicated
+  release locks. In source checkouts, they also require plugins with Git-tracked media locks, so newly added
+  first-party plugins cannot silently drop out of the bundle. Unrelated locally installed plugins are ignored.
+  Locally customized files matching local `plugin.lock.json` are preserved. Unrecognized local conflicts abort before
   writing. Setup never modifies `plugin.json`, `plugin.lock.json`, or `assets.lock.json`.
 - **Package individual media ZIP:** `npm run package:plugin-assets -- <id> [output-dir]` builds
   `<id>-<plugin-version>-assets.zip` into `.cache/plugin-assets/` (or `output-dir`), verifying every media file
@@ -243,9 +246,13 @@ All current and future first-party plugins use the unified hash-verified install
 - **Developer asset sync:** `npm run assets:pull -- --local` (defaulting to
   `../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip`, cross-verified against the assets
   repo's `manifests/`) or `npm run assets:pull -- --tag <tag>` (explicit release tag only; floating `latest` is
-  rejected) stages each plugin in isolation, recomputes `plugin.lock.json` via `packPlugin()`, refreshes dedicated
-  release locks when affected, and updates root `assets.lock.json` transactionally. Verify workspace parity anytime
-  with `npm run assets:check`. [Release packaging](DEPLOY.md#7-release-packaging-maintainers)
+  rejected). For a tag, the GitHub CLI fetches `manifests/manifest.json` and each `manifests/plugins/<id>.json`
+  at the resolved commit. The release ZIP must match the committed size and SHA-256. Both sources verify plugin
+  metadata, every file and each plugin's `mediaDigest` before staging changes. Sync recomputes `plugin.lock.json`
+  via `packPlugin()`, refreshes affected release locks and updates `assets.lock.json` transactionally.
+  `npm run assets:check` verifies installed files and compares each plugin's media pins with the root digest.
+  The digest is the SHA-256 of UTF-8 JSON encoding `[path, sha256, bytes]` rows sorted by plugin-relative path.
+  Repacking changed content at the same size and version still requires a sync. [Release packaging](DEPLOY.md#7-release-packaging-maintainers)
 
 ### Plugin release checklist
 

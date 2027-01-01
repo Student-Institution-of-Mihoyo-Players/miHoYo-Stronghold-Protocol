@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isSemver } from '../../shared/plugins/manifest.js';
 import {
-  listLockedMediaPlugins,
+  managedMediaPluginIds,
   MEDIA_PATH_RE,
   PLUGIN_ID_RE,
   pluginAssetSpec,
@@ -18,6 +18,14 @@ const SHA256_RE = /^[0-9a-f]{64}$/;
 const COMMIT_RE = /^(?:local|[0-9a-f]{40})$/i;
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+
+/** Match the assets repository's computeMediaDigest: UTF-8 JSON, sorted by relative path. */
+export function computeMediaDigest(files) {
+  const rows = [...files]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([rel, pin]) => [rel, pin.sha256, pin.bytes]);
+  return sha256(JSON.stringify(rows));
+}
 
 function readJsonSafe(file) {
   try {
@@ -183,6 +191,9 @@ export function checkAssetsLock(root) {
       continue;
     }
 
+    if (entry.mediaDigest !== computeMediaDigest(spec.files)) {
+      errors.push(`${id}: mediaDigest differs from ${ASSETS_LOCK_FILE} or is missing`);
+    }
     if (spec.files.size !== entry.formalFiles) {
       errors.push(
         `${id}: authoritative lock media count (${spec.files.size}) differs from ${ASSETS_LOCK_FILE} (${entry.formalFiles})`,
@@ -229,11 +240,9 @@ export function checkAssetsLock(root) {
     totalFormalBytes += Number(entry.formalBytes) || 0;
   }
 
-  // Ensure no locked-media plugin under plugins/ is missing from assets.lock.json.
-  const lockedSet = new Set(pluginIds);
-  for (const spec of listLockedMediaPlugins(root)) {
-    if (!lockedSet.has(spec.id)) {
-      errors.push(`Locked-media plugin "${spec.id}" under plugins/ is missing from ${ASSETS_LOCK_FILE}`);
+  for (const id of managedMediaPluginIds(root, lock.plugins)) {
+    if (!Object.hasOwn(lock.plugins, id)) {
+      errors.push(`First-party media plugin "${id}" is missing from ${ASSETS_LOCK_FILE}`);
     }
   }
 

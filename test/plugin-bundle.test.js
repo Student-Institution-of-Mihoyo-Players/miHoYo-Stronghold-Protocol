@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -279,8 +280,10 @@ test('validateBundleManifest enforces schema, direct appVersionMatches, minGameV
     (err) => err.code === 'BUNDLE_MANIFEST_INVALID',
   );
 
-  // Dynamic coverage: adding a second locked plugin causes manifest missing it to fail with BUNDLE_INCOMPATIBLE.
+  // A newly tracked first-party plugin must be covered even before the root lock is refreshed.
+  execFileSync('git', ['init', '-q'], { cwd: root });
   addSamplePlugin(put, 'hsr-beta', '1.0.0', { 'assets/art/b.png': Buffer.from('beta') });
+  execFileSync('git', ['add', '--', 'plugins'], { cwd: root });
   assert.equal(listLockedMediaPlugins(root).length, 2);
   assert.throws(
     () => validateBundleManifest(baseManifest, { root }),

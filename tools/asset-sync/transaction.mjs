@@ -122,6 +122,7 @@ function buildAssetsLockDoc(staged) {
       packageBytes: p.packageBytes,
       formalFiles: p.formalFiles,
       formalBytes: p.formalBytes,
+      mediaDigest: p.mediaDigest,
     };
   }
   return {
