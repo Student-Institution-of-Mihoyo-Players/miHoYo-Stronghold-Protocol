@@ -34,10 +34,29 @@ export default function setup(sp) {
         },
         opts,
       );
+      const protectedTargets = new Set(battle.allyUnits.filter(own));
+      battle.on(
+        'deploy',
+        ({ unit: ally }) => {
+          if (own(ally)) protectedTargets.add(ally);
+        },
+        opts,
+      );
+      // Scope damage hooks before guarded plugin callbacks, especially during long fights.
+      const protectionOpts = { owner: unit, targetSet: protectedTargets };
+      const protects = (target) => unit.alive && unit.deployed && own(target) && unit.mem.resistance > 0;
       battle.on(
         'damageApplying',
         (ctx) => {
-          if (!unit.alive || !unit.deployed || !own(ctx.target) || !(ctx.amount > 0)) return;
+          // Leave native ordered injury untouched unless a live Resistance pool can protect this target.
+          if (protects(ctx.target) && ctx.amount > 0) ctx.deferValueShields = true;
+        },
+        protectionOpts,
+      );
+      battle.on(
+        'damageBeforeValueShields',
+        (ctx) => {
+          if (!protects(ctx.target) || !(ctx.amount > 0)) return;
           // Multiple Pearls share the same 60% limit on this hit.
           ctx.pearlBudget ??= ctx.amount * 0.6;
           const absorbed = Math.min(ctx.pearlBudget, unit.mem.resistance);
@@ -45,7 +64,7 @@ export default function setup(sp) {
           ctx.pearlBudget -= absorbed;
           ctx.amount -= absorbed;
         },
-        opts,
+        protectionOpts,
       );
     },
     skill: {

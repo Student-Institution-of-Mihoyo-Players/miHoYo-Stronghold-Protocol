@@ -1,3 +1,6 @@
+// Shared across Cerydras. An activation ID also covers synchronous instant skillEnd events,
+// while the weak key lets replaced skills disappear without retaining a battle.
+const recasts = new WeakMap();
 const ring = [
   [-1, -1],
   [-1, 0],
@@ -20,6 +23,7 @@ export default function setup(sp) {
         'skillEnd',
         ({ unit: ally, skill, reason }) => {
           if (
+            recasts.get(skill) === skill.activations ||
             !unit.alive ||
             !unit.deployed ||
             reason === 'death' ||
@@ -33,14 +37,18 @@ export default function setup(sp) {
           }
           ally.mem.merit -= 6;
           const deployment = ally.deploySeq;
+          const activation = skill.activations;
           // Complete the old cast and its end event before emitting a free skillStart.
           battle.after(0, () => {
-            if (
-              ally.deploySeq !== deployment ||
-              ally.skill !== skill ||
-              !skill.activate('plugin:hsr-cerydra', { extra: true, preserveCooldown: true })
-            )
+            if (ally.deploySeq !== deployment || ally.skill !== skill || skill.activations !== activation) {
               ally.mem.merit += 6;
+              return;
+            }
+            recasts.set(skill, activation + 1);
+            if (!skill.activate('plugin:hsr-cerydra', { extra: true, preserveCooldown: true })) {
+              recasts.delete(skill);
+              ally.mem.merit += 6;
+            }
           });
         },
         { owner: unit },

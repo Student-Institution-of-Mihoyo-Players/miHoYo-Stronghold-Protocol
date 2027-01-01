@@ -7,7 +7,7 @@ export function injuryEffects(
   target,
   amount,
   type,
-  { dodgeMode = 'ignore', onDodge = null, onBlock = null, context = null } = {},
+  { dodgeMode = 'ignore', onDodge = null, onBlock = null, context = null, deferValueShields = false } = {},
 ) {
   let rest = amount;
   const after = [];
@@ -86,11 +86,53 @@ export function injuryEffects(
     if (!held || v > held.damageReduction[type]) strongest.set(name, buff);
   }
   const reductions = new Set(strongest.values());
+  const valueShields = [];
+  const consumeShield = (buff, count, value) => {
+    let consumed = false;
+    const absorbs =
+      !buff.shieldType || (Array.isArray(buff.shieldType) ? buff.shieldType.includes(type) : buff.shieldType === type);
+    const beforeShield = rest;
+    if (rest > 0 && absorbs && count && buff.shieldHits > 0) {
+      buff.shieldHits--;
+      rest = 0;
+      changed = consumed = true;
+    } else if (rest > 0 && absorbs && value && buff.shield > 0) {
+      const take = Math.min(buff.shield, rest);
+      buff.shield -= take;
+      rest -= take;
+      if (buff.shield <= 1e-9) buff.shield = 0;
+      changed = consumed = true;
+    }
+    if (consumed && !(rest > 0)) {
+      // A full shield tries to cancel; a partial barrier merely reduces the amount. Only the former
+      // is counteracted by the native block-cancellation mask, after consuming its count/pool.
+      if (blockUncancellable) rest = beforeShield;
+      else {
+        cancelled = true;
+        outcome = 'blocked';
+        // Preserve legacy absorbed-zero bookkeeping independently of the cancellation state.
+        notifyZero = true;
+      }
+      if (onBlock) onBlock(!blockUncancellable);
+    }
+    if (
+      consumed &&
+      !buff.keepEmptyShield &&
+      !(buff.shield > 0) &&
+      !(buff.shieldHits > 0) &&
+      !buff.mods &&
+      !buff.flags &&
+      !buff.injury &&
+      !buff.observeInjury &&
+      !buff.damageReduction
+    ) {
+      battle._removeBuffAt(target, target.buffs.indexOf(buff));
+    }
+  };
   for (const buff of buffs) {
     // An earlier callback may have removed an effect from this instance's snapshot.
     if (!target.buffs.includes(buff)) continue;
     if (rest > 0 && !cancelled) {
-      let consumed = false;
       const mod = (key) => {
         const value = Number.isFinite(buff.mods?.[key]) ? buff.mods[key] : 1;
         return value > 1 && battle.elation && context?.dmg?.tags?.includes('elation') ? 1 : value;
@@ -99,46 +141,16 @@ export function injuryEffects(
       for (let i = 0; i < buff.stacks; i++) rest *= multiplier;
       if (!Number.isFinite(rest) || rest < 0) rest = 0;
       if (reductions.has(buff)) rest = Math.max(0, rest - buff.damageReduction[type]);
-      const absorbs =
-        !buff.shieldType ||
-        (Array.isArray(buff.shieldType) ? buff.shieldType.includes(type) : buff.shieldType === type);
-      const beforeShield = rest;
-      if (rest > 0 && absorbs && buff.shieldHits > 0) {
-        buff.shieldHits--;
-        rest = 0;
-        changed = consumed = true;
-      } else if (rest > 0 && absorbs && buff.shield > 0) {
-        const take = Math.min(buff.shield, rest);
-        buff.shield -= take;
-        rest -= take;
-        if (buff.shield <= 1e-9) buff.shield = 0;
-        changed = consumed = true;
-      }
-      if (consumed && !(rest > 0)) {
-        // A full shield tries to cancel; a partial barrier merely reduces the amount. Only the former
-        // is counteracted by the native block-cancellation mask, after consuming its count/pool.
-        if (blockUncancellable) rest = beforeShield;
-        else {
-          cancelled = true;
-          outcome = 'blocked';
-          // Preserve legacy absorbed-zero bookkeeping independently of the cancellation state.
-          notifyZero = true;
-        }
-        if (onBlock) onBlock(!blockUncancellable);
-      }
-      if (
-        consumed &&
-        !buff.keepEmptyShield &&
-        !(buff.shield > 0) &&
-        !(buff.shieldHits > 0) &&
-        !buff.mods &&
-        !buff.flags &&
-        !buff.injury &&
-        !buff.observeInjury &&
-        !buff.damageReduction
-      ) {
-        battle._removeBuffAt(target, target.buffs.indexOf(buff));
-      }
+      if (deferValueShields) {
+        if (buff.shieldHits > 0) {
+          // If a count shield matches this hit, native handling takes precedence over its value shield.
+          const matches =
+            !buff.shieldType ||
+            (Array.isArray(buff.shieldType) ? buff.shieldType.includes(type) : buff.shieldType === type);
+          if (matches) consumeShield(buff, true, false);
+          else if (buff.shield > 0) valueShields.push(buff);
+        } else if (buff.shield > 0) valueShields.push(buff);
+      } else consumeShield(buff, true, true);
       if (rest > 0 && typeof buff.injury === 'function') {
         const event = {
           ...context,
@@ -170,6 +182,20 @@ export function injuryEffects(
       const event = { ...context, battle, target, buff, amount: rest, type, cancelled, outcome };
       invoke('injury.observe', buff, () => buff.observeInjury(event));
     }
+  }
+  // Opt-in team protection settles once against the remaining injury amount, after avoidance,
+  // hit-count shields and reductions, but before numeric shields. Ordinary hits retain native order.
+  if (deferValueShields && !cancelled && rest > 0) {
+    if (battle._hooks.damageBeforeValueShields) {
+      const event = { ...context, target, amount: rest };
+      battle.emit('damageBeforeValueShields', event);
+      rest = Number.isFinite(event.amount) ? Math.max(0, Math.min(rest, event.amount)) : 0;
+    }
+    for (const buff of valueShields) {
+      if (cancelled || !(rest > 0)) break;
+      if (target.buffs.includes(buff)) consumeShield(buff, false, true);
+    }
+    if (!(rest > 0) && outcome == null) outcome = 'zero';
   }
   if (changed) target.markDirty();
   return { amount: rest, cancelled, outcome, notifyZero, after };

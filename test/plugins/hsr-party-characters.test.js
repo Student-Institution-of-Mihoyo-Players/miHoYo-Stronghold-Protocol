@@ -12,6 +12,7 @@ import { packPlugin } from '../../server/plugins/pack.js';
 import { nodeSha256 } from '../../server/plugins/identity.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
 import { DataSource } from '../../server/sim/simdata.js';
+import { REGULATION_KITS } from '../../server/sim/content/enemies/regulation.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { resetExtensions } from '../../server/sim/content/extensions.js';
 import { budgetUsed, charge } from '../../server/sim/content/dsl/budget.js';
@@ -285,6 +286,12 @@ test('every kit loads and fights in the SES sandbox', async (t) => {
     for (const row of snap.units) if (row[7] & UF.SKILL) casts.add(row[0]);
   }
   assert.ok(casts.size >= 2, 'timed skills start in the sandbox');
+  for (const id of ['hsr-boothill', 'hsr-cerydra', 'hsr-pearl']) {
+    const result = await host.rpc('budget', [id]);
+    assert.ok(!result.disabled, id);
+    assert.deepEqual(result.errors, []);
+    t.diagnostic('SES ' + id + ': ' + result.used + '/8000');
+  }
 
   // Exercise the real token kit and shared battle dispatch through the production SES worker.
   // Both sides have a durable ground target on the lower boss lane.
@@ -1695,6 +1702,31 @@ test('Boothill resolves duels on ally Break or death only once and caps inspirat
   assert.equal(b.mem.boothillStacks, 5);
   assert.equal(h.b.getPlayer('p1').bonds[B('stellar_travelers')].layers, 1);
 });
+test('Boothill registers one persistent recipient-scoped Break Effect listener only on a successful cast', () => {
+  const h = battle([
+    ['b', 'boothill', 10, 4],
+    ['f', 'fugue', 10, 5],
+  ]);
+  const b = h.unit('b'),
+    f = h.unit('f');
+  b.atkCd = f.atkCd = 999;
+  const existing = h.b._hooks['hsr:beforeToughness'].length;
+  const deploy = h.b._deploy.bind(h.b);
+  h.b._deploy = () => false;
+  assert.equal(h.b.spawnOperator('p1', chess('boothill'), 11, 5), null);
+  h.b._deploy = deploy;
+  assert.equal(h.b._hooks['hsr:beforeToughness'].length, existing, 'failed deployment leaves no listener');
+  const e = h.spawn(WALL, { pos: [10, 6] });
+  h.step();
+  assert.ok(b.skill.activate('test', { extra: true }));
+  assert.equal(h.b._hooks['hsr:beforeToughness'].length, existing + 1);
+  b.skill.end();
+  const effect = () => h.b.emit('hsr:beforeToughness', { source: f, target: e, efficiency: 0, effect: 0 }).effect;
+  assert.equal(effect(), 20);
+  h.b.kill(b, e);
+  assert.equal(effect(), 20, 'existing stacks remain after Boothill dies');
+  assert.equal(h.b._hooks['hsr:beforeToughness'].length, existing + 1);
+});
 test('Cerydra grants adjacent merit and recasts without spending SP or resetting cooldown', () => {
   const h = battle([
     ['c', 'cerydra', 10, 4],
@@ -1724,7 +1756,49 @@ test('Cerydra grants adjacent merit and recasts without spending SP or resetting
   assert.ok(p.skill.spTotal >= 2);
   p.skill.end();
   assert.equal(p.skill.cooldownUntil, cd);
+  assert.equal(p.mem.merit, 0, 'the free cast does not grant Merit on completion');
 });
+
+test('Cerydra recasts once even with 12 Merit and excludes only her recast from Combo attacks stacks', () => {
+  const h = battle(
+    [
+      ['c', 'cerydra', 10, 4],
+      ['p', 'pearl', 9, 5],
+    ],
+    { [B('combo')]: { active: true, tier: 2, count: 3, layers: 0 } },
+  );
+  const c = h.unit('c'),
+    p = h.unit('p');
+  const base = c.s.atk;
+  p.mem.merit = 12;
+  assert.ok(p.skill.activate('test', { extra: true }));
+  near(c.s.atk, base * 1.04, 'other extra casts still trigger ATK stacks');
+  p.skill.end();
+  h.step(2);
+  near(c.s.atk, base * 1.04, 'Cerydra recast does not trigger an ATK stack');
+  assert.equal(p.mem.merit, 6);
+  const activations = p.skill.activations;
+  p.skill.end();
+  h.step(2);
+  assert.equal(p.mem.merit, 6);
+  assert.equal(p.skill.activations, activations, 'no recursive recast');
+});
+
+test('Cerydra guards instant recasts across two neighboring Cerydras', () => {
+  const h = battle([
+    ['c1', 'cerydra', 10, 4],
+    ['c2', 'cerydra', 10, 6],
+    ['s', 'sparxie', 10, 5],
+  ]);
+  const s = h.unit('s');
+  s.mem.merit = 12;
+  assert.ok(s.skill.activate('test', { extra: true }));
+  const n = s.skill.activations;
+  h.step(3);
+  assert.equal(s.skill.activations, n + 1, 'only one free instant recast');
+  assert.equal(s.mem.merit, 6, 'the competing queued recast is refunded');
+});
+
 test('Pearl absorbs before shields, counts net energy and Punchline loss and restores block', () => {
   const h = battle(
       [
@@ -1748,8 +1822,21 @@ test('Pearl absorbs before shields, counts net energy and Punchline loss and res
   near(p.s.def, 364, 'def');
   const mob = Array.from({ length: 5 }, () => h.spawn(WALL, { pos: [10, 4] }));
   for (const enemy of mob) assert.ok(h.b._checkBlock(enemy));
+  let released = 0;
+  const original = h.b._stealthSwitch.bind(h.b);
+  h.b._stealthSwitch = (enemy) => {
+    if (mob.includes(enemy)) released++;
+    return original(enemy);
+  };
+  h.step(6);
+  assert.equal(p.blocking.length, 5);
+  assert.ok(mob.every((enemy) => enemy.blockedBy === p));
+  assert.equal(released, 0, 'no transient per-tick unblocking');
   near(p.mem.resistance, 220, 'spent energy');
   p.skill.end();
+  h.step(2);
+  assert.equal(p.blocking.length, 3);
+  assert.equal(released, 2);
   assert.equal(p.s.blockCnt, 3);
   assert.equal(h.b._checkBlock(h.spawn(WALL, { pos: [10, 4] })), false);
   const team = h.b.elation.teams.get('p1');
@@ -1757,6 +1844,82 @@ test('Pearl absorbs before shields, counts net energy and Punchline loss and res
   team.until = h.b.time + 0.01;
   h.step(2);
   near(p.mem.resistance, 300, 'lost Punchline');
+});
+
+test('Pearl consumes Resistance only after mitigation and cancellation, before numeric shields', () => {
+  const h = battle([
+    ['p', 'pearl', 10, 4],
+    ['f', 'fugue', 10, 5],
+  ]);
+  const p = h.unit('p'),
+    f = h.unit('f');
+  f.skill.loseSp(4);
+  assert.equal(p.mem.resistance, 80);
+  const barrier = h.b.addBuff(f, { key: 'test:value', shield: 100 });
+  h.b.addBuff(f, { key: 'test:mul', mods: { dmgTakenMul: 0.5 } });
+  h.b.addBuff(f, { key: 'test:flat', damageReduction: { phys: 10 } });
+  const hit = (amount = 100) =>
+    h.b.dealDamage({ source: null, target: f, amount, type: 'phys', calculation: 'resolved' });
+  const dodge = h.b.addBuff(f, { key: 'test:dodge', mods: { dodgePhys: 1 } });
+  assert.equal(hit(), 0);
+  assert.equal(p.mem.resistance, 80);
+  assert.equal(barrier.shield, 100);
+  h.b.removeBuff(f, dodge);
+  h.b.addBuff(f, { key: 'test:count', shieldHits: 1 });
+  assert.equal(hit(), 0);
+  assert.equal(p.mem.resistance, 80);
+  assert.equal(barrier.shield, 100);
+  assert.equal(hit(), 0);
+  near(p.mem.resistance, 56, '60% of 40 mitigated damage');
+  near(barrier.shield, 84, 'numeric shield receives the remaining 16');
+  f.isBoss = true;
+  h.b.kind = 'boss';
+  assert.equal(hit(1e6), 0);
+  near(p.mem.resistance, 56, 'boss damage limit cancels before Resistance');
+  near(barrier.shield, 84, 'boss damage limit does not consume shield');
+});
+
+test('Pearl copies share the 60% Resistance cap and preserve ordinary settlement with no pool', () => {
+  const h = battle([
+    ['p1', 'pearl', 10, 4],
+    ['p2', 'pearl', 11, 4],
+    ['f', 'fugue', 10, 5],
+  ]);
+  const p1 = h.unit('p1'),
+    p2 = h.unit('p2'),
+    f = h.unit('f');
+  f.skill.loseSp(4);
+  const barrier = h.b.addBuff(f, { key: 'test:barrier', shield: 100 });
+  const hit = () => h.b.dealDamage({ source: null, target: f, amount: 100, type: 'true' });
+  hit();
+  assert.equal(p1.mem.resistance + p2.mem.resistance, 100);
+  assert.equal(barrier.shield, 60);
+  hit();
+  assert.equal(p1.mem.resistance + p2.mem.resistance, 40);
+  assert.equal(barrier.shield, 20);
+  hit();
+  assert.equal(p1.mem.resistance + p2.mem.resistance, 0);
+  // Empty pools no longer activate the special order; a high-priority value shield can block before a later dodge.
+  const ordinary = h.b.addBuff(f, { key: 'test:ordinary', shield: 200, injuryPriority: 1000 });
+  h.b.addBuff(f, { key: 'test:dodge', mods: { dodgePhys: 1 } });
+  assert.equal(h.b.dealDamage({ source: null, target: f, amount: 100, type: 'phys', calculation: 'resolved' }), 0);
+  assert.equal(ordinary.shield, 100);
+});
+
+test('Pearl counts actual enemy headshot SP loss at full charge', () => {
+  const h = battle([
+    ['p', 'pearl', 10, 4],
+    ['f', 'fugue', 10, 5],
+  ]);
+  const p = h.unit('p'),
+    f = h.unit('f');
+  f.skill.setSpTotal(f.skill.spCost * f.skill.maxCharges);
+  const before = f.skill.spTotal;
+  const e = h.spawn(WALL, { pos: [10, 6] });
+  const headshot = REGULATION_KITS.enemy_1219_mtrbty({})[0];
+  headshot.dealt({ target: f }, h.b, e, {});
+  assert.equal(f.skill.spTotal, before - 1);
+  assert.equal(p.mem.resistance, 20);
 });
 
 test('Pearl grants refreshes on acquisition and Cerydra raises only active bonds at prep end', (t) => {

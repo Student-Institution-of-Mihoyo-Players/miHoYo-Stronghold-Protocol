@@ -1020,7 +1020,11 @@ calculation, `damageOutput`, `damageBeforeApply`, `damageApplying`, the mode hit
 processing, `hpDamage`/transfer reservations, then final HP bookkeeping. The hit-limit position is [ASSUMED].
 A `hit` listener may still cancel or mutate the descriptor; an early cancellation does not enter later injury.
 Within injury processing, priority precedes actual Buff acquisition order. Cancellation stops later defense
-resource consumption but qualifying `observeInjury` callbacks can still run. HP loss bypasses ordinary damage
+resource consumption but qualifying `observeInjury` callbacks can still run. A team protection may explicitly
+set `deferValueShields` in `damageApplying`: for this hit only, numerical shield consumption is deferred until
+after the ordered non-value injury effects (including hit-count shields and dodge). If the hit remains positive,
+`damageBeforeValueShields` can reduce it before those numerical shields, using the remaining mitigated amount.
+Without this opt-in, native injury ordering is unchanged. HP loss bypasses ordinary damage
 stages; gauge intake has its own pipeline.
 
 Final HP handling includes special-HP mapping, `fatal` prevention, statistics, `hpChanged` for nonzero HP loss,
@@ -1131,7 +1135,8 @@ consumes a once-hook. These are identity scopes, not predicate callbacks. `battl
 | `damageCalculateTarget` | `{ source, credit, target, dmg }` | target calculation; omitted for resolved damage |
 | `damageOutput` | `{ source, credit, target, dmg, amount }` | after calculation, before target injury; not proof of HP loss |
 | `damageBeforeApply` | `{ source, credit, target, dmg, amount }` | sourced instance before target application |
-| `damageApplying` | `{ source, credit, target, dmg, amount }` | target application before injury, including source-less damage |
+| `damageApplying` | `{ source, credit, target, dmg, amount, deferValueShields }` | target application before injury, including source-less damage; opt-in to postponed numeric shields |
+| `damageBeforeValueShields` | `{ source, credit, target, dmg, amount }` | opt-in protection after mitigation and cancellation but before deferred value shields; amount can only decrease |
 | `modifierApplied` | `{ source, credit, target, kind, amount, ... }` | ordinary damage/heal/gauge modifier application; amount can differ from HP/gauge delta |
 | `damageApplied` | `{ source, credit, target, dmg, kind, amount, hpRemoved }` | positive ordinary HP damage; not called for loss or fully cancelled damage |
 | `hpChanged` | `{ source, credit, target, kind, amount, delta, ... }` | actual nonzero HP change; full-HP healing emits none |

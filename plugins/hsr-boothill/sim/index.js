@@ -1,6 +1,23 @@
+const recipientsByBattle = new WeakMap();
 function inspire(battle, unit) {
-  for (const ally of battle.unitsInGrid(unit, null, { side: 'ally' }))
+  let recipients = recipientsByBattle.get(battle);
+  if (!recipients) {
+    recipients = new Set();
+    recipientsByBattle.set(battle, recipients);
+    // Register only after a successful cast, not during kit installation.
+    // The single battle-owned listener outlives Boothill and applies each recipient's own stacks once.
+    battle.on(
+      'hsr:beforeToughness',
+      (ctx) => {
+        ctx.effect += 10 * (ctx.source.mem.boothillStacks ?? 0);
+      },
+      { sourceSet: recipients },
+    );
+  }
+  for (const ally of battle.unitsInGrid(unit, null, { side: 'ally' })) {
     ally.mem.boothillStacks = Math.min(5, (ally.mem.boothillStacks ?? 0) + 1);
+    recipients.add(ally);
+  }
 }
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_boothill_one', (_, chess) => ({
@@ -49,12 +66,6 @@ export default function setup(sp) {
         },
         opts,
       );
-      battle.on('hsr:beforeToughness', (ctx) => {
-        // Stacks stay on their recipients and are applied once even with multiple Boothills.
-        if (ctx.boothillApplied || !ctx.source?.mem?.boothillStacks) return;
-        ctx.boothillApplied = true;
-        ctx.effect += 10 * ctx.source.mem.boothillStacks;
-      });
     },
     trait: {
       onEachHit(battle, unit, target, hit) {
