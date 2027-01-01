@@ -1,5 +1,3 @@
-// Share a single countdown lock when several Xueyi skills overlap.
-const locked = new WeakMap();
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_xueyi_one', (_, chess) => {
     function targets(battle, unit) {
@@ -53,7 +51,7 @@ export default function setup(sp) {
 
       skill: {
         kind: 'duration',
-        trigger: 'SEARCH',
+        trigger: { rule: 'SEARCH', rangeOnly: true, canHitFly: true },
         allyTargets: false,
         endCooldown: 15,
         onStart({ battle, unit }) {
@@ -74,10 +72,7 @@ export default function setup(sp) {
           }
         },
         onTick({ battle, unit, dt }) {
-          if (locked.get(battle) !== battle.time) {
-            locked.set(battle, battle.time);
-            battle.timeLimit += dt;
-          }
+          battle.lockCountdown(dt);
           hold(battle, unit);
         },
         onEnd({ battle, unit }) {

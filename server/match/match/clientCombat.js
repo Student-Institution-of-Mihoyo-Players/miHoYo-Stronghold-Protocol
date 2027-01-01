@@ -12,6 +12,7 @@ import {
   HARD_CAP_SECONDS,
   HeadlessJob,
   serverAuthorityReason,
+  countdownExtensionAllowance,
 } from '../fields.js';
 import { buildBattleSpec, createBattleFromSpec } from '../../sim/spec.js';
 import { testSlice } from '../testTrace.js';
@@ -104,6 +105,8 @@ export class MatchClientCombat {
       resultSource: null,
       timeline: null,
       endGt: null,
+      timeExtended: 0,
+      maxTimeExtension: countdownExtensionAllowance(spec, this.gd),
       // progress: the field's own numbers as far as they are known before its first b.progress / result (`total` = the
       // spec's scheduled enemies — the capsule's denominator). `resolved` starts at **null**: it is only adopted from a
       // real report, so `resolved ?? killed` fallbacks (an unreported field, a synthetic result) keep working — a 0 here
@@ -155,12 +158,42 @@ export class MatchClientCombat {
     }
   }
 
+  /** Effective game-second time limit of a field, including synchronized countdown-lock extensions. */
+  _fieldTimeLimit(f) {
+    if (!(f.spec && f.spec.timeLimit > 0)) return HARD_CAP_SECONDS;
+    return Math.min(HARD_CAP_SECONDS, f.spec.timeLimit + (f.timeExtended || 0));
+  }
+
+  /** Adopt a verified countdown extension on a field and advance its result deadline and the match countdown. */
+  _syncFieldExtension(f, extended) {
+    if (!f || !f.cc || !(f.spec?.timeLimit > 0)) return;
+    const next = Math.max(0, Math.min(f.maxTimeExtension || 0, Number(extended) || 0));
+    if (next <= (f.timeExtended || 0) + 1e-9) return;
+    f.timeExtended = next;
+    if (f.mode === 'client' && !f.done && !f.verifyJob && f.kind !== 'boss' && f.kind !== 'hidden') {
+      if (this.paused) f.rearmDeadline = true;
+      else this._armDeadline(f);
+    }
+    if (!this.sched.instant && this.deadline > 0 && (this.phase === PHASE.COMBAT || this.phase === PHASE.UNITE)) {
+      let want = this.deadline;
+      for (const field of this.fields) {
+        if (!field.cc || !(field.spec?.timeLimit > 0)) continue;
+        const at = field.startAt + Math.round((this._fieldTimeLimit(field) / this.gameSpeed) * 1000);
+        if (at > want) want = at;
+      }
+      if (want > this.deadline) {
+        this.deadline = want;
+        this.markPublic();
+      }
+    }
+  }
+
   /** Game seconds a field has run (its clock; a finished field: its final time). */
   _fieldElapsed(f) {
     if (f.done && f.result && Number.isFinite(f.result.time)) return f.result.time;
     const gt = Math.max(0, ((this._clockNow() - f.startAt) / 1000) * this.gameSpeed);
     if (f.endGt != null) return Math.min(gt, f.endGt);
-    const lim = f.spec && f.spec.timeLimit > 0 ? f.spec.timeLimit : HARD_CAP_SECONDS;
+    const lim = this._fieldTimeLimit(f);
     return Math.min(gt, lim);
   }
 
@@ -239,7 +272,7 @@ export class MatchClientCombat {
       f.deadlineTimer = null;
     }
     if (f.verifyJob) return;
-    const lim = f.spec.timeLimit > 0 ? f.spec.timeLimit : 60;
+    const lim = f.spec.timeLimit > 0 ? this._fieldTimeLimit(f) : 60;
     const at = f.startAt + Math.round((lim / this.gameSpeed) * 1000) + RESULT_GRACE_MS;
     f.deadlineTimer = this.later(Math.max(0, at - this.sched.now()), () => {
       f.deadlineTimer = null;
@@ -310,6 +343,7 @@ export class MatchClientCombat {
       f.resultSource = 'server';
       f.timeline = run.timeline;
       f.endGt = Number(run.battle.time) || 0;
+      this._syncFieldExtension(f, run.battle?.timeLimitExtended);
       this._armRelease(f);
     };
     const sliceCtl = testSlice(this);

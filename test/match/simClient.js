@@ -170,6 +170,7 @@ export class SimClient {
       total: p.total,
       done: p.done,
     };
+    if (Number.isFinite(p.timeExtended) && p.timeExtended > 0) msg.timeExtended = p.timeExtended;
     // the HUD capsule's numerator, like public/js/battle/runner.js (kept only when the battle reports one)
     if (Number.isFinite(p.resolved)) msg.resolved = Math.min(p.resolved, p.total);
     const bossLike = e.spec.kind === 'boss' || e.spec.kind === 'hidden';

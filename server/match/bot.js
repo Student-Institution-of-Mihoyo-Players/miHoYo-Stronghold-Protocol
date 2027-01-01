@@ -107,6 +107,7 @@ import { createPrepSteps } from './botPrep.js';
 import { refineFormationSteps } from './botFormationCandidates.js';
 import { ASPD_MIN, COLS as SIM_COLS, TICK } from '../sim/constants.js';
 import { rehearsalCap, RehearsalRun } from '../sim/rehearsal.js';
+import { countdownExtensionAllowance } from './fields.js';
 import { Grid } from '../sim/grid.js';
 import { deriveSeed } from '../sim/rng.js';
 import {
@@ -2448,7 +2449,8 @@ function candidateOpts(m, ps, byUid, plan) {
  * is the winner — the default plan (`plans[0]`) while no candidate beat it.
  */
 export function createRehearsalJob(m, ps, chosen, plans, inputs, prebuilt = null, cap = null, limits = null) {
-  const ticks = Number.isFinite(cap) ? cap : rehearsalCap(m.wave && m.wave.timeLimit);
+  const ext = m.wave ? Math.max(0, ...inputs.map((o) => countdownExtensionAllowance(o, m.gd))) : 0;
+  const ticks = Number.isFinite(cap) ? cap : rehearsalCap((Number(m.wave && m.wave.timeLimit) || 60) + ext);
   let run = null;
   const held = prebuilt ? prebuilt.slice() : null;
   const built = held
@@ -3944,10 +3946,23 @@ export function* arrangeSteps(
     }
   }
   if ((defer || adaptive) && plans.length > 1) {
+    const ext = m.wave
+      ? countdownExtensionAllowance(
+          {
+            timeLimit: m.wave.timeLimit,
+            players: [{ units: rehChosen.map((p) => ({ kind: p.kind, chessId: p.id })) }],
+          },
+          m.gd,
+        )
+      : 0;
     const limits = adaptive
       ? {
           stage: 3,
-          tickBudget: 6 * (!m.wave && bossWaveOf(m, ps) ? faRehearsalTicks(m) : rehearsalCap(m.wave?.timeLimit)),
+          tickBudget:
+            6 *
+            (!m.wave && bossWaveOf(m, ps)
+              ? faRehearsalTicks(m)
+              : rehearsalCap((Number(m.wave?.timeLimit) || 60) + ext)),
         }
       : null;
     const job = yield* createRehearsalSteps(m, ps, rehChosen, plans, {

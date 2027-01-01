@@ -25,6 +25,8 @@ import { WorkerSimHost } from '../../public/js/battle/simHost.js';
 import { enemyRec, flatStage, makeBattle } from '../helpers/battleHarness.js';
 import { WORKER_LOAD_MS } from '../helpers/simHostFixture.js';
 import { give, legalTileFor, makeMatch } from '../match/harness.js';
+import { validateClientResult } from '../../server/match/fields.js';
+import { rehearsalCap, RehearsalRun } from '../../server/sim/rehearsal.js';
 
 const B = (name) => `bond_x_currency_protocol_${name}`;
 const chess = (slug, form = 'a') => `chess_x_hsr_${slug.replaceAll('-', '_')}_one_${form}`;
@@ -2087,27 +2089,255 @@ test('Aha starts a Moment and settles its recorded Elation damage once', () => {
   assert.deepEqual(h.b.errors, []);
 });
 
-test('Pom-Pom King dispatches a train in the facing lane and heals on impact', () => {
-  const h = battle(
-    [
-      ['p', 'pom-pom-king', 10, 4],
-      ['c', 'clara', 10, 5],
+test('Pom-Pom King reuses live Silver Rail train mechanics, tracks and car count without resetting schedule', () => {
+  const h = makeBattle({
+    data,
+    stage: flatStage(),
+    timeLimit: 120,
+    players: [
+      {
+        playerId: 'p1',
+        side: 'L',
+        units: [
+          { kind: 'chess', uid: 'p', chessId: chess('pom-pom-king', 'a'), row: 10, col: 4, dir: 'RIGHT' },
+          { kind: 'chess', uid: 'p2', chessId: chess('pom-pom-king', 'b'), row: 9, col: 4, dir: 'RIGHT' },
+          { kind: 'chess', uid: 'c', chessId: chess('clara', 'a'), row: 10, col: 5, dir: 'RIGHT' },
+        ],
+        bonds: { [B('express_rail')]: { active: true, count: 5, tier: 2, layers: 10 } },
+        spaceAnchors: [{ row: 10, col: 6, dir: 'RIGHT' }],
+      },
     ],
-    { [B('express_rail')]: { active: true, count: 5, layers: 10 } },
-  );
+  });
+  h.step();
   const p = h.unit('p'),
     c = h.unit('c'),
     e = h.spawn(WALL, { pos: [10, 7] });
   const impacts = record(h, 'hsr:trainImpact', (ctx) => ctx.enemy.id);
+  const dmg = record(h, 'damageApplied', (ctx) =>
+    ctx.dmg.tags?.includes('bond:trailblazeSilverRail') ? ctx.amount : undefined,
+  );
+  // Seed a stronger native track at the same tile to verify non-stacking strongest-only behavior.
+  const nativeTrack = { row: 10, col: 9, directions: ['RIGHT'], taken: 0.25, slow: 0.2 };
+  h.b.silverRailTracks = new Map([[10 * 100 + 9, nativeTrack]]);
+  // Simulate a scheduled departure remaining untouched.
+  const sched = { playerId: 'p1', next: 24, remaining: 0, announced: false, carCount: 3, credit: p, lanes: [] };
+  h.b.silverRailSchedule = [sched];
   c.hp = 1000;
+  const x0 = e.x;
   p.skill.gainSp(99, 'talent');
   h.step(75);
   assert.deepEqual(impacts, [e.id]);
+  const fx = h.events.filter((ev) => ev[1] === 'silverRailTrain');
+  assert.equal(fx.length, 1);
+  // Two Pom-Pom King forms share one baseId -> 1 distinct Silver Rail member when no native state exists.
+  assert.equal(fx[0][4].carCount, 1);
+  // Live Silver Rail damage at 10 layers: 4000 + 10*10 = 4100.
+  assert.equal(dmg[0], 4100);
+  // Engine knockback is 2 tiles (live Silver Rail).
+  near(e.x - x0, 2, 'engine knockback', 0.15);
   assert.ok(c.hp >= 1320);
   h.step(90);
-  assert.ok(p.findBuff('bond:trailblazeSilverRail:attack'));
-  assert.ok(e.findBuff('king:track'));
+  // Live Silver Rail ATK buff at 10 layers: +11% for 10s (not +36% for 15s).
+  const atkBuff = p.findBuff('bond:trailblazeSilverRail:attack');
+  assert.ok(atkBuff);
+  near(atkBuff.mods.atkPct, 0.11, 'atkPct');
+  assert.ok(atkBuff.duration <= 10 + 1e-6);
+  // Native Silver Rail track buff (not separate king:track), and no stacking.
+  assert.equal(e.findBuff('king:track'), null);
+  const railBuff = e.findBuff('bond:trailblazeSilverRail:ground');
+  assert.ok(railBuff);
+  near(railBuff.mods.dmgTakenMul, 1.15, 'silverRailTaken at 10 layers');
+  near(railBuff.mods.moveMul, 0.89, 'silverRailSlow at 10 layers');
+  assert.equal(sched.next, 24, 'scheduled departure was not reset');
+  // Re-verify non-stacking when native + Pom-Pom tracks both exist on the same tile: strongest wins.
+  const e2 = h.spawn(WALL, { pos: [10, 7] });
+  h.b.silverRailTracks.set(10 * 100 + 7, { row: 10, col: 7, directions: ['RIGHT'], taken: 0.3, slow: 0.25 });
+  h.step(10);
+  const strongBuff = e2.findBuff('bond:trailblazeSilverRail:ground');
+  assert.ok(strongBuff);
+  near(strongBuff.mods.dmgTakenMul, 1.3, 'strongest track wins without stacking');
+  near(strongBuff.mods.moveMul, 0.75, 'strongest slow wins without stacking');
   assert.deepEqual(h.b.errors, []);
+});
+
+test('Aha settles an active Instant before granting 67 new Punchline at both tiers', () => {
+  for (const [tier, count, expected] of [
+    [1, 3, 67],
+    [2, 5, 82],
+  ]) {
+    const h = battle([['a', 'aha', 10, 4]], { [B('elation')]: { active: true, tier, count, layers: 0 } });
+    const a = h.unit('a'),
+      e = h.spawn(WALL, { pos: [10, 9] });
+    const team = h.b.elation.teams.get('p1');
+    h.b.emit('hsr:ahaMoment', { ownerId: 'p1', duration: 14 });
+    team.points = 0;
+    h.b.elation.gain(a, 30);
+    assert.equal(team.points, 30);
+    const hit = h.b.dealDamage({ source: a, target: e, type: 'phys', amount: a.s.atk, isAttack: true });
+    const hpBefore = e.hp;
+    a.skill.gainSp(99, 'talent');
+    // Freeze natural SP gain on the step so only Aha's 67 Punchline is added.
+    team.points = 30;
+    h.step(2);
+    near(team.points, expected, `tier ${tier} overlapping Instant punchline`, 0.1);
+    assert.ok(team.until > h.b.time, 'new Instant is active');
+    near(hpBefore - e.hp, hit * 0.1, `tier ${tier} previous Instant finale settled`);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('Xueyi and Jade do not cast on out-of-range blocked enemies, but cast once an enemy enters range', () => {
+  for (const slug of ['xueyi', 'jade']) {
+    const h = battle([['u', slug, 10, 4]]);
+    const u = h.unit('u');
+    // Spawn behind the facing-RIGHT unit at [10, 3], outside rangeKeys, and simulate blocking.
+    const behind = h.spawn(WALL, { pos: [10, 3] });
+    behind.blockedBy = u;
+    u.blocking.push(behind);
+    u.skill.gainSp(99, 'talent');
+    const casts = record(h, 'skillStart', (ctx) => (ctx.unit === u ? 1 : undefined));
+    h.step(15);
+    assert.equal(casts.length, 0, `${slug} must not cast on out-of-range blocked target`);
+    // Moving an enemy into actual rangeKeys triggers the skill cleanly.
+    h.spawn(WALL, { pos: [10, 5] });
+    h.step(5);
+    assert.equal(casts.length, 1, `${slug} casts once an enemy is in rangeKeys`);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('Xueyi multiple non-overlapping casts sync result validation, match deadlines and bot rehearsal', (t) => {
+  // 1) Actual client-side combat match with paced SimClient and SP_VERIFY=all: two+ non-overlapping 3s casts push
+  //    a 60s round beyond 65s without rejecting the client result or prematurely triggering server takeover.
+  const h = makeMatch({
+    data: built.data,
+    rules: built.rules,
+    mode: 'solo',
+    modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
+    clientCombat: true,
+    pace: 'paced',
+    verify: 'all',
+    instant: false,
+    test: true,
+    fake: false,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const id = chess('xueyi', 'a');
+  const tile = legalTileFor(h.m, ps, id);
+  give(h.m, ps, id, 'board', tile);
+  const dummyEnemy = 'enemy_1001_bigbo';
+  h.m.wave = {
+    templateId: 'xueyi_long',
+    timeLimit: 60,
+    routes: [{ start: [tile[0], tile[1] + 1], end: [tile[0], tile[1]], motion: 'WALK' }],
+    spawns: [{ time: 0, enemyKey: dummyEnemy, count: 1, interval: 1, routeIndex: 0 }],
+    overrides: { [dummyEnemy]: { stats: { maxHp: 1e8, moveSpeed: 0, atk: 0, def: 99999, res: 99 } } },
+  };
+  h.m.startCombat();
+  const baseDeadline = h.m.deadline;
+  assert.ok(baseDeadline > 0);
+  const f = h.m.fields[0];
+  h.sched.advance(25_000);
+  assert.ok(h.m.deadline > baseDeadline, 'client-side match deadline advanced during Xueyi casts');
+  h.sched.advance(95_000);
+  assert.equal(f.done, true, 'client-side Xueyi battle finished');
+  assert.equal(f.resultSource, 'client', 'client result accepted (no takeover)');
+  assert.equal(h.m.verifyStats.rejected, 0, 'result validator accepted extended battle');
+  assert.equal(h.m.verifyStats.takeovers, 0, 'deadline extended with Xueyi casts');
+  assert.ok(f.result.time >= 66, `expected >= 66s battle, got ${f.result.time}`);
+  assert.ok(f.result.timeExtended >= 6, `expected >= 6s extension, got ${f.result.timeExtended}`);
+  assert.ok(f.timeExtended >= 6, 'field tracked synchronized countdown extension');
+  assert.ok(h.m.verifyStats.checked >= 1, 'SP_VERIFY=all re-simulated and matched client');
+  // Forged extensions must still be rejected.
+  const noXueyiSpec = { ...f.spec, players: [{ ...f.spec.players[0], units: [] }] };
+  assert.equal(validateClientResult(noXueyiSpec, { ...f.result, time: 66, timeExtended: 6 }, { gd: h.m.gd }).ok, false);
+  assert.equal(validateClientResult(f.spec, { ...f.result, time: 200, timeExtended: 150 }, { gd: h.m.gd }).ok, false);
+
+  // 2) Server-run combat deadline also advances as Xueyi extends battle.timeLimit.
+  const srv = makeMatch({
+    data: built.data,
+    rules: built.rules,
+    mode: 'solo',
+    modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
+    clientCombat: false,
+    instant: false,
+    test: true,
+    fake: false,
+  }).start();
+  t.after(() => srv.m.dispose());
+  srv.toPrep(1, { band: srv.m.gd.bandIds()[0] });
+  const ps2 = srv.ps('p_0');
+  const tile2 = legalTileFor(srv.m, ps2, id);
+  give(srv.m, ps2, id, 'board', tile2);
+  srv.m.wave = {
+    templateId: 'xueyi_srv',
+    timeLimit: 60,
+    routes: [{ start: [tile2[0], tile2[1] + 1], end: [tile2[0], tile2[1]], motion: 'WALK' }],
+    spawns: [{ time: 0, enemyKey: dummyEnemy, count: 1, interval: 1, routeIndex: 0 }],
+    overrides: { [dummyEnemy]: { stats: { maxHp: 1e8, moveSpeed: 0, atk: 0, def: 99999, res: 99 } } },
+  };
+  srv.m.startCombat();
+  const sf = srv.m.fields[0];
+  const srvBaseDeadline = srv.m.deadline;
+  srv.sched.advance(25_000); // ~50 game seconds: at least two 3s casts have occurred
+  assert.ok(srv.m.deadline > srvBaseDeadline, 'server-run match deadline advanced during Xueyi casts');
+  srv.sched.advance(60_000);
+  assert.equal(sf.battle.finished, true);
+  assert.ok(sf.battle.time >= 66);
+
+  // 3) Bot rehearsal lets an extended Xueyi battle finish naturally beyond rehearsalCap(60) = 65s.
+  let rehBattle = null;
+  const run = new RehearsalRun(
+    [
+      () => {
+        const b = makeBattle({
+          data,
+          stage: flatStage(),
+          timeLimit: 60,
+          players: [
+            {
+              playerId: 'p1',
+              side: 'L',
+              units: [{ kind: 'chess', uid: 'x', chessId: id, row: 10, col: 4, dir: 'RIGHT' }],
+              bonds: {},
+            },
+          ],
+          routes: [{ start: [10, 5], end: [10, 4], motion: 'WALK' }],
+          enemies: [{ key: WALL, pos: [10, 5] }],
+        }).b;
+        rehBattle = b;
+        return b;
+      },
+    ],
+    'p1',
+    rehearsalCap(60),
+  );
+  assert.equal(run.run(), true);
+  assert.equal(run.completed, 1, 'rehearsal candidate completed without premature cap cutoff');
+  assert.ok(rehBattle.time >= 66, `rehearsal ran full extended duration (${rehBattle.time}s)`);
+});
+
+test('all seven Tier V characters are translated into ja, ko and zh-TW', () => {
+  const load = (lang) => JSON.parse(contentSetFiles(built).get(`i18n/${lang}.json`).body.toString('utf8')).files;
+  const english = load('en');
+  for (const lang of ['ja', 'ko', 'zh-TW']) {
+    const files = load(lang);
+    for (const slug of TIER_FIVE) {
+      for (const form of ['a', 'b']) {
+        const id = chess(slug, form);
+        const [own, en] = [files.chess[id], english.chess[id]];
+        assert.ok(own?.name && own.skill?.name && own.skill?.desc && own.trait?.desc, `${lang} ${id}`);
+        assert.notEqual(own.skill.desc, en.skill.desc, `${lang} ${id} skill`);
+        assert.notEqual(own.trait.desc, en.trait.desc, `${lang} ${id} trait`);
+        for (const gid of built.data.chess[id].garrisonIds) {
+          assert.ok(files.garrisons[gid]?.desc, `${lang} ${gid}`);
+          assert.notEqual(files.garrisons[gid].desc, english.garrisons[gid].desc, `${lang} ${gid}`);
+        }
+      }
+    }
+  }
 });
 
 function tierFivePrep(t) {

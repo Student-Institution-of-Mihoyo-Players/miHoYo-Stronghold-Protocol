@@ -197,6 +197,11 @@ const REQUIRED = [
       'data/trait.json',
       'sim/index.js',
       'i18n/en.json',
+      ...(['hsr-clara', 'hsr-xueyi', 'hsr-jade', 'hsr-phainon', 'hsr-ashveil', 'hsr-aha', 'hsr-pom-pom-king'].includes(
+        id,
+      )
+        ? ['i18n/ja.json', 'i18n/ko.json', 'i18n/zh-TW.json']
+        : []),
       ...(['hsr-castorice', 'hsr-topaz', 'hsr-jing-yuan', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id)
         ? ['data/token.json']
         : []),

@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "20558e1047373a4456e7e54d112c7e5686a2d310dce0247bb945496220880a19",
-      "bytes": 763
+      "sha256": "1b2ff3a1b747dee54b1d9249c6a576c009ac3e3cb399c36ce2072d41231f8327",
+      "bytes": 870
     },
     "assets/art/008/avatar.webp": {
       "sha256": "321a49317861f22a0dce787c9b9a352b051268d6d44de8ff26c6d65ce24d8316",
@@ -48,9 +48,21 @@
       "sha256": "1dffdf89661fb53492e6f90955e2215e1d2185297d5cb9f3545341dfa30d771f",
       "bytes": 2446
     },
+    "i18n/ja.json": {
+      "sha256": "1caada6628f64c93bef555bbaaa0792470be1792e712eb1afdb1918ec1749b84",
+      "bytes": 3096
+    },
+    "i18n/ko.json": {
+      "sha256": "45761937c7eaee04aef98cff24fd5ba434e7c957953d33e8781297bf6457d369",
+      "bytes": 2946
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "22e04c91ee8c48f668dfc980e46c1f15f1e105462a47890d4f1f2aa5c3931a90",
+      "bytes": 2605
+    },
     "plugin.json": {
-      "sha256": "09eebbb1dfd0dea95c98b84cf34b92deb586140d6de55a4079a55ae289e31cf6",
-      "bytes": 1360
+      "sha256": "1933bc4200a8faf253142d1f06ae34fd99ba7720efb9bb0fe2b6368515a9a8d0",
+      "bytes": 1482
     },
     "sim/index.js": {
       "sha256": "a8371510c9ade904fcaa035759ebc86a94bb2179b32aa5a170a0cc4930999a0d",

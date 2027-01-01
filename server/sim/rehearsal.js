@@ -10,12 +10,15 @@
 // Pure ESM (served at /sim/rehearsal.js): no Node API, no clock, no randomness — the caller owns the stepping, the
 // candidates' construction and its wall-clock slices (`RehearsalRun.run(outOfBudget)`).
 
+import { MAX_BATTLE_TIME } from './constants.js';
+
 /**
  * Ticks one candidate may take: its time limit + 5 s of slack. A round without a limit is rehearsed for 60 s of game
  * time (the `Battle` default), like the server's own rehearsal cap before this module existed.
  * @param {number|undefined|null} timeLimit game seconds of the field
  */
 export const rehearsalCap = (timeLimit) => Math.ceil(((Number(timeLimit) || 60) + 5) * 30);
+const MAX_REHEARSAL_CAP = Math.ceil((MAX_BATTLE_TIME + 5) * 30);
 
 /**
  * §37.61 [ASSUMED]: a boss field (Final Assault, Hidden Core) goes on until the team's LP runs out or the pool is empty,
@@ -199,7 +202,16 @@ export class RehearsalRun {
         const battle = this.current;
         if (battle) {
           let beaten = false;
-          while (this.ticks < this.cap && !battle.finished && (!this.tickBudget || this.totalTicks < this.tickBudget)) {
+          const capFor = (b) => {
+            const ext = Number(b?.timeLimitExtended) || 0;
+            if (!(ext > 0) || !Number.isFinite(b?.timeLimit)) return this.cap;
+            return Math.min(MAX_REHEARSAL_CAP, Math.max(this.cap, rehearsalCap(b.timeLimit)));
+          };
+          while (
+            this.ticks < capFor(battle) &&
+            !battle.finished &&
+            (!this.tickBudget || this.totalTicks < this.tickBudget)
+          ) {
             // loop-cap: the tick cap
             battle.step();
             this.ticks++;

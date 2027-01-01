@@ -23,6 +23,7 @@ export class MatchReports {
     const p = f.progress;
     const maxTotal = Math.max(p.total, (f.spec.spawns.length + 1) * 400);
     p.gt = Math.max(p.gt, Math.min(Number(msg.gt) || 0, HARD_CAP_SECONDS));
+    if (Number.isFinite(msg.timeExtended) && msg.timeExtended > 0) this._syncFieldExtension(f, msg.timeExtended);
     // the latest total (spawns never reached before the limit leave it at the end)
     p.total = Math.min(maxTotal, Math.max(0, msg.total | 0));
     p.killed = Math.min(p.total, Math.max(p.killed, msg.killed | 0));
@@ -121,6 +122,8 @@ export class MatchReports {
       this._bossResultDamage(f, result);
     }
     const accept = (verified) => {
+      if (Number.isFinite(verified.timeExtended) && verified.timeExtended > 0)
+        this._syncFieldExtension(f, verified.timeExtended);
       f.result = verified;
       f.resultSource = 'client';
       this._fieldDone(f);

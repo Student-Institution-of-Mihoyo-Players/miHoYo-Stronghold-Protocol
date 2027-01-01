@@ -141,6 +141,7 @@ export class FieldRunner {
     this.done = false;
     this.stopped = false;
     this.crashes = 0;
+    this.maxExtended = 0;
   }
 
   /** Game seconds elapsed on the master clock (all fields step in lockstep). */
@@ -220,6 +221,20 @@ export class FieldRunner {
         this.m.markPublic();
       }
       if (this.ticks % SNAP_EVERY === 0 || !f.live) this._emit(f);
+    }
+    let maxExt = this.maxExtended;
+    for (const f of this.fields) {
+      const ext = Number(f.battle?.timeLimitExtended) || 0;
+      if (ext > maxExt) maxExt = ext;
+    }
+    if (maxExt > this.maxExtended + 1e-9) {
+      const delta = maxExt - this.maxExtended;
+      this.maxExtended = maxExt;
+      if (!this.m.sched.instant && this.m.deadline > 0) {
+        const speed = Number.isFinite(this.m.gameSpeed) && this.m.gameSpeed > 0 ? this.m.gameSpeed : GAME_SPEED;
+        this.m.deadline += Math.round((delta / speed) * 1000);
+        this.m.markPublic();
+      }
     }
     if (this.onTick) {
       try {
@@ -824,6 +839,34 @@ function layerAllowanceOf(p, gd) {
   return out;
 }
 
+function isCountdownLockUnit(u, gd) {
+  if (!u || u.kind === 'token' || typeof u.chessId !== 'string') return false;
+  if (u.chessId.startsWith('chess_x_hsr_xueyi_')) return true;
+  const rec = gd && typeof gd.chess === 'function' ? gd.chess(u.chessId) : null;
+  return rec?.charId === 'char_x_hsr_xueyi_one' || Boolean(rec?.skill?.bb?.locks_countdown);
+}
+
+/**
+ * Maximum countdown-lock extension (game seconds) that the units in `spec` can legitimately add to a finite timeLimit.
+ * Each locker holds for 3 s per 18 s cycle (3 s duration + 15 s endCooldown), plus up to 9 s of initial/bonus casts.
+ */
+export function countdownExtensionAllowance(spec, gd = null) {
+  const limit = Number(spec && spec.timeLimit);
+  if (!(limit > 0) || !Number.isFinite(limit)) return 0;
+  let lockers = 0;
+  for (const p of Array.isArray(spec.players) ? spec.players : []) {
+    if (!p) continue;
+    for (const u of Array.isArray(p.units) ? p.units : []) if (isCountdownLockUnit(u, gd)) lockers++;
+    for (const u of Array.isArray(p.commandReserves) ? p.commandReserves : [])
+      if (isCountdownLockUnit(u, gd)) lockers++;
+  }
+  if (!lockers) return 0;
+  const cap = Math.max(0, HARD_CAP_SECONDS - limit);
+  const rate = lockers / 6;
+  if (rate >= 1) return cap;
+  return Math.min(cap, Math.ceil((limit * rate + lockers * 9) / (1 - rate)));
+}
+
 /**
  * Bounds of a battle derived from its spec: spawn counts per enemy key, keys content may add, bounty coins, the
  * player ids and each player's unit uids.
@@ -916,6 +959,7 @@ export function specBounds(spec, gd = null) {
     players.set(p.playerId, { quintetTier, chess, all, names, defIds, bonds, startLayers, layerAllow, commandChests });
   }
   const round = Number(spec && spec.round) || 0;
+  const maxTimeExtension = countdownExtensionAllowance(spec, gd);
   return {
     keyCounts,
     keySourceCounts,
@@ -929,7 +973,9 @@ export function specBounds(spec, gd = null) {
     // content spawns (splits, summons, boss minions) can add enemies beyond the schedule
     maxTotal,
     layerCap: 60 + 4 * round,
-    maxTime: spec && spec.timeLimit > 0 ? spec.timeLimit + 5 : HARD_CAP_SECONDS,
+    maxTimeExtension,
+    maxTime:
+      spec && spec.timeLimit > 0 ? Math.min(HARD_CAP_SECONDS, spec.timeLimit + maxTimeExtension + 5) : HARD_CAP_SECONDS,
   };
 }
 
@@ -1002,7 +1048,11 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
     const B = specBounds(spec, gd);
     const bossLike = spec.kind === 'boss' || spec.kind === 'hidden';
     if (!['cleared', 'timeout', 'forced'].includes(raw.reason)) return bad('reason');
-    if (!finiteIn(raw.time, 0, B.maxTime)) return bad('time');
+    if (raw.timeExtended !== undefined && !finiteIn(raw.timeExtended, 0, B.maxTimeExtension)) return bad('time');
+    const timeExtended = Number(raw.timeExtended) || 0;
+    const maxTime =
+      spec && spec.timeLimit > 0 ? Math.min(HARD_CAP_SECONDS, spec.timeLimit + timeExtended + 5) : HARD_CAP_SECONDS;
+    if (!finiteIn(raw.time, 0, maxTime)) return bad('time');
     const pids = Object.keys(raw.perPlayer);
     if (pids.length !== B.players.size || pids.some((pid) => !B.players.has(pid))) return bad('players');
     const spawnMods = new Map();
@@ -1232,6 +1282,7 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
     if (coinsSum > B.bountyCoins + 1e-6) return bad('coins');
     const result = {
       time: raw.time,
+      ...(timeExtended > 0 ? { timeExtended } : {}),
       reason: raw.reason,
       perPlayer,
       killed: 0,

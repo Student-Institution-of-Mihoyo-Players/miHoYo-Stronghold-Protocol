@@ -2,19 +2,31 @@
   "$schema": "../../schemas/plugin.schema.json",
   "manifest": 2,
   "id": "hsr-aha",
-  "name": { "zh": "星穹铁道 · 星神★阿哈", "en": "HSR · Aeon ★ Aha" },
+  "name": {
+    "zh": "星穹铁道 · 星神★阿哈",
+    "en": "HSR · Aeon ★ Aha"
+  },
   "version": "1.0.0",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "script",
   "scope": ["room"],
   "permissions": ["sim.code", "data.add", "assets.add"],
-  "requires": { "currency-protocol": "^0.1.21" },
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
   "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "data": ["data/trait.json"],
   "operators": ["data/operator.json"],
-  "entry": { "sim": "sim/index.js" },
-  "i18n": { "en": "i18n/en.json" },
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
   "description": {
     "zh": "阿哈时刻结束时，将期间欢愉伤害总和的10%作为真实伤害均摊给敌方，首领合计至少分摊50%。",
     "en": "When Aha Instant ends, split 10% of its Elation damage as True damage among enemies. Bosses share at least half."
@@ -34,6 +46,8 @@
         }
       }
     },
-    "skills": { "skx_hsr_aha_skill": "assets/art/009/skill.png" }
+    "skills": {
+      "skx_hsr_aha_skill": "assets/art/009/skill.png"
+    }
   }
 }

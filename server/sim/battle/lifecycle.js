@@ -185,6 +185,17 @@ export class BattleLifecycle {
     this.projectiles.clear();
   }
 
+  /** Hold the round countdown for this tick (shared across overlapping locks); no-op on untimed battles. */
+  lockCountdown(dt = this.dt) {
+    if (!Number.isFinite(this.timeLimit) || !(dt > 0) || this._countdownLockTick === this.tickCount) return 0;
+    this._countdownLockTick = this.tickCount;
+    const add = Math.min(dt, Math.max(0, MAX_BATTLE_TIME - this.timeLimit));
+    if (add <= 0) return 0;
+    this.timeLimit += add;
+    this.timeLimitExtended += add;
+    return add;
+  }
+
   /** Run until finished or `maxSeconds` of game time elapsed. Returns the result when finished. */
   runToEnd(maxSeconds = MAX_BATTLE_TIME) {
     const limit = this.time + maxSeconds;
@@ -347,6 +358,7 @@ export class BattleLifecycle {
       resolved: this.resolved,
       errors: this.errorCount,
     };
+    if (this.timeLimitExtended > 0) res.timeExtended = Math.round(this.timeLimitExtended * 1000) / 1000;
     if (this.unspawned && this.unspawned.length) res.unspawned = this.unspawned;
     if (this.sharedBoss) res.bossHpLeft = Math.max(0, this.sharedBoss.hp);
     return res;

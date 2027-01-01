@@ -48,7 +48,7 @@ export default function setup(sp) {
     },
     skill: {
       kind: 'instant',
-      trigger: 'SEARCH',
+      trigger: { rule: 'SEARCH', rangeOnly: true, canHitFly: true },
       allyTargets: false,
       endCooldown: 10,
       onStart({ battle, unit }) {

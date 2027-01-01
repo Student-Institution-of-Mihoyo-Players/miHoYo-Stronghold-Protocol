@@ -8,6 +8,6 @@ Consume a benched ally by dragging them onto Phainon in prep for 10 / 20% of the
 
 The character uses the supplied roster art and anniversary Spine from slot 007. The skill icon comes from the supplied Drive skill folder (Ultra). No voice bank is included. Basic attack grids and damage types follow the project combat table.
 
-Install the matching media with `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets .cache/plugin-assets/hsr-phainon-1.0.0-assets.zip`.
+Install the unified V5 plugin media bundle with `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path/to/miHoYo-Stronghold-Protocol-assets.zip>` (or sync locally from the companion assets repository with `npm run assets:pull -- --local`).
 
 [ASSUMED] Use regular Bench drops onto deployed Phainon for conversion. This consumes the donor permanently and returns equipment. Board drags still swap. Apply the percentage at the time of the drop to the donor's base record and carry fractional Block until the battle stat calculation. Promotion combines the saved bonuses.

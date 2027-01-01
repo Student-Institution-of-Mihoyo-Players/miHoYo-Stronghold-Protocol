@@ -58,8 +58,8 @@ export default function setup(sp) {
       trigger: 'SP_FULL',
       endCooldown: 20,
       onStart({ battle, unit }) {
-        battle.elation?.gain(unit, 67);
         battle.emit('hsr:ahaMoment', { ownerId: unit.ownerId });
+        battle.elation?.gain(unit, 67);
       },
     },
   }));

@@ -2,19 +2,32 @@
   "$schema": "../../schemas/plugin.schema.json",
   "manifest": 2,
   "id": "hsr-jade",
-  "name": { "zh": "星穹铁道 · 翡翠", "en": "HSR · Jade" },
+  "name": {
+    "zh": "星穹铁道 · 翡翠",
+    "en": "HSR · Jade"
+  },
   "version": "1.0.0",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "script",
   "scope": ["room"],
   "permissions": ["sim.code", "data.add", "assets.add", "meta.code"],
-  "requires": { "currency-protocol": "^0.1.21" },
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
   "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "data": ["data/trait.json"],
   "operators": ["data/operator.json"],
-  "entry": { "sim": "sim/index.js", "meta": "meta/index.js" },
-  "i18n": { "en": "i18n/en.json" },
+  "entry": {
+    "sim": "sim/index.js",
+    "meta": "meta/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
   "description": {
     "zh": "普攻造成50%攻击力的范围伤害。每秒使前方一格角色损失1%生命上限，生命足够时为双方提供等量攻速，持续1秒。",
     "en": "Basic attacks deal 50% ATK in an area. Each second, drain 1% Max HP from the character ahead if nonlethal. Both gain that much ASPD for 1s."
@@ -34,6 +47,8 @@
         }
       }
     },
-    "skills": { "skx_hsr_jade_skill": "assets/art/005/skill.png" }
+    "skills": {
+      "skx_hsr_jade_skill": "assets/art/005/skill.png"
+    }
   }
 }

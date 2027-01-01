@@ -8,4 +8,4 @@ Every five bond layers increase damage taken in the skill area by 1 / 2%.
 
 The character uses the supplied roster art and two-sticker Spine from slot 004. The skill icon comes from the supplied Drive skill folder (Ultra). No voice bank is included. Basic attack grids and damage types follow the project combat table.
 
-Install the matching media with `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets .cache/plugin-assets/hsr-xueyi-1.0.0-assets.zip`.
+Install the unified V5 plugin media bundle with `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path/to/miHoYo-Stronghold-Protocol-assets.zip>` (or sync locally from the companion assets repository with `npm run assets:pull -- --local`).
