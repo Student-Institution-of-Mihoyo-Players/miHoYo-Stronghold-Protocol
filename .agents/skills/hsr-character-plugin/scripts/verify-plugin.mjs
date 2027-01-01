@@ -9,6 +9,8 @@ const { values, positionals: ids } = parseArgs({
   allowPositionals: true,
   options: {
     base: { type: 'string' },
+    bundle: { type: 'boolean' },
+    bundlePath: { type: 'string' },
     media: { type: 'boolean' },
     author: { type: 'boolean' },
     test: { type: 'string', multiple: true },
@@ -59,8 +61,23 @@ for (const p of report.plugins) {
     run('tools/assets/plugin-assets.mjs', 'pack', p.id);
     run('tools/setup.mjs', '--no-assets', '--no-local', '--no-scenes', '--plugin-assets', zip);
     run('tools/plugin.mjs', 'check', p.id, '--strict');
-    console.log('Verified', zip);
+    console.log('Verified legacy per-plugin ZIP', zip);
+    console.warn(
+      'Reminder: store canonical first-party media in ../miHoYo-Stronghold-Protocol-assets, not only .cache/plugin-assets/.',
+    );
   }
+}
+if (values.bundle || values.bundlePath) {
+  const bundle = resolve(
+    values.bundlePath ?? '../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip',
+  );
+  if (!existsSync(bundle)) {
+    throw Error('V5 asset bundle not found: ' + bundle + ' (build it in ../miHoYo-Stronghold-Protocol-assets first).');
+  }
+  run('tools/setup.mjs', '--no-assets', '--no-local', '--no-scenes', '--plugin-assets', bundle);
+  run('tools/asset-sync/pull.mjs', '--local', bundle, '--dry-run');
+  for (const p of report.plugins) run('tools/plugin.mjs', 'check', p.id, '--strict');
+  console.log('Verified V5 asset bundle', bundle);
 }
 
 if (report.simChanged) console.warn('Simulation code changed. Check golden results per the skill.');

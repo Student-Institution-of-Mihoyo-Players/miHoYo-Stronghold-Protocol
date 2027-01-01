@@ -57,5 +57,7 @@ node --test test/plugins/currency-roster-core.test.js test/plugins/currency-rost
 ```
 
 Skip unchanged packs. Repack individual characters whose locked inputs changed. Do not regenerate locks without
-the required local media or reuse a different version's ZIP. Run the verification helper with Currency Protocol
-explicitly selected for its own media round trip. See [verification](mechanics-and-ci.md#6-verification-command-bundle--pr-hygiene).
+the required local media or reuse a different version's ZIP. Sync any changed `currency-protocol` or
+`currency-roster-test` media into `../miHoYo-Stronghold-Protocol-assets` (moving retired placeholder slots to
+`archive/currency-roster-test/`) and run the verification helper with `--bundle` against the rebuilt V5 bundle.
+See [verification](mechanics-and-ci.md#6-verification-command-bundle--pr-hygiene).

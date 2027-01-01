@@ -91,9 +91,14 @@ Complete every step of [docs/PLUGINS.md#plugin-release-checklist](../../../../do
    - Add every shipped tracked file to `REQUIRED`.
    - Add representative media paths (art, Spine, voice, fx) to `PRIVATE`.
 4. **`plugins/hsr-<char>/README.md`**:
-   - Document mechanics, `[ASSUMED]` points, BWIKI/Fandom/Spine sources, and the unified asset install command:
-     `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <zip-or-directory>`
-     (never document manual unverified `unzip` or custom per-plugin setup flags).
+   - Document mechanics, `[ASSUMED]` points, BWIKI/Fandom/Spine sources, and the unified hash-verified asset install
+     command:
+     `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path/to/miHoYo-Stronghold-Protocol-assets.zip>`
+     (or `<zip-or-directory>`; never document manual unverified `unzip` or custom per-plugin setup flags).
+5. **Sibling assets repository (`../miHoYo-Stronghold-Protocol-assets`)**:
+   - Store canonical runtime media under `assets/hsr-<char>/`, move any retired `currency-roster-test` placeholder
+     files to `archive/currency-roster-test/`, update `manifests/`, and rebuild + verify
+     `dist/miHoYo-Stronghold-Protocol-assets.zip` (see [media and assets](media-and-assets.md#5-locking-migrating-to-the-assets-repo--round-trip-verification)).
 
 ## 4. CI-Runnable Tests & Sharding (Critical)
 
@@ -161,12 +166,14 @@ node .agents/skills/hsr-character-plugin/scripts/browser-smoke.mjs --room hsr-tr
 
 ## 6. Verification Command Bundle & PR Hygiene
 
-After [packing](media-and-assets.md#5-locking-packaging--round-trip-verification), run the helper from
-the root, passing all affected IDs. Use `--author` only for reviewed local author tests and `--media` to
-package and hash-install the named plugins' locked media via the repository tools. Both options are explicit.
+After [packing and migrating media to the assets repo](media-and-assets.md#5-locking-migrating-to-the-assets-repo--round-trip-verification),
+run the helper from the root, passing all affected IDs. Use `--author` only for reviewed local author tests,
+`--bundle` to verify installation and `assets:pull --local --dry-run` against the built V5 bundle in
+`../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip`, or `--media` for legacy single-plugin
+ZIP verification when the sibling assets repo is unavailable. All options are explicit.
 
 ```bash
-node .agents/skills/hsr-character-plugin/scripts/verify-plugin.mjs --author --media hsr-aglaea
+node .agents/skills/hsr-character-plugin/scripts/verify-plugin.mjs --author --bundle hsr-aglaea
 npm run format:check
 npx eslint <touched js/mjs files>
 npm run typecheck
@@ -186,5 +193,8 @@ When the user asks to commit/push/PR:
   changed).
 - Follow `.github/pull_request_template.md`, list all `[ASSUMED]` points, separate local vs GitHub Actions check results
   with the head commit SHA, and attach before/after screenshots for visual changes.
+- When first-party media changed, push a matching branch and open a cross-linked PR in
+  `../miHoYo-Stronghold-Protocol-assets`; leave root `assets.lock.json` pinned to `main` until the assets PR merges,
+  then sync it via `npm run assets:pull -- --local` (or `--tag <tag>`).
 - When addressing PR review comments, verify every comment (inline + top-level) against the latest commit, re-run
   affected tests, and offer a concise reviewer reply summary.

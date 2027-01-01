@@ -28,33 +28,49 @@ Currency Wars UI QA workflow for visual comparisons.
 ## Package media
 
 Check `docs/PLUGINS.md` under Plugin asset locations. Keep originals and working renders separate from runtime
-files. Use the supplied assets and observe requested editing constraints. Put UI art and audio under the plugin's
-ignored media paths, register keys in its manifest and check loading through the game's asset resolver.
+files. Use the supplied assets and observe requested editing constraints. **Canonical first-party runtime media belongs
+in the sibling assets repository (`../miHoYo-Stronghold-Protocol-assets/assets/<id>/`)**, never stored permanently only
+in this game repository or `.cache/plugin-assets/`. Inside this repository, `plugins/<id>/{assets,fx,voice}/` is only
+the Git-ignored local working/install copy used to pack locks and test locally.
 
-For a media release compare the manifest, release metadata and existing release versions. Check ZIP entry paths
-and SHA-256 before merging. Deduplicate exact matches. Resolve different bytes at the same path explicitly.
-A higher filename version does not guarantee more content. Keep the plugin version, generated locks and ZIP
-filename aligned. A filename change alone cannot update the manifest or hash pins.
+For a media update, compare the manifest, release lock (`tools/assets/currency-protocol-release.json`), and the sibling
+assets repository's `manifests/plugins/<id>.json`. Verify file paths and SHA-256 before merging. Deduplicate exact
+matches and move superseded/retired assets to `../miHoYo-Stronghold-Protocol-assets/archive/<id>/` rather than keeping
+backups in `.work/` of the game repository. Keep the plugin version, generated locks, and assets repository manifest
+aligned.
 
 Run from the repository root as applicable. On Windows use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
 ```sh
 node tools/plugin.mjs pack currency-protocol
+node tools/assets/currency-protocol.mjs --refresh-release-lock
 node tools/plugin.mjs check currency-protocol --strict
 node tools/i18n.mjs check --all --strict
 ```
 
-For changed media, with the complete runtime assets present, use the repository release task to refresh the
-Currency Protocol release lock, then verify the unified package and installation in a test checkout.
+Then sync the locked runtime files into a new branch of `../miHoYo-Stronghold-Protocol-assets`, rebuild and verify the
+V5 single-ZIP bundle, and round-trip verify installation back into this game repository:
 
 ```sh
-npm run package:currency-protocol
-npm run package:plugin-assets -- currency-protocol
-npm run setup -- --no-assets --no-local --no-scenes --plugin-assets .cache/plugin-assets/
+# In ../miHoYo-Stronghold-Protocol-assets (on a branch off origin/main, after updating assets/ and manifests/):
+npm run build -- --bump=none
+npm run build                  # must report 0 writes on repeat run
+npm run check -- --require-dist
+npm run report
+npm test
+
+# Back in miHoYo-Stronghold-Protocol:
+npm run setup -- --no-assets --no-local --no-scenes --plugin-assets ../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip
+npm run assets:pull -- --local --dry-run
+node --test test/plugin-media-guard.test.js
 ```
 
-Inspect the generated diff for unrelated assets. Never add extracted game art, recordings or media ZIPs to Git.
-Report the exact local ZIP path and whether publication was requested and completed.
+Inspect the generated diff in both repositories for unrelated assets. Never add extracted game art, recordings, or media
+ZIPs to Git in the game repository. When opening PRs for media changes, open paired cross-linked PRs in
+`miHoYo-Stronghold-Protocol-assets` and `miHoYo-Stronghold-Protocol`, leaving root `assets.lock.json` pinned to `main`
+until the assets PR merges (then sync via `npm run assets:pull -- --local` or `--tag <tag>`). Report the assets repo
+branch, built bundle path (`../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip`) with
+SHA-256, and whether PRs/publication were requested and completed.
 
 ## Test the changed behavior
 

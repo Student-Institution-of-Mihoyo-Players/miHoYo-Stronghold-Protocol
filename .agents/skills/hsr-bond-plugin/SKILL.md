@@ -30,11 +30,14 @@ repository root. Choose the relevant pages for the task.
    Record provisional implementation choices under `[ASSUMED]` in the relevant code and design notes.
 3. Assign ownership of each trigger. A character's trait owns its layer grant. A shared bond owns its thresholds
    and common effect. Inspect the existing event contract before editing another plugin.
-4. Preserve unrelated work. Use the existing checkout and branch unless directed otherwise. Keep media out of Git.
-   Treat commits, pushes, uploads and review replies as separate actions requiring authorization.
+4. Preserve unrelated work. Use the existing checkout and branch unless directed otherwise. Store canonical first-party
+   runtime media in the sibling assets repository (`../miHoYo-Stronghold-Protocol-assets`) and keep media out of Git in
+   this repository. Treat commits, pushes, uploads and review replies as separate actions requiring authorization.
 
 ## Finish
 
 Show the player-visible result in the user's language. For implementation work, report the tested cases,
-observed numbers, remaining assumptions, and what was simulated versus viewed in game. Include the local package
-path when media changed. Identify pending features and skipped checks. Keep a draft or local preview local when requested.
+observed numbers, remaining assumptions, and what was simulated versus viewed in game. When media changed, report the
+sibling assets repository branch and built V5 bundle path (`../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip`)
+with its SHA-256 (and open paired cross-linked PRs in both repositories when asked to open PRs). Identify pending
+features and skipped checks. Keep a draft or local preview local when requested.
