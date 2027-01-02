@@ -345,7 +345,6 @@ export class MatchTestCommands {
           col: c,
           uid: piece.uid,
           dir: pieceDir(piece),
-          equipped: !!piece.items?.length,
           num: trialNumber(ps.gd.chess(piece.id)?.charId),
           rank: ps.gd.isGolden(piece.id) ? 2 : 1,
           bonds: pieceBonds(ps.gd, piece, this.rules),
