@@ -143,8 +143,12 @@ bytes }`: `cs` stays the vanilla one (art never changes a battle); `vs` = sha256
   order (`hash`: 16 hex of the plugin's part, `auto`: switched on because another requires it); `warnings`:
   `override { path, plugins: [earlier, later] }` (the later applies), `app { id, app }` (made for other game versions —
   a cosmetic plugin is still allowed); `bytes`: the art the set serves. An empty set is exactly the vanilla shape;
-- C→S `room.setPlugins { plugins: [{ id, settings? }] }` (≤ 32 plugin ids; `settings` scalar values, ignored by the
-  cosmetic class) — host-only (`NOT_HOST`), before the match (`ROOM_STARTED`), in the heavy rate-limit bucket (`RATE`); it
+- C→S `room.setPlugins { plugins: [{ id, settings? }] }` (full selection of up to 128 explicit plugin ids,
+  before dependency resolution, within the 64 KiB frame limit, up to 32 scalar settings per plugin, ignored by the
+  cosmetic class). The requesting client allows 60 seconds for the reply by default. Uncached script probes run
+  in a worker while the lobby continues answering heartbeats and other rooms. A second cold selection in another
+  room can return `PLUGIN_BUSY` until the first batch finishes.
+  Host-only (`NOT_HOST`), before the match (`ROOM_STARTED`), in the heavy rate-limit bucket (`RATE`); it
   un-readies the other humans; the same set again changes nothing (only changed 「自动」 marks are broadcast, without
   un-readying). The server closes the set over the plugins' `requires` and sorts it (requires / optional / loadAfter /
   loadBefore, priority, id: `shared/plugins/order.js`); refused with `PLUGIN_UNKNOWN` (not installed), `PLUGIN_BLOCKED`

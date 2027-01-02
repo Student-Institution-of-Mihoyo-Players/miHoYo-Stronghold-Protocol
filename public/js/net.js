@@ -8,7 +8,7 @@
 // - On every (re)connect, once a player name is known, sends `hello {name, token, version}`;
 //   the session is "online" after `welcome`.
 // - `request(t, fields)` adds a `rid` and resolves on the matching `ok` (or any reply carrying the
-//   rid), rejects with a NetError on `error` or after REQUEST_TIMEOUT_MS. Requests made while
+//   rid), rejects with a NetError on `error` or after the request deadline. Requests made while
 //   reconnecting are queued and flushed after `welcome` (still bound by their timeout).
 // - Every server push is emitted by its `t` (see shared/protocol.js S2C) and as '*'.
 //   Extra events: 'status', 'ping', 'clock', 'helloError', 'unhandledError', 'replaced'.
@@ -36,6 +36,8 @@ import { STATE_DELTA_VERSION, StateReceiver } from '../../shared/stateDelta.js';
 import { PeerTransport } from './p2p.js';
 
 export const REQUEST_TIMEOUT_MS = 8000;
+// Cold room selections can wait for many isolated script checks while heartbeats continue.
+const PLUGIN_SELECTION_TIMEOUT_MS = 60000;
 export const HELLO_TIMEOUT_MS = 8000;
 export const PING_INTERVAL_MS = 4000;
 export const DEAD_AFTER_MS = 15000;
@@ -520,7 +522,8 @@ export class Net {
         reject(new NetError(this._manualClose ? 'CLOSED' : 'OFFLINE'));
         return;
       }
-      const timeout = Number.isFinite(opts.timeout) && opts.timeout > 0 ? opts.timeout : REQUEST_TIMEOUT_MS;
+      const defaultTimeout = t === 'room.setPlugins' ? PLUGIN_SELECTION_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+      const timeout = Number.isFinite(opts.timeout) && opts.timeout > 0 ? opts.timeout : defaultTimeout;
       const entry = { msg, resolve, reject, sent: false, timer: null };
       entry.timer = this.timers.setTimeout(() => {
         if (this._pending.get(rid) !== entry) return;

@@ -47,6 +47,8 @@ const isMap = (v, max, key, val) => {
 };
 const isList = (v, max, item) => Array.isArray(v) && v.length <= max && v.every(item);
 const isScalar = (v) => isStr(v, 64) || isNum(v) || isBool(v);
+// Each switch sends the full selection, including one entry per character plugin.
+export const ROOM_PLUGIN_SELECTION_MAX = 128;
 /** An official version id (shared/versions.js: the activity id, `@<sub-version>` for a sub-version) — structural only; the lobby answers VERSION_UNKNOWN for one this server does not enable (DESIGN §35.23). */
 export const isVersionId = (v) =>
   typeof v === 'string' && v.length <= 40 && /^[a-z0-9]{1,32}(?:@[A-Za-z0-9_]{1,16})?$/.test(v);
@@ -692,7 +694,7 @@ export const C2S = {
     plugins: (v) =>
       isList(
         v,
-        32,
+        ROOM_PLUGIN_SELECTION_MAX,
         (p) =>
           isPlain(p) &&
           isPluginId(p.id) &&

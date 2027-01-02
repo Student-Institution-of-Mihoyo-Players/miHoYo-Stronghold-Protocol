@@ -1324,9 +1324,11 @@ server can raise SP_SCRIPT_PROBE_MS`, GitHub #847).
 Results, including failures, are cached per registry by plugin id + lock hash + actual descriptor hash + normalized
 settings (256 recent results [ASSUMED]); changing settings or executable bytes requires another probe. This also
 prevents a stale or missing lock in an explicit CLI test from reusing another source's result.
-C1 remains synchronous: **the lobby pauses during each uncached probe**, including rooms without plugins. Several
-uncached plugins add their pauses together. Moving to async spawn requires coordinating the C1 builder, content/room
-set resolvers, lobby and studio/CLI callers; this step preserves their synchronous contracts. The HTTP/lobby process
+For WebSocket `room.setPlugins`, a worker runs uncached probes sequentially while the lobby services other rooms
+and heartbeats. [ASSUMED] One cold batch per registry bounds process creation. A competing cold selection gets
+`PLUGIN_BUSY` and can retry. The requesting room queues subsequent commands until the checks finish. The lobby
+then resolves the selection again against current permissions, descriptors, cached reports and capacity before
+applying it. Other callers (including CLI and studio) retain synchronous composition. The HTTP/lobby process
 never imports author modules. Actual duplicate registrations, including computed ids and
 normal/elite chess aliases, fail composition with `PLUGIN_SCRIPT_CONFLICT`. [ASSUMED] `overrides: [<official kit id>]`
 allows replacing an official kit; it never allows overwriting another plugin's registration. Vanilla registries stay
@@ -1456,7 +1458,7 @@ mode is pinned inside the hashed descriptors, so a mode change creates a new cs.
 Both modes consume the same `scripts/<id>.json` descriptors and real `createSDK(plugin, { settings, log })` API above.
 The sandbox validates descriptors, initializes SES before importing the engine, runs setup in one Compartment per
 plugin, then seals the real extension registry. Preflight also uses a permission-limited SES child, with the same
-5 s SIGKILL/cache and synchronous lobby-pause limitation described above. There is no native fallback.
+5 s SIGKILL and cache rules described above. There is no native fallback.
 
 Each script exports `default function setup(sp)`. A separate SES Compartment per plugin receives only the hardened
 SDK capability and deterministic Math. Static imports can name `sp:sdk@1` (`sp` / default / `kit` / `math` / `constants`) or an own relative JS file.

@@ -55,10 +55,13 @@ export function createRoomSets({ registry, visual, contents, policy }) {
 
   /**
    * @param {string[]} ids
-   * @param {{ scope?: 'room', settings?: Record<string, Record<string, unknown>>, replacing?: { cs?: string } | null,
+   * @param {{ probeMode?: 'sync' | 'background' | 'cached', scope?: 'room', settings?: Record<string, Record<string, unknown>>, replacing?: { cs?: string } | null,
    *   version?: string }} [opts] the official version whose data the room plays
    */
-  function resolve(ids, { scope = 'room', settings = {}, replacing = null, version = DEFAULT_VERSION } = {}) {
+  function resolve(
+    ids,
+    { probeMode, scope = 'room', settings = {}, replacing = null, version = DEFAULT_VERSION } = {},
+  ) {
     const pol = policy?.get();
     if (pol && pol.rooms === 'off')
       return {
@@ -124,7 +127,8 @@ export function createRoomSets({ registry, visual, contents, policy }) {
     }
     let cset = null;
     if (contentIds.length) {
-      const c = contents.resolve(contentIds, { version, settings, replacing: replacing?.cs ?? null });
+      const c = contents.resolve(contentIds, { probeMode, version, settings, replacing: replacing?.cs ?? null });
+      if (c?.pending) return c;
       if (!c || !c.ok) return c && c.error ? c : { error: ERR.INTERNAL, detail: 'the content set failed' };
       cset = c.set;
     }
