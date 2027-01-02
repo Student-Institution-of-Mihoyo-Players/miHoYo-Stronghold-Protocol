@@ -30,8 +30,5 @@
   ],
   "data": [
     "data/hide-original.json"
-  ],
-  "i18n": {
-    "en": "i18n/en.json"
-  }
+  ]
 }

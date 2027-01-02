@@ -3,6 +3,7 @@
 // view carries) and RESULT (finish: m.result to every human still here, onEnd).
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
+import { syncGardens } from '../beastGarden.js';
 import { settleElation } from '../elation.js';
 import { PHASE, layerGainRoom } from '../../../shared/constants.js';
 import { noteBattleLayers } from '../../../shared/layerSources.js';
@@ -91,6 +92,7 @@ export class MatchSettle {
       }
       for (const b of ps.bounties) b.roundsLeft--;
       ps.bounties = ps.bounties.filter((b) => b.roundsLeft > 0);
+      if (!r.synthetic) syncGardens(ps, r);
       // IN_BATTLE layer gains (normal battles only), at most the room left under BOND_LAYER_CAP (999, as the battle's
       // live copy: Battle.addLayers); a bond at the cap gains nothing and dispatches nothing
       for (const [bondId, n] of Object.entries(r.layerGains || {})) {

@@ -1,5 +1,7 @@
 // Non-combat roaming companions supplied by a bond's data. They do not join
 // Battle.units, occupancy, blocking, targeting, HP, or deployment accounting.
+import { chimeraRoamComponent } from '../../../shared/chimeraRoam.js';
+
 const STEPS = [
   [1, 0],
   [0, 1],
@@ -43,7 +45,11 @@ function speak(battle, agent, context) {
   battle.fx('chimeraSpeech', { key: agent.key, x: agent.x, y: agent.y, lines, index });
 }
 
-function route(grid, from, goal) {
+function inside(agent, r, c) {
+  const point = agent.rally;
+  return !point || (Math.abs(r - point.row) <= point.radius && Math.abs(c - point.col) <= point.radius);
+}
+function route(grid, from, goal, agent) {
   const start = tileKey(from[0], from[1]),
     end = tileKey(goal[0], goal[1]);
   const queue = [from],
@@ -66,7 +72,7 @@ function route(grid, from, goal) {
       const nr = r + dr,
         nc = c + dc,
         k = tileKey(nr, nc);
-      if (seen.has(k) || !canEnter(grid, nr, nc)) continue;
+      if (seen.has(k) || !inside(agent, nr, nc) || !canEnter(grid, nr, nc)) continue;
       seen.add(k);
       prev.set(k, tileKey(r, c));
       queue.push([nr, nc]);
@@ -114,7 +120,7 @@ function goalFor(battle, agent) {
     const reach = Math.max(0, Math.min(4, Math.trunc(agent.spec.area?.radius ?? 0)));
     for (let r = r0 - reach; r <= r0 + reach; r++)
       for (let c = c0 - reach; c <= c0 + reach; c++) {
-        if (!canEnter(battle.grid, r, c) || !inArea(unit, c, r, agent.spec.area)) continue;
+        if (!inside(agent, r, c) || !canEnter(battle.grid, r, c) || !inArea(unit, c, r, agent.spec.area)) continue;
         choices.push([r, c]);
       }
     const restRank = ([r, c]) =>
@@ -130,7 +136,7 @@ function goalFor(battle, agent) {
         a[1] - b[1],
     );
     for (const goal of choices) {
-      const path = route(battle.grid, from, goal);
+      const path = route(battle.grid, from, goal, agent);
       if (path) return { path, target: unit };
     }
   }
@@ -163,17 +169,29 @@ function release(battle, agent) {
 
 function spawnTile(battle, agent) {
   const allies = battle.allies(agent.ownerId).filter((u) => u.alive && u.deployed);
-  const nearby = allies.flatMap((u) => {
-    const r = Math.round(u.y),
-      c = Math.round(u.x);
-    return [[r, c], ...STEPS.map(([dr, dc]) => [r + dr, c + dc])];
-  });
+  const rect = battle.grid.rect ?? battle.rect;
+  let field = [];
+  if (rect)
+    for (let r = rect.r0; r <= rect.r1; r++)
+      for (let c = rect.c0; c <= rect.c1; c++) if (inside(agent, r, c)) field.push([r, c]);
+  const component = agent.rally
+    ? chimeraRoamComponent(
+        field.filter(([r, c]) => canEnter(battle.grid, r, c)),
+        agent.rally,
+      )
+    : null;
+  const reachable = ([r, c]) => !component || component.has(tileKey(r, c));
+  field = field.filter(reachable);
+  const nearby = allies
+    .flatMap((u) => {
+      const r = Math.round(u.y),
+        c = Math.round(u.x);
+      return [[r, c], ...STEPS.map(([dr, dc]) => [r + dr, c + dc])];
+    })
+    .filter(reachable);
   const free = ([r, c]) => !occupied(battle, agent.ownerId, r, c) && !companionAt(battle, agent, r, c);
   const near = nearby.find(([r, c]) => canEnter(battle.grid, r, c) && visibleStop(battle.grid, r, c) && free([r, c]));
   if (near) return near;
-  const rect = battle.grid.rect ?? battle.rect;
-  const field = [];
-  if (rect) for (let r = rect.r0; r <= rect.r1; r++) for (let c = rect.c0; c <= rect.c1; c++) field.push([r, c]);
   field.sort((a, b) => {
     const distance = ([r, c]) =>
       allies.length ? Math.min(...allies.map((u) => Math.abs(u.y - r) + Math.abs(u.x - c))) : 0;
@@ -199,6 +217,7 @@ function roamGoal(battle, agent) {
     for (let c = rect.c0; c <= rect.c1; c++) {
       if (
         Math.abs(r - from[0]) + Math.abs(c - from[1]) < minDistance ||
+        !inside(agent, r, c) ||
         !canEnter(battle.grid, r, c) ||
         occupied(battle, agent.ownerId, r, c) ||
         companionAt(battle, agent, r, c)
@@ -213,7 +232,7 @@ function roamGoal(battle, agent) {
       agent.roamSeed = (Math.imul(agent.roamSeed, 1664525) + 1013904223) >>> 0;
       const index = agent.roamSeed % choices.length;
       const [goal] = choices.splice(index, 1);
-      const path = route(battle.grid, from, goal);
+      const path = route(battle.grid, from, goal, agent);
       if (path?.length) return path;
     }
   }
@@ -293,7 +312,10 @@ export function installChimeras(battle) {
         !['ally', 'enemy'].includes(entry.battle.targetSide)
       )
         continue;
+      const point = entry.rally;
+      const [row, col] = point ? battle._boardTile(player, point.row, point.col) : [];
       agents.push({
+        rally: point ? { row, col, radius: point.radius } : null,
         key: entry.key,
         ownerId: player.playerId,
         bondId: entry.bondId,

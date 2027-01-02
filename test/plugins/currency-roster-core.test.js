@@ -137,7 +137,7 @@ test('the design roster is the only visible shop roster in its test version', (t
   assert.equal(new Set(roster.characters.map((c) => c.standalonePlugin)).size, 60);
   assert.ok(!Object.keys(data.chess).some((id) => id.startsWith('chess_x_currency_roster_test_')));
   assert.equal(data.bonds.bond_x_currency_protocol_chimera_garden.thresholds[1], 5);
-  assert.match(data.bonds.bond_x_currency_protocol_chimera_garden.desc, /【5名】/);
+  assert.match(data.bonds.bond_x_currency_protocol_chimera_garden.desc, /<5人口>/);
   for (const id of ['band_mech', 'band_pith']) {
     assert.match(data.bands[id].desc, /测试干员/);
     assert.match(data.bands[id].skills[0].desc, /测试干员/);
@@ -472,12 +472,15 @@ test('English content keeps the original character name and the roster garden th
     assert.match(testChessOptionLabel(option), /海瑟音/);
     assert.equal(resolveTestChessId(testChessOptionLabel(option), options), option.id);
   }
-  assert.match(store.get('bonds').bond_x_currency_protocol_chimera_garden.desc, /At 5 members/);
+  assert.match(store.get('bonds').bond_x_currency_protocol_chimera_garden.desc, /<5 Members>/);
   assert.doesNotMatch(store.get('bonds').bond_x_currency_protocol_chimera_garden.desc, /At 6 members/);
   const dependencyEnglish = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'plugins/currency-protocol/i18n/en.json'), 'utf8'),
   );
-  assert.match(dependencyEnglish.files.bonds.bond_x_currency_protocol_chimera_garden.desc, /At 6 members/);
+  assert.equal(
+    dependencyEnglish.files.bonds.bond_x_currency_protocol_chimera_garden.desc,
+    store.get('bonds').bond_x_currency_protocol_chimera_garden.desc,
+  );
 });
 
 test('test console grants a plugin character and fires its gain template', (t) => {

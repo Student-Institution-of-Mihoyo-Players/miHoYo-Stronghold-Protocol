@@ -2778,6 +2778,18 @@ function MatchScreen() {
       </div>`
     }
     ${
+      showPrep && !watchingOther && !pen && view
+        ? priv?.shop?.gardens
+            ?.filter((g) => g.active && g.rally)
+            .map(
+              (g) => html`
+        <${SpaceAnchorMarker} key=${g.bondId} gardenId=${g.bondId} view=${view} anchor=${g.rally} editable=${editable}
+          onOpen=${() => openBond(g.bondId, myId, 'strip')}
+          onReposition=${(tile) => actions.gardenRally(g.bondId, tile.row, tile.col)} />`,
+            )
+        : null
+    }
+    ${
       anchorVisible && view
         ? html`<${SpaceAnchorMarker} view=${view} anchor=${shownAnchor} editable=${editable}
       onOpen=${() => setDetail({ kind: 'spaceAnchor' })}

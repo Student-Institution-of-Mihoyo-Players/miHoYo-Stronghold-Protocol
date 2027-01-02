@@ -1,6 +1,36 @@
 // Data-driven Chimera shop state. A garden is declared on a bond record; species and
 // battle effects belong to content, while this module owns only the shared economy rules.
 
+import { BOND_LAYER_CAP, layerGainRoom } from '../../shared/constants.js';
+import { canPlace, parseKey, tileKey } from './board.js';
+
+export function freeGardenTile(ps, row, col) {
+  return (
+    canPlace(ps.deployMap(), 'melee', row, col) &&
+    !ps.board.has(tileKey(row, col)) &&
+    !ps.commandMarks?.some(
+      (m) =>
+        m.enemyId === 'enemy_9038_achest' && m.row === row && m.col === col && (m.persistent || m.round === ps.m.round),
+    )
+  );
+}
+
+// [ASSUMED] A rally point reserves one empty ground tile without using population.
+// Start near the middle so autoplay and players who leave it alone still get their companions.
+function syncRally(ps, state, active) {
+  if (!active) {
+    state.rally = null;
+    return;
+  }
+  if (state.rally && freeGardenTile(ps, state.rally.row, state.rally.col)) return;
+  const distance = ([r, c]) => Math.abs(r - 10.5) + Math.abs(c - 6);
+  const tile = [...ps.deployMap().keys()]
+    .map(parseKey)
+    .filter(([r, c]) => freeGardenTile(ps, r, c))
+    .sort((a, b) => distance(a) - distance(b))[0];
+  state.rally = tile ? { row: tile[0], col: tile[1] } : null;
+}
+
 export function gardenEntries(gd) {
   return gd.bondIds.flatMap((bondId) => {
     const config = gd.bond(bondId)?.garden;
@@ -85,10 +115,29 @@ export function drawGardenOverlays(ps, { rolled = false } = {}) {
   ps.dirty();
 }
 
-export function syncGardens(ps) {
+// Purchases are separate from character gain traits (gifts, repeated traits and merges).
+export function onGardenPurchase(ps, rec) {
+  for (const { bondId, config } of gardenEntries(ps.gd)) {
+    if (config.purchaseLayers && rec.bonds?.includes(bondId))
+      ps.addLayers(bondId, config.purchaseLayers, { reason: 'gardenPurchase', source: 'bond:' + bondId });
+  }
+}
+
+export function syncGardens(ps, battleGains = null) {
   for (const { bondId, config } of gardenEntries(ps.gd)) {
     const state = gardenState(ps, bondId);
-    const earned = Math.floor((ps.layers[bondId] ?? 0) / config.progressGoal);
+    if (config.rallyRadius && !battleGains) syncRally(ps, state, ps.bonds[bondId]?.active);
+    // Sample battle-only layers before conversion or expiry. Only the milestone high-water mark persists.
+    const band = battleGains && ps.bonds.bond_x_currency_protocol_girls_band;
+    const base = Math.max(ps.bonds[bondId]?.layers ?? 0, ps.layers[bondId] ?? 0);
+    const effective = Math.max(base, band?.active && band.tier === 2 ? band.layers : 0);
+    const cap = BOND_LAYER_CAP > 0 ? BOND_LAYER_CAP : Infinity;
+    const start = Math.min(cap, effective);
+    const temp = Math.min(1e4, Math.max(0, Math.floor(battleGains?.tempLayerGains?.[bondId] ?? 0)));
+    const gains = Math.max(0, Math.floor(battleGains?.layerGains?.[bondId] ?? 0));
+    // Only sample the effective count for rewards. Normal settlement still credits the real gains.
+    const total = start + layerGainRoom(start, gains + temp);
+    const earned = Math.floor(total / config.progressGoal);
     let added = 0;
     if (ps.bonds[bondId]?.active && earned > state.rewardsGranted) {
       added += earned - state.rewardsGranted;
@@ -118,6 +167,9 @@ export function claimGarden(ps, bondId, slot) {
   } else {
     state.overlays[slot] = null;
     state.rollOverlays[slot] = null;
+    // [ASSUMED] Free shop purchases grant layers. Milestone picks never feed themselves.
+    if (entry.config.purchaseLayers)
+      ps.addLayers(bondId, entry.config.purchaseLayers, { reason: 'chimeraPurchase', source: 'bond:' + bondId });
   }
   ps.dirty();
   return true;
@@ -173,7 +225,8 @@ export function gardenView(ps) {
     const species = config.species.map(speciesView);
     return {
       bondId,
-      progress: ps.layers[bondId] ?? 0,
+      ...(config.rallyRadius ? { rally: state.rally ? { ...state.rally, radius: config.rallyRadius } : null } : {}),
+      progress: ps.bonds[bondId]?.layers ?? ps.layers[bondId] ?? 0,
       goal: config.progressGoal,
       pending: state.pending,
       active: !!ps.bonds[bondId]?.active,
@@ -189,7 +242,8 @@ export function gardenBattleInput(ps) {
   const out = [];
   for (const { bondId, config } of gardenEntries(ps.gd)) {
     if (!ps.bonds[bondId]?.active) continue;
-    const inventory = gardenState(ps, bondId).inventory;
+    const { inventory, rally } = gardenState(ps, bondId);
+    if (config.rallyRadius && !rally) continue;
     for (const species of config.species) {
       const count = Math.min(32, Math.max(0, Math.trunc(inventory[species.id] ?? 0)));
       for (let i = 0; i < count; i++)
@@ -197,6 +251,7 @@ export function gardenBattleInput(ps) {
           key: `${bondId}:${species.id}:${i}`,
           bondId,
           speciesId: species.id,
+          ...(rally ? { rally: { ...rally, radius: config.rallyRadius } } : {}),
           visual: species.visual,
           battle: species.battle,
         });

@@ -346,6 +346,26 @@
   cursor: grab;
   touch-action: none;
 }
+.gm-garden-rally {
+  transform: translate(-50%, -50%);
+}
+.gm-garden-rally svg,
+.gm-garden-rally .bglyph {
+  position: absolute;
+  pointer-events: none;
+}
+.gm-garden-rally svg {
+  overflow: visible;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gm-garden-rally .bglyph {
+  left: 49%;
+  top: -6%;
+  width: 28%;
+  height: 28%;
+}
 .gm-space-anchor:active {
   cursor: grabbing;
 }

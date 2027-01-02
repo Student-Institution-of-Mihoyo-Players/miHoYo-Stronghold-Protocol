@@ -4,6 +4,7 @@
 // Installed on PlayerState.prototype by server/match/PlayerState.js (a method container: never instantiated; `this` is
 // the player state).
 
+import { freeGardenTile } from '../beastGarden.js';
 import { hasTraitFor } from '../operatorTraits.js';
 import { ERR } from '../../../shared/constants.js';
 import { msg, dn } from '../../../shared/i18n.js';
@@ -25,6 +26,17 @@ import { OK, fail, TEMP_SIZE } from './common.js';
 import { spaceAnchorLane, TRAILBLAZE_SILVER_RAIL_BOND } from '../../../shared/trailblazeSilverRail.js';
 
 export class PlayerPlacement {
+  placeGardenRally(bondId, row, col) {
+    const gate = this._gate();
+    if (gate) return gate;
+    const state = this.gardens[bondId];
+    if (!state?.rally || !this.bonds[bondId]?.active) return fail(ERR.BAD_TARGET);
+    if (!freeGardenTile(this, row, col)) return fail(ERR.BAD_TILE);
+    state.rally = { row, col };
+    this.dirty();
+    return OK;
+  }
+
   /** Reposition the free marker during preparation. It overlaps pieces and uses no deployment slot. */
   placeSpaceAnchor(row, col, dir) {
     const g = this._gate();
@@ -98,6 +110,7 @@ export class PlayerPlacement {
    * with its own owner).
    */
   _legal(piece, r, c, owner = null) {
+    if (Object.values(this.gardens ?? {}).some((g) => g.rally?.row === r && g.rally.col === c)) return false;
     if (!canPlace(this.deployMap(), this._placementOf(piece), r, c)) return false;
     // “模拟宝藏” (enemy_9038_achest): 并使所在格无法部署, while the mark still stands.
     const round = this.m.round;

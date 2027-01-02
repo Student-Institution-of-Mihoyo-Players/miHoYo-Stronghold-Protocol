@@ -25,7 +25,8 @@ The optional `b.snap.silverRailClocks` list contains `[playerId, seconds]` for e
 The optional `b.snap.silverRailDepartures` array lists distinct upcoming departure times in battle seconds. The client uses these times to cue the whistle. Each player contributes a time only while the cooldown is running. It restarts once all of that player's trains have cleared their lanes. The array is empty during transit if no other player has a pending departure, and omitted when no schedule exists.
 Each train emits `['fx', 'silverRailImpact', col, row, {}]` once on its first contact with an enemy, including a first contact by a carriage. A complete miss emits no impact.
 
-For Beast Garden, the owner receives `m.private.shop.gardens` (cumulative bond layers as progress, pending free picks, inventory, visible
+For Beast Garden, `g.gardenRally {bondId,row,col}` moves the active rally point to an empty ground tile during prep. The private garden entry carries `rally: {row,col,radius}` when placed. Battle input uses the same coordinates before field mapping.
+The owner receives `m.private.shop.gardens` (cumulative bond layers as progress, pending free picks, inventory, visible
 covers). `g.chimera {bondId, slot}` claims a cover; the underlying `shop.slots[slot]` stays untouched. Battle
 snapshots may include `chimeras` as `[key, ownerId, visual, x, y, moving, headingX, headingY]` display tuples. The heading
 points toward the next path tile while moving and may be absent when idle. These companions are

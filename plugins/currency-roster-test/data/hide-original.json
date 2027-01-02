@@ -3279,15 +3279,6 @@
         "descRaw"
       ],
       "value": "【优等生】\n<@autochess.dgreen>被动效果</>：第1回合获得1名测试干员。"
-    },
-    {
-      "op": "set",
-      "file": "bonds",
-      "id": "bond_x_currency_protocol_chimera_garden",
-      "path": [
-        "desc"
-      ],
-      "value": "【3名】首次激活和奇兽花园每累计40层时，在普通商店免费选择1只奇美拉。【5名】普通商店刷新时每个卡位有10%概率出现免费奇美拉。"
     }
   ]
 }

@@ -293,6 +293,7 @@ export function placementContext({
     field === 'bossL' || field === 'bossR' ? deploySets(stage, field, ov) : deploySets(effectiveStage(stage, ov));
   // “模拟宝藏” (enemy_9038_achest) occupies its tile: prepMapChars is the read-only preview, and that tile is not a deploy.
   const chestTiles = new Set();
+  for (const g of priv?.shop?.gardens ?? []) if (g.rally) chestTiles.add(tileKey(g.rally.row, g.rally.col));
   if (Array.isArray(priv?.prepMapChars)) {
     for (const u of priv.prepMapChars) {
       if (u && u.defId === 'enemy_9038_achest' && Number.isInteger(u.y) && Number.isInteger(u.x))

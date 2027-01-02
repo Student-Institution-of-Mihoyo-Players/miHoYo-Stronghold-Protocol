@@ -85,7 +85,6 @@ const REQUIRED = [
   'plugins/currency-roster-test/plugin.lock.json',
   'plugins/currency-roster-test/roster.json',
   'plugins/currency-roster-test/data/hide-original.json',
-  'plugins/currency-roster-test/i18n/en.json',
   'plugins/hsr-natasha/README.md',
   'plugins/hsr-natasha/plugin.json',
   'plugins/hsr-natasha/plugin.lock.json',

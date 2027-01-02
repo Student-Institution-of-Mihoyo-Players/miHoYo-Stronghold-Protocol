@@ -33,6 +33,9 @@ function validChimeraSpeech(speech) {
 function validGarden(g) {
   if (
     !object(g) ||
+    (g.rallyRadius != null && (!Number.isInteger(g.rallyRadius) || g.rallyRadius < 1 || g.rallyRadius > 4)) ||
+    (g.purchaseLayers != null &&
+      (!Number.isInteger(g.purchaseLayers) || g.purchaseLayers < 1 || g.purchaseLayers > 40)) ||
     !Number.isInteger(g.progressGoal) ||
     g.progressGoal < 1 ||
     g.progressGoal > 1000 ||

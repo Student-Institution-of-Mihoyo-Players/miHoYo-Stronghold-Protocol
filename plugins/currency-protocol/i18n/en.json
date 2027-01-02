@@ -5,7 +5,7 @@
     "bonds": {
       "bond_x_currency_protocol_chimera_garden": {
         "name": "Beast Garden",
-        "desc": "At 3 members, choose one free Chimera on first activation and every 40 Beast Garden layers. At 6 members, each shop slot has a 10% chance to offer a free Chimera on refresh."
+        "desc": "<3 Members>Deploy a Chimera Rally Point. At the start of battle, all Chimeras roam within its attack range, dealing DMG or applying effects based on stacks.\nGain 2 stacks each time you buy a 【Beast Garden】 member.\n<On first activation and every 40 stacks>Recruit 1 Chimera.\n<5 Members>Chimeras may appear in the shop. Buying them also grants stacks."
       },
       "bond_x_currency_protocol_damage_over_time": {
         "name": "DoT",

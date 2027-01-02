@@ -6,12 +6,14 @@
       "id": "bond_x_currency_protocol_chimera_garden",
       "value": {
         "name": "奇兽花园",
-        "desc": "【3名】首次激活和奇兽花园每累计40层时，在普通商店免费选择1只奇美拉。【6名】普通商店刷新时每个卡位有10%概率出现免费奇美拉。",
-        "thresholds": [3, 6],
+        "desc": "<3人口>可以部署「奇美拉集合点」。战斗开始时，召唤所有「奇美拉」在集合点攻击范围内游走，对敌人造成伤害或施加效果（受层数影响）。\n每次购买【奇兽花园】队员时，叠加2层。\n<首次激活羁绊时，或每叠加40层>招募一名「奇美拉」。\n<5人口>商店有概率刷到「奇美拉」，购买「奇美拉」也能叠加层数。",
+        "thresholds": [3, 5],
         "countMode": "BOARD",
         "isCore": true,
         "garden": {
           "progressGoal": 40,
+          "purchaseLayers": 2,
+          "rallyRadius": 2,
           "overlayTier": 2,
           "overlayChance": 0.1,
           "species": [
