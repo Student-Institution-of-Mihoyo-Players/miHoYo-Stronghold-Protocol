@@ -280,6 +280,18 @@ test('an aura that renews its status counts once until it lapses, a later applic
   assert.equal(stacks(foe), 2);
 });
 
+test('an aura that applies a one-tick debuff on every tick counts once', () => {
+  const h = battle([['u', 10, 3]]);
+  const u = h.unit('u');
+  hold(u);
+  const foe = h.spawn(WALL, { pos: [10, 4] });
+  for (let i = 0; i < 30; i++) {
+    h.b.applyStatus(foe, 'fragile', { source: u, value: 0.2, duration: 1 / 30 });
+    h.step(1);
+  }
+  assert.equal(stacks(foe), 1);
+});
+
 test('independent debuffs of one source count each, however close together', () => {
   const h = battle([['u', 10, 3]]);
   const u = h.unit('u');
@@ -287,10 +299,13 @@ test('independent debuffs of one source count each, however close together', () 
   const foe = h.spawn(WALL, { pos: [10, 4] });
   const stun = () => h.b.applyStatus(foe, 'stun', { source: u, duration: 0.2 });
   stun();
-  h.step(9);
-  assert.ok(!foe.findBuff('stun'), 'the first has run out');
-  stun();
-  assert.equal(stacks(foe), 2, 'short debuffs 0.3s apart');
+  // 6 ticks is the very tick a 0.2s stun runs out.
+  [6, 7, 9].forEach((ticks, i) => {
+    h.step(ticks);
+    assert.ok(!foe.findBuff('stun'), 'the last one has run out');
+    stun();
+    assert.equal(stacks(foe), i + 2, `0.2s stuns ${ticks} ticks apart`);
+  });
   const other = h.spawn(WALL, { pos: [10, 5] });
   for (let i = 0; i < 3; i++) {
     h.b.applyStatus(other, 'defDown', { source: u, value: 0.2, duration: 5 });

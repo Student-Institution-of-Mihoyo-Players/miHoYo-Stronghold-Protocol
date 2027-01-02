@@ -6,8 +6,10 @@ const MARK = `${ID}:crimson-knot`;
 // [ASSUMED] An aura keeps itself up by applying a debuff shorter than this again before it runs out (or a permanent one
 // again within this time). Only the first application of such a chain counts.
 const AURA = 1;
-// A renewal may come on the very tick the last application runs out.
-const SLACK = 1.5 / 30;
+const TICK = 1 / 30;
+// How long after its nominal end an application still counts as standing. An effect that has run out before the next
+// application was no aura, except one that lasts a single tick and is applied again on every tick.
+const slack = (duration) => (duration === Infinity ? 1.5 * TICK : duration < 1.5 * TICK ? 0.5 * TICK : -0.5 * TICK);
 
 const fielded = (unit) => unit.alive && unit.deployed;
 const stacksOn = (enemy) => enemy.findBuff(MARK)?.stacks ?? 0;
@@ -92,8 +94,8 @@ export default function setup(sp) {
             ends.delete(key);
             return false;
           }
-          ends.set(key, battle.time + Math.min(duration, AURA));
-          return end != null && battle.time < end + SLACK;
+          ends.set(key, battle.time + Math.min(duration, AURA) + slack(duration));
+          return end != null && battle.time < end;
         }
 
         battle.on(
