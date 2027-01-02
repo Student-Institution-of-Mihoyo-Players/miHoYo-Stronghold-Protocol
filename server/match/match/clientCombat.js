@@ -164,16 +164,12 @@ export class MatchClientCombat {
     return Math.min(HARD_CAP_SECONDS, f.spec.timeLimit + (f.timeExtended || 0));
   }
 
-  /** Adopt a verified countdown extension on a field and advance its result deadline and the match countdown. */
+  /** Advance the match countdown using the server simulation's extension. */
   _syncFieldExtension(f, extended) {
     if (!f || !f.cc || !(f.spec?.timeLimit > 0)) return;
     const next = Math.max(0, Math.min(f.maxTimeExtension || 0, Number(extended) || 0));
     if (next <= (f.timeExtended || 0) + 1e-9) return;
     f.timeExtended = next;
-    if (f.mode === 'client' && !f.done && !f.verifyJob && f.kind !== 'boss' && f.kind !== 'hidden') {
-      if (this.paused) f.rearmDeadline = true;
-      else this._armDeadline(f);
-    }
     if (!this.sched.instant && this.deadline > 0 && (this.phase === PHASE.COMBAT || this.phase === PHASE.UNITE)) {
       let want = this.deadline;
       for (const field of this.fields) {
@@ -343,7 +339,7 @@ export class MatchClientCombat {
       f.resultSource = 'server';
       f.timeline = run.timeline;
       f.endGt = Number(run.battle.time) || 0;
-      this._syncFieldExtension(f, run.battle?.timeLimitExtended);
+      this._syncFieldExtension(f, run.result.timeExtended);
       this._armRelease(f);
     };
     const sliceCtl = testSlice(this);

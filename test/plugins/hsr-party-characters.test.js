@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
+import { resultDigest } from '../../server/sim/spec.js';
 import { ROOT } from '../../server/data.js';
 import { createPluginRegistry } from '../../server/plugins/registry.js';
 import { packPlugin } from '../../server/plugins/pack.js';
@@ -2207,8 +2208,7 @@ test('Xueyi and Jade do not cast on out-of-range blocked enemies, but cast once 
 });
 
 test('Xueyi multiple non-overlapping casts sync result validation, match deadlines and bot rehearsal', (t) => {
-  // 1) Actual client-side combat match with paced SimClient and SP_VERIFY=all: two+ non-overlapping 3s casts push
-  //    a 60s round beyond 65s without rejecting the client result or prematurely triggering server takeover.
+  // Run the server job in scheduled slices so reports can arrive before its first tick.
   const h = makeMatch({
     data: built.data,
     rules: built.rules,
@@ -2216,6 +2216,7 @@ test('Xueyi multiple non-overlapping casts sync result validation, match deadlin
     modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
     clientCombat: true,
     pace: 'paced',
+    headlessSliceMs: 8,
     verify: 'all',
     instant: false,
     test: true,
@@ -2239,17 +2240,31 @@ test('Xueyi multiple non-overlapping casts sync result validation, match deadlin
   const baseDeadline = h.m.deadline;
   assert.ok(baseDeadline > 0);
   const f = h.m.fields[0];
+  assert.equal(f.mode, 'server');
+  assert.equal(f.authority, null);
+  h.m._onProgress(ps, { battleId: f.battleId, gt: 0, timeExtended: 23 });
+  h.m._onResult(ps, { battleId: f.battleId, result: { time: 0, timeExtended: 23, perPlayer: {} } });
+  assert.equal(h.m.deadline, baseDeadline);
+  assert.equal(f.timeExtended, 0);
+  assert.equal(f.done, false);
   h.sched.advance(25_000);
-  assert.ok(h.m.deadline > baseDeadline, 'client-side match deadline advanced during Xueyi casts');
+  assert.ok(h.m.deadline > baseDeadline, 'server casts advanced the match deadline');
   h.sched.advance(95_000);
-  assert.equal(f.done, true, 'client-side Xueyi battle finished');
-  assert.equal(f.resultSource, 'client', 'client result accepted (no takeover)');
-  assert.equal(h.m.verifyStats.rejected, 0, 'result validator accepted extended battle');
-  assert.equal(h.m.verifyStats.takeovers, 0, 'deadline extended with Xueyi casts');
+  assert.equal(f.done, true);
+  assert.equal(f.resultSource, 'server');
+  assert.equal(h.m.verifyStats.rejected, 0);
+  assert.equal(h.m.verifyStats.takeovers, 0);
   assert.ok(f.result.time >= 66, `expected >= 66s battle, got ${f.result.time}`);
   assert.ok(f.result.timeExtended >= 6, `expected >= 6s extension, got ${f.result.timeExtended}`);
   assert.ok(f.timeExtended >= 6, 'field tracked synchronized countdown extension');
-  assert.ok(h.m.verifyStats.checked >= 1, 'SP_VERIFY=all re-simulated and matched client');
+  assert.notEqual(
+    resultDigest(f.result).hash,
+    resultDigest({ ...f.result, timeExtended: f.result.timeExtended + 1 }).hash,
+  );
+  assert.equal(
+    validateClientResult(f.spec, f.result, { gd: h.m.gd }).reason,
+    'countdown locks require server authority',
+  );
   // Forged extensions must still be rejected.
   const noXueyiSpec = { ...f.spec, players: [{ ...f.spec.players[0], units: [] }] };
   assert.equal(validateClientResult(noXueyiSpec, { ...f.result, time: 66, timeExtended: 6 }, { gd: h.m.gd }).ok, false);

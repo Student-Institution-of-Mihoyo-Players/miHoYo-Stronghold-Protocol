@@ -429,7 +429,9 @@ export function resultDigest(result) {
         );
       return row;
     });
-  const json = JSON.stringify([res.reason ?? null, r4(res.time), res.killed | 0, res.total | 0, players]);
+  const tuple = [res.reason ?? null, r4(res.time), res.killed | 0, res.total | 0, players];
+  if (res.timeExtended) tuple.push(r4(res.timeExtended));
+  const json = JSON.stringify(tuple);
   let h = 2166136261;
   for (let i = 0; i < json.length; i++) {
     h ^= json.charCodeAt(i);

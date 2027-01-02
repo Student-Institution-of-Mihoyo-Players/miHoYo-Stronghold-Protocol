@@ -41,6 +41,8 @@ import { requiresTraitLayerAuthority } from './operatorTraits.js';
 
 /** Keep field assignment and result validation in sync, even with SP_VERIFY=off. */
 export function serverAuthorityReason(spec, gd) {
+  // Only the simulation can establish when a countdown lock was actually cast.
+  if (countdownExtensionAllowance(spec, gd) > 0) return 'countdown locks require server authority';
   if (requiresTraitLayerAuthority(spec, gd)) return 'trait layers require server authority';
   // Only the full battle result records Special Bounty kills, including re-entry in joint defense.
   if (spec?.spawns?.some((s) => s?.tag === 'bounty' && s.mods?.hunterReward))
