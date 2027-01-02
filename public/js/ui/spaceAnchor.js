@@ -47,23 +47,23 @@ export function RailClock({ prep, clocks, playerId }) {
 const DIR_DEGREES = { UP: -90, RIGHT: 0, DOWN: 90, LEFT: 180 };
 const TARGET_STYLE = Object.freeze({ group: 'spaceAnchorTarget', color: 0xffffff, fill: 0.22, line: 1 });
 
-function highlightTarget(view, tile, radius = 0) {
-  if (radius) {
-    const tiles = [];
-    if (tile)
-      for (let row = tile.row - radius; row <= tile.row + radius; row++)
-        for (let col = tile.col - radius; col <= tile.col + radius; col++)
-          if (
-            row >= GEO.NORMAL_RECT.r0 &&
-            row <= GEO.NORMAL_RECT.r1 &&
-            col >= GEO.NORMAL_RECT.c0 &&
-            col <= GEO.NORMAL_RECT.c1
-          )
-            tiles.push([row, col]);
-    view?.highlightTiles?.(tiles, { group: 'gardenRally', color: 0x70edcc, fill: 0.22, line: 1 });
-    return;
-  }
+export function highlightTarget(view, tile, radius = 0) {
   try {
+    if (radius) {
+      const tiles = [];
+      if (tile)
+        for (let row = tile.row - radius; row <= tile.row + radius; row++)
+          for (let col = tile.col - radius; col <= tile.col + radius; col++)
+            if (
+              row >= GEO.NORMAL_RECT.r0 &&
+              row <= GEO.NORMAL_RECT.r1 &&
+              col >= GEO.NORMAL_RECT.c0 &&
+              col <= GEO.NORMAL_RECT.c1
+            )
+              tiles.push([row, col]);
+      view?.highlightTiles?.(tiles, { group: 'gardenRally', color: 0x70edcc, fill: 0.22, line: 1 });
+      return;
+    }
     view?.highlightTiles?.(tile ? [[tile.row, tile.col]] : [], TARGET_STYLE);
   } catch {
     // The marker still works if a field renderer has no tile-highlighting hook.
@@ -193,7 +193,7 @@ function GardenRally({ bondId, screen }) {
 }
 
 export function SpaceAnchorMarker({ view, anchor, editable, onOpen, onReposition, gardenId = null }) {
-  const radius = gardenId ? anchor.radius : 0;
+  const radius = gardenId ? (anchor?.radius ?? 0) : 0;
   const label = gardenId ? t('奇美拉集合点') : t('界域定锚');
   const g = useTileScreen(view, anchor?.row, anchor?.col);
   const press = useRef(null);

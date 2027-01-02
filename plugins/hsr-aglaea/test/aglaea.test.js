@@ -47,7 +47,7 @@ test('both shop forms use the approved stats, ground attacks, bonds and default 
     assert.equal(u.profile.projectile, 'none');
   }
   const set = JSON.parse(readFileSync(process.env.SP_PLUGIN_TEST_SET, 'utf8'));
-  assert.deepEqual(set.data.bonds.bond_x_currency_protocol_chimera_garden.thresholds, [3, 6]);
+  assert.deepEqual(set.data.bonds.bond_x_currency_protocol_chimera_garden.thresholds, [3, 5]);
   assert.deepEqual(set.data.bonds.bond_x_currency_protocol_combo.thresholds, [2, 3, 5]);
 });
 

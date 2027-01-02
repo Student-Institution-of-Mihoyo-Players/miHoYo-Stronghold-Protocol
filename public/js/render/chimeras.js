@@ -1,5 +1,6 @@
 // Render-only companions. The sim publishes positions; this view never affects targeting or occupancy.
 import { unitDepthKey } from './units.js';
+import { chimeraRoamComponent } from '../../../shared/chimeraRoam.js';
 
 /** Resolve a line in the viewer's language, using a supplied English line until its translation is known. */
 export function chimeraSpeechLine(lines, lang, index = 0, roll = null) {
@@ -21,55 +22,28 @@ const neighbors = [
   [0, -1],
 ];
 
-function largestComponent(tiles) {
-  const seen = new Set(),
-    allowed = new Set(tiles.map(([r, c]) => tileKey(r, c)));
-  let largest = new Set();
-  for (const [row, col] of tiles) {
-    const start = tileKey(row, col);
-    if (seen.has(start)) continue;
-    const queue = [[row, col]],
-      component = new Set([start]);
-    seen.add(start);
-    for (let i = 0; i < queue.length; i++) {
-      const [r, c] = queue[i];
-      for (const [dr, dc] of neighbors) {
-        const key = tileKey(r + dr, c + dc);
-        if (!allowed.has(key) || seen.has(key)) continue;
-        seen.add(key);
-        component.add(key);
-        queue.push([r + dr, c + dc]);
-      }
-    }
-    if (component.size > largest.size) largest = component;
-  }
-  return largest;
-}
-
 /** Local, cosmetic prep-board motion; the match state and board occupancy remain authoritative. */
 export class PrepChimeraRoam {
   constructor(random = Math.random) {
     this.random = random;
     this.agents = new Map();
-    this.tiles = new Set();
-    this.destinations = new Set();
     this.time = 0;
   }
 
   setState(gardens, tiles, destinations = tiles) {
-    const point = gardens?.find((g) => g.active && g.rally)?.rally;
-    if (point) {
-      const inside = ([r, c]) => Math.abs(r - point.row) <= point.radius && Math.abs(c - point.col) <= point.radius;
-      tiles = tiles.filter(inside);
-      destinations = destinations.filter(inside);
-    }
-    this.tiles = largestComponent(tiles);
-    this.destinations = new Set(destinations.map(([r, c]) => tileKey(r, c)).filter((key) => this.tiles.has(key)));
-    const starts = (destinations.length ? destinations : tiles).filter(([r, c]) => this.tiles.has(tileKey(r, c)));
-    if (!starts.length) starts.push(...tiles.filter(([r, c]) => this.tiles.has(tileKey(r, c))));
     const seen = new Set();
     for (const garden of gardens ?? []) {
       if (!garden?.active || garden.rally === null) continue;
+      const point = garden.rally;
+      const inside = ([r, c]) =>
+        !point || (Math.abs(r - point.row) <= point.radius && Math.abs(c - point.col) <= point.radius);
+      const localTiles = tiles.filter(inside);
+      const component = chimeraRoamComponent(localTiles, point);
+      const localDestinations = destinations.filter(([r, c]) => component.has(tileKey(r, c)));
+      const destinationKeys = new Set(localDestinations.map(([r, c]) => tileKey(r, c)));
+      const starts = localDestinations.length
+        ? localDestinations
+        : localTiles.filter(([r, c]) => component.has(tileKey(r, c)));
       for (const species of garden.species ?? []) {
         const count = Math.min(32, Math.max(0, Math.trunc(garden.inventory?.[species.id] ?? 0)));
         for (let i = 0; i < count; i++) {
@@ -91,12 +65,14 @@ export class PrepChimeraRoam {
             };
             this.agents.set(key, agent);
           }
-          if (agent.path.some(([r, c]) => !this.tiles.has(tileKey(r, c)))) agent.path = [];
+          agent.tiles = component;
+          agent.destinations = destinationKeys;
+          if (agent.path.some(([r, c]) => !agent.tiles.has(tileKey(r, c)))) agent.path = [];
           agent.visual = species.visual;
           agent.roam = species.roam ?? {};
           agent.speech = species.speech ?? {};
           if (agent.nextIdleAt === Infinity && agent.speech.idle) agent.nextIdleAt = this.time + this.idleDelay(agent);
-          if (!this.tiles.has(tileKey(Math.round(agent.y), Math.round(agent.x)))) {
+          if (!agent.tiles.has(tileKey(Math.round(agent.y), Math.round(agent.x)))) {
             const start = starts[0];
             if (start) {
               agent.y = start[0];
@@ -112,8 +88,6 @@ export class PrepChimeraRoam {
 
   clear() {
     this.agents.clear();
-    this.tiles.clear();
-    this.destinations.clear();
   }
 
   idleDelay(agent) {
@@ -141,12 +115,12 @@ export class PrepChimeraRoam {
         const nr = r + dr,
           nc = c + dc,
           key = tileKey(nr, nc);
-        if (!this.tiles.has(key) || prev.has(key)) continue;
+        if (!agent.tiles.has(key) || prev.has(key)) continue;
         prev.set(key, tileKey(r, c));
         queue.push([nr, nc]);
       }
     }
-    const destinations = queue.slice(1).filter(([r, c]) => this.destinations.has(tileKey(r, c)));
+    const destinations = queue.slice(1).filter(([r, c]) => agent.destinations.has(tileKey(r, c)));
     const choices = destinations.length ? destinations : queue.slice(1);
     if (!choices.length) return [];
     const [r, c] = choices[Math.floor(this.random() * choices.length)];
@@ -173,7 +147,7 @@ export class PrepChimeraRoam {
       let budget = (agent.roam.moveSpeed ?? 1.6) * Math.max(0, dt);
       while (agent.path.length && budget > 0) {
         const [r, c] = agent.path[0];
-        if (!this.tiles.has(tileKey(r, c))) {
+        if (!agent.tiles.has(tileKey(r, c))) {
           agent.path = [];
           break;
         }

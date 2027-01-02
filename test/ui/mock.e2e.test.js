@@ -114,6 +114,59 @@ describe(
       }
     });
 
+    test('rally marker survives renderer errors and an absent anchor', async () => {
+      const page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        // A same-origin blank probe, without the asset-heavy match mock.
+        await page.goto(base + '/healthz');
+        const result = await page.evaluate(async () => {
+          const { h, render } = await import('/vendor/preact.module.js');
+          const { SpaceAnchorMarker } = await import('/js/ui/spaceAnchor.js');
+          const host = document.createElement('div');
+          document.body.append(host);
+          const calls = [];
+          const view = {
+            tileScreen(row, col) {
+              return { x: col * 40, y: row * 40, s: 40 };
+            },
+            highlightTiles(tiles, style) {
+              calls.push([tiles.length, style.group]);
+              throw Error('renderer disposed');
+            },
+          };
+          const props = {
+            view,
+            gardenId: 'bond_x_currency_protocol_chimera_garden',
+            editable: true,
+            onOpen() {},
+            onReposition() {},
+          };
+          render(h(SpaceAnchorMarker, { ...props, anchor: null }), host);
+          const initiallyHidden = !host.querySelector('button');
+          render(h(SpaceAnchorMarker, { ...props, anchor: { row: 10, col: 5, radius: 2 } }), host);
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          const button = host.querySelector('button');
+          button.dispatchEvent(new PointerEvent('pointerenter'));
+          button.dispatchEvent(new PointerEvent('pointerleave'));
+          render(h(SpaceAnchorMarker, { ...props, anchor: null }), host);
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          const hiddenAgain = !host.querySelector('button');
+          render(null, host);
+          host.remove();
+          return { initiallyHidden, hiddenAgain, calls };
+        });
+        assert.equal(result.initiallyHidden, true);
+        assert.equal(result.hiddenAgain, true);
+        assert.ok(result.calls.some(([n, group]) => n === 20 && group === 'gardenRally'));
+        assert.ok(result.calls.some(([n, group]) => n === 0 && group === 'gardenRally'));
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+
     async function open(query, { w = 1920, h = 1080, render = RENDER, touch = false } = {}) {
       const page = await browser.newPage();
       await page.setViewport(

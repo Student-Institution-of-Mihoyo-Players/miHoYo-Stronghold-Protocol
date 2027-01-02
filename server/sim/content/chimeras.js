@@ -1,5 +1,7 @@
 // Non-combat roaming companions supplied by a bond's data. They do not join
 // Battle.units, occupancy, blocking, targeting, HP, or deployment accounting.
+import { chimeraRoamComponent } from '../../../shared/chimeraRoam.js';
+
 const STEPS = [
   [1, 0],
   [0, 1],
@@ -167,21 +169,29 @@ function release(battle, agent) {
 
 function spawnTile(battle, agent) {
   const allies = battle.allies(agent.ownerId).filter((u) => u.alive && u.deployed);
+  const rect = battle.grid.rect ?? battle.rect;
+  let field = [];
+  if (rect)
+    for (let r = rect.r0; r <= rect.r1; r++)
+      for (let c = rect.c0; c <= rect.c1; c++) if (inside(agent, r, c)) field.push([r, c]);
+  const component = agent.rally
+    ? chimeraRoamComponent(
+        field.filter(([r, c]) => canEnter(battle.grid, r, c)),
+        agent.rally,
+      )
+    : null;
+  const reachable = ([r, c]) => !component || component.has(tileKey(r, c));
+  field = field.filter(reachable);
   const nearby = allies
     .flatMap((u) => {
       const r = Math.round(u.y),
         c = Math.round(u.x);
       return [[r, c], ...STEPS.map(([dr, dc]) => [r + dr, c + dc])];
     })
-    .filter(([r, c]) => inside(agent, r, c));
+    .filter(reachable);
   const free = ([r, c]) => !occupied(battle, agent.ownerId, r, c) && !companionAt(battle, agent, r, c);
   const near = nearby.find(([r, c]) => canEnter(battle.grid, r, c) && visibleStop(battle.grid, r, c) && free([r, c]));
   if (near) return near;
-  const rect = battle.grid.rect ?? battle.rect;
-  const field = [];
-  if (rect)
-    for (let r = rect.r0; r <= rect.r1; r++)
-      for (let c = rect.c0; c <= rect.c1; c++) if (inside(agent, r, c)) field.push([r, c]);
   field.sort((a, b) => {
     const distance = ([r, c]) =>
       allies.length ? Math.min(...allies.map((u) => Math.abs(u.y - r) + Math.abs(u.x - c))) : 0;

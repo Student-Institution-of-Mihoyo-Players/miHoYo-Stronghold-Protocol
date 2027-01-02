@@ -1,7 +1,7 @@
 // Data-driven Chimera shop state. A garden is declared on a bond record; species and
 // battle effects belong to content, while this module owns only the shared economy rules.
 
-import { layerGainRoom } from '../../shared/constants.js';
+import { BOND_LAYER_CAP, layerGainRoom } from '../../shared/constants.js';
 import { canPlace, parseKey, tileKey } from './board.js';
 
 export function freeGardenTile(ps, row, col) {
@@ -129,13 +129,14 @@ export function syncGardens(ps, battleGains = null) {
     if (config.rallyRadius && !battleGains) syncRally(ps, state, ps.bonds[bondId]?.active);
     // Sample battle-only layers before conversion or expiry. Only the milestone high-water mark persists.
     const band = battleGains && ps.bonds.bond_x_currency_protocol_girls_band;
-    const initial = ps.bonds[bondId]?.layers ?? ps.layers[bondId] ?? 0;
-    const ensemble = band?.active && band.tier === 2 ? Math.max(0, band.layers - initial) : 0;
-    const total =
-      Math.max(initial, ps.layers[bondId] ?? 0) +
-      ensemble +
-      Math.min(1e4, Math.max(0, Math.floor(battleGains?.tempLayerGains?.[bondId] ?? 0))) +
-      layerGainRoom(initial, Math.floor(battleGains?.layerGains?.[bondId] ?? 0));
+    const base = Math.max(ps.bonds[bondId]?.layers ?? 0, ps.layers[bondId] ?? 0);
+    const effective = Math.max(base, band?.active && band.tier === 2 ? band.layers : 0);
+    const cap = BOND_LAYER_CAP > 0 ? BOND_LAYER_CAP : Infinity;
+    const start = Math.min(cap, effective);
+    const temp = Math.min(1e4, Math.max(0, Math.floor(battleGains?.tempLayerGains?.[bondId] ?? 0)));
+    const gains = Math.max(0, Math.floor(battleGains?.layerGains?.[bondId] ?? 0));
+    // Only sample the effective count for rewards. Normal settlement still credits the real gains.
+    const total = start + layerGainRoom(start, gains + temp);
     const earned = Math.floor(total / config.progressGoal);
     let added = 0;
     if (ps.bonds[bondId]?.active && earned > state.rewardsGranted) {

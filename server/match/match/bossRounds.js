@@ -6,6 +6,7 @@
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
 import { settleElation } from '../elation.js';
+import { syncGardens } from '../beastGarden.js';
 import { PHASE, GEO } from '../../../shared/constants.js';
 import { createRng, deriveSeed } from '../../sim/rng.js';
 import { creditedKillsOf } from '../../sim/spec.js';
@@ -700,6 +701,11 @@ export class MatchBoss {
     // the end condition the server registered first decides (client-side combat: _endFinal — pool 0 → victory, team LP 0
     // → defeat); a boss field's final result may never turn a defeat into a victory (user playtest #6 item 5)
     const victory = this._finalEnding ? this._finalEnding === 'cleared' : this.bossPool.hp <= 0;
+    const eligible =
+      !hidden &&
+      victory &&
+      !!this.hiddenBossId &&
+      hiddenEligible(this.gd, { layerSum: this.hiddenLayerSum, teamLp: this.teamLp });
     for (const f of this.fields) {
       const res = resultOf(f);
       this._collectSimErrors(f, res);
@@ -709,6 +715,8 @@ export class MatchBoss {
         const ps = this.players.get(pid);
         if (pp) this.lastResults.set(pid, pp);
         if (pp && ps) {
+          // Sample the temporary floor before any settlement hooks can recompute bonds.
+          if (eligible && !res.synthetic) syncGardens(ps, pp);
           if (pp.quintetCasts != null) ps.quintetCasts = pp.quintetCasts;
           ps.stats.dmgDealt += Number(pp.damageDealt) || 0;
           ps.stats.kills += Number(pp.killed) || 0;
@@ -737,10 +745,6 @@ export class MatchBoss {
     this.markPublic();
     this.runner = null;
     if (!hidden) {
-      const eligible =
-        victory &&
-        !!this.hiddenBossId &&
-        hiddenEligible(this.gd, { layerSum: this.hiddenLayerSum, teamLp: this.teamLp });
       this.later(this.scaled(DELAYS.SETTLE), () => {
         if (eligible) {
           this.hiddenReached = true;

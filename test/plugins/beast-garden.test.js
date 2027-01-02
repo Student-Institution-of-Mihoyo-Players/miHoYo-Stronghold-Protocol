@@ -12,6 +12,9 @@ import {
   resizeGardenOverlays,
   syncGardens,
 } from '../../server/match/beastGarden.js';
+import { PHASE } from '../../shared/constants.js';
+import { syntheticResult } from '../../server/match/fields.js';
+import { highlightTarget } from '../../public/js/ui/spaceAnchor.js';
 import { createRng } from '../../server/sim/rng.js';
 import { installChimeras } from '../../server/sim/content/chimeras.js';
 import { DATA, makeMatch, give, legalTileFor } from '../match/harness.js';
@@ -109,6 +112,67 @@ test('prep roaming follows the repositioned point and waits when there is no fre
   garden.rally = null;
   roam.setState([garden], tiles);
   assert.deepEqual(roam.entries(), []);
+});
+
+test('prep gardens keep independent rally components, including after one point moves', () => {
+  const roam = new PrepChimeraRoam(() => 0);
+  const garden = (id, col) => ({
+    bondId: id,
+    active: true,
+    inventory: { talker: 1 },
+    species: config.species,
+    rally: { row: 10, col, radius: 2 },
+  });
+  const a = garden('a', 2),
+    b = garden('b', 8);
+  const tiles = [
+    [10, 0],
+    [10, 1],
+    [10, 2],
+    [10, 4],
+    [11, 4],
+    [12, 4],
+    [12, 3],
+    [10, 6],
+    [10, 7],
+    [10, 8],
+  ];
+  roam.setState([a, b], tiles);
+  const agentA = roam.agents.get('a:talker:0'),
+    agentB = roam.agents.get('b:talker:0');
+  assert.deepEqual([...agentA.tiles].sort(), ['10,0', '10,1', '10,2']);
+  assert.deepEqual([...agentB.tiles].sort(), ['10,6', '10,7', '10,8']);
+  for (let i = 0; i < 12; i++) {
+    roam.tick(0.25);
+    assert.ok(agentA.x <= 2);
+    assert.ok(agentB.x >= 6);
+  }
+  a.rally.col = 4;
+  const prevX = agentB.x;
+  roam.setState([a, b], tiles);
+  assert.equal(agentB.x, prevX, 'moving one rally cannot reset the other garden');
+  assert.ok(agentA.tiles.has('10,4'));
+  assert.ok(!agentA.tiles.has('10,2'));
+  roam.setState([a, b], []);
+  assert.equal(roam.entries().length, 0);
+});
+
+test('rally range highlighting tolerates missing or throwing renderer hooks', () => {
+  const calls = [];
+  const view = {
+    highlightTiles(tiles, style) {
+      calls.push([tiles, style.group]);
+      throw Error('renderer disposed');
+    },
+  };
+  assert.doesNotThrow(() => highlightTarget(view, { row: 10, col: 5 }, 2));
+  assert.equal(calls[0][0].length, 20, 'normal rectangle clips the 5x5 square');
+  assert.equal(calls[0][1], 'gardenRally');
+  assert.doesNotThrow(() => highlightTarget(view, null, 2));
+  assert.deepEqual(calls[1], [[], 'gardenRally']);
+  assert.doesNotThrow(() => highlightTarget(view, { row: 10, col: 5 }));
+  assert.equal(calls[2][1], 'spaceAnchorTarget');
+  assert.doesNotThrow(() => highlightTarget(null, null, 2));
 });
 
 test('a speech bubble stays attached to its moving companion', () => {
@@ -232,7 +296,11 @@ test('prep roaming can cross a visually sheltered low tile to reach a distant go
       [12, 0],
     ],
   );
-  assert.equal(roam.tiles.has('12,0'), false, 'a small isolated pocket is not chosen for roaming');
+  assert.equal(
+    roam.agents.values().next().value.tiles.has('12,0'),
+    false,
+    'a small isolated pocket is not chosen for roaming',
+  );
 });
 const config = {
   progressGoal: 40,
@@ -294,6 +362,74 @@ test('temporary garden thresholds are paid once across deployment, ensemble and 
   assert.equal(ps.layers[bondId], 40);
   syncGardens(ps, { layerGains: { [bondId]: 2 } });
   assert.equal(state.pending, 3);
+});
+
+test('garden milestone sampling respects the live cap while real and temporary gains stay separate', () => {
+  const ps = player();
+  ps.layers[bondId] = 20;
+  const bond = (ps.bonds[bondId] = { active: true, tier: 1, layers: 20 });
+  const band = (ps.bonds.bond_x_currency_protocol_girls_band = { active: true, tier: 2, layers: 980 });
+  syncGardens(ps);
+  syncGardens(ps, { layerGains: { [bondId]: 40 } });
+  const state = gardenState(ps, bondId);
+  assert.equal(state.rewardsGranted, 24);
+  assert.equal(state.pending, 25, '24 milestones plus first activation, not the fictional 1000-layer milestone');
+  assert.equal(ps.layers[bondId], 20, 'sampling must not mutate persistent layers');
+  ps.layers[bondId] = bond.layers = 60; // real settlement still credits all 40 layers
+  syncGardens(ps, { tempLayerGains: { [bondId]: 40 } });
+  assert.equal(state.rewardsGranted, 24, 'temporary layers cannot bypass the cap');
+  band.active = false;
+  syncGardens(ps);
+  assert.equal(state.pending, 25, 'the high-water mark survives expiry');
+});
+
+test('Final Assault settles temporary garden milestones only from real results leading to Hidden Core prep', () => {
+  for (const [synthetic, nextPrep] of [
+    [false, true],
+    [true, true],
+    [false, false],
+  ]) {
+    const data = structuredClone(DATA),
+      id = 'victoriaShip';
+    data.bonds[id].garden = config;
+    data.bonds[id].thresholds = [1, 2];
+    const h = makeMatch({ mode: 'coop', difficulty: 'HARD', humans: 4, data, fake: true }).start();
+    try {
+      h.drive(() => h.m.phase === PHASE.PREP && h.m.round === 14);
+      const m = h.m,
+        ps = h.ps('p_0');
+      for (const p of m.order) {
+        p.bondCountBonus.yanShip = 3;
+        p.layers.yanShip = 400;
+        p.recompute();
+      }
+      const member = data.bonds[id].members[0];
+      give(m, ps, member, 'board', legalTileFor(m, ps, member));
+      ps.layers[id] = 20;
+      ps.recompute();
+      const state = gardenState(ps, id);
+      assert.equal(state.pending, 1);
+      assert.ok(h.drive(() => m.phase === PHASE.FINAL_ASSAULT));
+      const before = ps.layers[id];
+      // The snapshot entering this battle contains Full Ensemble's temporary floor.
+      ps.bonds.bond_x_currency_protocol_girls_band = { active: true, tier: 2, layers: 80 };
+      if (synthetic) for (const f of m.fields) f.battle.result = () => syntheticResult(f.players);
+      if (!nextPrep) m.hiddenLayerSum = 0;
+      m._finalEnding = 'cleared';
+      m.bossPool.hp = 0;
+      m.runner.forceAll('cleared');
+      assert.equal(ps.layers[id], before, 'milestone sampling cannot add the temporary floor to persistent layers');
+      if (nextPrep) assert.ok(h.drive(() => m.phase === PHASE.PREP && m.round === 15));
+      const rewards = !synthetic && nextPrep ? 2 : 0;
+      assert.equal(state.rewardsGranted, rewards);
+      assert.equal(state.pending, 1 + rewards);
+      assert.ok(ps.layers[id] < 40, 'ordinary prep grants remain below the first milestone');
+      ps.recompute();
+      assert.equal(state.pending, 1 + rewards, 'the next prep cannot re-award these thresholds');
+    } finally {
+      h.m.dispose();
+    }
+  }
 });
 
 test('first activation grants once; rewards cover every slot then reveal exact original cards', () => {
@@ -543,6 +679,70 @@ test('battle companion crosses occupied tiles and applies a refreshable 3x3 buff
   assert.ok(speeches.some((e) => e.name === 'chimeraSpeech' && e.payload.lines?.en?.[0] === 'Moving'));
   events.battleEnd({ result: {} });
   assert.ok(speeches.some((e) => e.payload.lines?.en?.[0] === 'After battle'));
+});
+
+test('battle companions spawn on the rally component even when a closer ally is in an isolated pocket', () => {
+  const hooks = {},
+    buffs = [];
+  const tiles = [
+    [2, 0],
+    [2, 1],
+    [2, 2],
+    [2, 4],
+    [3, 4],
+    [4, 4],
+    [4, 3],
+  ];
+  const passable = new Set(tiles.map((p) => p.join(',')));
+  const allies = [
+    { id: 1, ownerId: 'p1', x: 4, y: 3, alive: true, deployed: true },
+    { id: 2, ownerId: 'p1', x: 0, y: 2, alive: true, deployed: true },
+  ];
+  const rally = { row: 2, col: 2, radius: 2 };
+  const battle = {
+    time: 0,
+    players: [
+      {
+        playerId: 'p1',
+        input: {
+          chimeras: [
+            {
+              key: 'a',
+              bondId,
+              speciesId: 'talker',
+              rally,
+              visual: config.species[0].visual,
+              battle: config.species[0].battle,
+            },
+          ],
+        },
+      },
+    ],
+    grid: { rect: { r0: 0, r1: 4, c0: 0, c1: 4 }, groundPassable: (r, c) => passable.has([r, c].join(',')) },
+    units: allies,
+    allies: () => allies,
+    aliveEnemies: () => [],
+    _boardTile: (_player, row, col) => [row, col],
+    on(name, fn) {
+      hooks[name] = fn;
+    },
+    fx() {},
+    addBuff(unit) {
+      buffs.push(unit.id);
+    },
+  };
+  installChimeras(battle);
+  hooks.tick({ dt: 0.1 });
+  const agent = battle.chimeraAgents[0];
+  assert.equal(agent.ready, true);
+  assert.ok(agent.x <= 2, 'must not start beside the first ally across the impassable gap');
+  for (let i = 1; i <= 30; i++) {
+    battle.time = i * 0.1;
+    hooks.tick({ dt: 0.1 });
+    assert.ok(agent.x <= 2);
+  }
+  assert.ok(buffs.includes(2), 'the reachable ally receives support');
+  assert.ok(!buffs.includes(1));
 });
 
 test('same-species companions reserve different reachable targets and can share one as a fallback', () => {
