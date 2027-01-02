@@ -32,6 +32,7 @@ const FIREFLY = 'chess_x_hsr_firefly_one_a';
 const HUNTERS = B('stellaron_hunters');
 // Neutral vanilla operator.
 const ALLY = 'chess_char_1_01_a';
+const VIRTUOSA = 'chess_char_6_09_a';
 const IDS = ['currency-protocol', 'hsr-tribbie', 'hsr-firefly'];
 const WALL = 'enemy_tribbie_wall';
 const near = (a, b, message, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${message}: ${a} vs ${b}`);
@@ -109,8 +110,8 @@ after(() => {
 
 const chessUnit = ([uid, chessId, row, col, dir = 'RIGHT']) => ({ kind: 'chess', uid, chessId, row, col, dir });
 
-function battle(units, { partner = null, ...opts } = {}) {
-  const players = [{ playerId: 'p1', seat: 0, units: units.map(chessUnit), bonds: {} }];
+function battle(units, { partner = null, bonds = {}, ...opts } = {}) {
+  const players = [{ playerId: 'p1', seat: 0, units: units.map(chessUnit), bonds }];
   if (partner) players.push({ playerId: 'p2', seat: 1, units: partner.map(chessUnit), bonds: {} });
   const h = makeBattle({ data, stage: flatStage(), players, ...opts });
   h.step(2);
@@ -398,6 +399,40 @@ test('trait: +7 / +14 on the four adjacent tiles, any owner, live and additive o
   h.b.redeploy(h.unit('t'));
   assert.deepEqual(caps().slice(1, 5), [0, 0, 7, 7]);
   assert.deepEqual(h.b.errors, []);
+});
+
+test('the trait raises the one cap Virtuosa shares over all bonds, also when her highest bond changes', () => {
+  const bond = (layers) => ({ count: 3, active: true, tier: 1, layers });
+  for (const [tribbie, cap] of [
+    [TRIBBIE, 17],
+    [ELITE, 24],
+  ]) {
+    const h = battle(
+      [
+        ['v', VIRTUOSA, 10, 4],
+        ['t', tribbie, 10, 5],
+      ],
+      { bonds: { yanShip: bond(20), steadShip: bond(15) } },
+    );
+    const v = h.unit('v');
+    // Two operators in her row: +2 for each skill.
+    const casts = (n) => {
+      for (let i = 0; i < n; i++) h.b.emit('skillStart', { unit: v, skill: v.skill, reason: 'test' });
+    };
+    const gains = () => ({ ...h.result().perPlayer.p1.layerGains });
+    casts(3);
+    assert.deepEqual(gains(), { yanShip: 6 });
+    h.b.addLayers('p1', 'steadShip', 30, 'test');
+    casts(3);
+    assert.deepEqual(gains(), { yanShip: 6, steadShip: 30 + 6 }, 'past the plain cap of 10');
+    h.b.retreat(h.unit('t'));
+    casts(3);
+    assert.deepEqual(gains(), { yanShip: 6, steadShip: 30 + 6 }, 'the plain cap again without Tribbie');
+    h.b.redeploy(h.unit('t'));
+    casts(20);
+    assert.deepEqual(gains(), { yanShip: 6, steadShip: 30 + cap - 6 }, 'one raised cap in all');
+    assert.deepEqual(h.b.errors, []);
+  }
 });
 
 test("Firefly's own layer trait reaches the raised cap and stops there", () => {

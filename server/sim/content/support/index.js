@@ -519,7 +519,7 @@ export function gainLayers(
 }
 
 /** What `data.hsrLayerCap` buffs add to the caps of a unit's own layer traits; different keys add up. */
-function layerCapBonus(unit) {
+export function layerCapBonus(unit) {
   let n = 0;
   for (const buff of unit?.buffs ?? []) n += Math.max(0, num(buff.data?.hsrLayerCap, 0));
   return n;
