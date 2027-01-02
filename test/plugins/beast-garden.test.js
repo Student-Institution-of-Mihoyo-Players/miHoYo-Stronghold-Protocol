@@ -35,6 +35,10 @@ test('the first-party catalog validates as a bounded, data-driven bond record', 
     readFileSync(new URL('../../plugins/currency-protocol/modules/bonds/beast-garden/bond.json', import.meta.url)),
   ).entries[0];
   assert.deepEqual(expandGameplayRecords(DATA, [record], { pluginId: 'currency-protocol' }).problems, []);
+  assert.deepEqual(record.value.thresholds, [3, 5]);
+  assert.equal(record.value.garden.purchaseLayers, 2);
+  assert.equal(record.value.garden.rallyRadius, 2);
+  assert.equal(record.value.garden.overlayChance, 0.1);
   const bad = structuredClone(record);
   bad.value.garden.species[0].battle.effect.stat = 'notAStat';
   assert.ok(expandGameplayRecords(DATA, [bad], { pluginId: 'currency-protocol' }).problems.length);
@@ -81,6 +85,30 @@ test('active Garden inventory roams in prep, reacts to a successful purchase, an
   garden.active = true;
   roam.setState([garden], [[9, 0]]);
   assert.deepEqual(roam.tick(20), [], 'prep never speaks merely because an idle timer elapsed');
+});
+
+test('prep roaming follows the repositioned point and waits when there is no free ground', () => {
+  const roam = new PrepChimeraRoam(() => 0);
+  const garden = {
+    bondId,
+    active: true,
+    inventory: { talker: 1 },
+    species: config.species,
+    rally: { row: 10, col: 2, radius: 2 },
+  };
+  const tiles = Array.from({ length: 11 }, (_, i) => [10, i]);
+  roam.setState([garden], tiles);
+  roam.tick(0.2);
+  assert.ok(roam.entries()[0].x <= 4);
+  garden.rally.col = 9;
+  roam.setState([garden], tiles);
+  for (let i = 0; i < 50; i++) {
+    roam.tick(0.2);
+    assert.ok(roam.entries()[0].x >= 7);
+  }
+  garden.rally = null;
+  roam.setState([garden], tiles);
+  assert.deepEqual(roam.entries(), []);
 });
 
 test('a speech bubble stays attached to its moving companion', () => {
@@ -247,6 +275,26 @@ function player() {
   };
   return ps;
 }
+
+test('temporary garden thresholds are paid once across deployment, ensemble and expiry', () => {
+  const ps = player();
+  ps.layers[bondId] = 38;
+  const bond = (ps.bonds[bondId] = { active: true, tier: 1, layers: 40 });
+  syncGardens(ps);
+  const state = gardenState(ps, bondId);
+  assert.equal(state.pending, 2);
+  bond.layers = 38;
+  syncGardens(ps);
+  ps.layers[bondId] = bond.layers = 40;
+  syncGardens(ps);
+  assert.equal(state.pending, 2);
+  ps.bonds.bond_x_currency_protocol_girls_band = { active: true, tier: 2, layers: 78 };
+  syncGardens(ps, { tempLayerGains: { [bondId]: 2 } });
+  assert.equal(state.pending, 3);
+  assert.equal(ps.layers[bondId], 40);
+  syncGardens(ps, { layerGains: { [bondId]: 2 } });
+  assert.equal(state.pending, 3);
+});
 
 test('first activation grants once; rewards cover every slot then reveal exact original cards', () => {
   const ps = player(),
@@ -601,6 +649,57 @@ test('a high-ground-only lineup still spawns its companion on an open field tile
   battle.time = 3.1;
   hooks.tick({ dt: 0.1 });
   assert.ok(speeches.some((e) => e.name === 'chimeraSpeech' && e.payload.lines?.en?.[0] === 'Idle'));
+});
+
+test('garden purchases, rally placement, reserved ground and replay range', (t) => {
+  const data = structuredClone(DATA),
+    id = 'victoriaShip';
+  data.bonds[id].garden = { ...config, purchaseLayers: 2, rallyRadius: 2 };
+  data.bonds[id].thresholds = [1, 2];
+  const h = makeMatch({ mode: 'solo', data, fake: true });
+  t.after(() => h.m.dispose());
+  h.start();
+  h.toPrep();
+  const ps = h.ps('p_0'),
+    chessId = data.bonds[id].members[0];
+  ps.shop.slots[0] = { kind: 'chess', id: chessId, basePrice: 0 };
+  assert.equal(ps.buy(0).ok, true);
+  assert.equal(ps.layers[id], 2);
+  assert.ok(ps.buy(0).error);
+  assert.equal(ps.layers[id], 2);
+  give(h.m, ps, chessId, 'board', legalTileFor(h.m, ps, chessId));
+  const state = ps.gardens[id];
+  assert.ok(state.rally);
+  assert.equal(ps.board.size, 1);
+  assert.equal(claimGarden(ps, id, 0), true);
+  assert.equal(ps.layers[id], 2);
+  ps.bonds[id].tier = 2;
+  drawGardenOverlays(ps, { rolled: true });
+  ps.addLayers(id, 36);
+  assert.equal(claimGarden(ps, id, 0), true);
+  assert.equal(ps.layers[id], 40);
+  assert.equal(state.pending, 1);
+  assert.equal(claimGarden(ps, id, 0), true);
+  assert.equal(ps.layers[id], 40);
+  const place = (row, col) => h.m._handle(ps, { t: 'g.gardenRally', bondId: id, row, col });
+  const [r, c] = [...ps.board.keys()][0].split(',').map(Number);
+  assert.ok(place(r, c).error);
+  const [key] = [...ps.deployMap()].find(
+    ([k, v]) => v === 'melee' && !ps.board.has(k) && k !== state.rally.row + ',' + state.rally.col,
+  );
+  const [row, col] = key.split(',').map(Number);
+  assert.equal(place(row, col).ok, true);
+  assert.equal(ps._legal([...ps.board.values()][0], row, col), false);
+  assert.deepEqual(ps.privateView().shop.gardens[0].rally, { row, col, radius: 2 });
+  const b = createBattleFromSpec(buildBattleSpec(h.m._normalOpts(ps)), h.m.ds);
+  for (let i = 0; i < 160; i++) {
+    b.step();
+    assert.equal(b.chimeraAgents.length, 3);
+    for (const agent of b.chimeraAgents) {
+      assert.ok(agent.ready);
+      assert.ok(Math.abs(agent.x - col) <= 2 && Math.abs(agent.y - row) <= 2);
+    }
+  }
 });
 
 test('a real prep match exposes covers and accepts a free claim without touching its shop card', (t) => {

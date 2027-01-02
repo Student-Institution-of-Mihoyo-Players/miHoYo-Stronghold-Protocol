@@ -57,17 +57,24 @@ export class PrepChimeraRoam {
   }
 
   setState(gardens, tiles, destinations = tiles) {
+    const point = gardens?.find((g) => g.active && g.rally)?.rally;
+    if (point) {
+      const inside = ([r, c]) => Math.abs(r - point.row) <= point.radius && Math.abs(c - point.col) <= point.radius;
+      tiles = tiles.filter(inside);
+      destinations = destinations.filter(inside);
+    }
     this.tiles = largestComponent(tiles);
     this.destinations = new Set(destinations.map(([r, c]) => tileKey(r, c)).filter((key) => this.tiles.has(key)));
     const starts = (destinations.length ? destinations : tiles).filter(([r, c]) => this.tiles.has(tileKey(r, c)));
     if (!starts.length) starts.push(...tiles.filter(([r, c]) => this.tiles.has(tileKey(r, c))));
     const seen = new Set();
     for (const garden of gardens ?? []) {
-      if (!garden?.active) continue;
+      if (!garden?.active || garden.rally === null) continue;
       for (const species of garden.species ?? []) {
         const count = Math.min(32, Math.max(0, Math.trunc(garden.inventory?.[species.id] ?? 0)));
         for (let i = 0; i < count; i++) {
           const key = `${garden.bondId}:${species.id}:${i}`;
+          if (!starts.length) continue;
           seen.add(key);
           let agent = this.agents.get(key);
           if (!agent) {
@@ -84,6 +91,7 @@ export class PrepChimeraRoam {
             };
             this.agents.set(key, agent);
           }
+          if (agent.path.some(([r, c]) => !this.tiles.has(tileKey(r, c)))) agent.path = [];
           agent.visual = species.visual;
           agent.roam = species.roam ?? {};
           agent.speech = species.speech ?? {};

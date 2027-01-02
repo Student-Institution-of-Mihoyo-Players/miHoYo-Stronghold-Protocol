@@ -14,6 +14,7 @@ import { OK, fail } from './common.js';
 import { syncCommand } from '../bandCommands.js';
 import {
   claimGarden,
+  onGardenPurchase,
   clearGardenRollOverlays,
   drawGardenOverlays,
   gardenEntries,
@@ -284,7 +285,10 @@ export class PlayerEconomy {
       this.spend(price);
       slot.sold = true;
       piece = this.acquireChess(slot.id, { source: 'buy' });
-      if (piece) onCharacterBought(this, slot.id);
+      if (piece) {
+        onCharacterBought(this, slot.id);
+        onGardenPurchase(this, rec);
+      }
     } else {
       if (!this.gd.item(slot.id)) return fail(ERR.BAD_TARGET);
       // Already displayed equipment stays purchasable after stock runs out (#624, maintainer 2026-10-14).

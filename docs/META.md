@@ -12,7 +12,7 @@ The private shop view includes `gardens` only when a garden is installed. Active
 `PlayerBattleInput.chimeras` list; inactive inventories stay with the player but do not enter battle. Each species'
 `battle` data selects cadence, movement, target side, area and effect. See the first-party
 `plugins/currency-protocol/modules/bonds/beast-garden/README.md` for its current values.
-Each character determines its own layer gain through an operator trait; the shared garden record does not award layers on generic purchases.
+The garden grants `purchaseLayers` once per member purchase or single-slot Chimera purchase, separately from operator gain traits. The first activation and unique 40-layer milestones offer free picks. Temporary layers count toward these milestones.
 
 ```
 server/match/

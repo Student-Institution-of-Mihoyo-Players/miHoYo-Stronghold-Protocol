@@ -9,13 +9,11 @@ const plugin = path.join(root, 'plugins/currency-roster-test');
 const source = JSON.parse(readFileSync(path.join(plugin, 'roster.json'), 'utf8'));
 const existingManifest = JSON.parse(readFileSync(path.join(root, 'plugins/currency-protocol/plugin.json'), 'utf8'));
 const existingBonds = new Map();
-const existingBondDescriptions = new Map();
 for (const file of existingManifest.data) {
   const doc = JSON.parse(readFileSync(path.join(root, 'plugins/currency-protocol', file), 'utf8'));
   for (const entry of doc.entries ?? [])
     if (entry.file === 'bonds') {
       existingBonds.set(entry.value.name, entry.id);
-      existingBondDescriptions.set(entry.value.name, entry.value.desc);
     }
 }
 
@@ -117,15 +115,6 @@ for (const [id, title, cost] of [
     descriptionPatches.push({ op: 'set', file: 'bands', path: [id, 'skills', 0, field], value });
   }
 }
-const gardenDescription = existingBondDescriptions.get('奇兽花园');
-assert.match(gardenDescription, /【6名】/);
-descriptionPatches.push({
-  op: 'set',
-  file: 'bonds',
-  id: existingBonds.get('奇兽花园'),
-  path: ['desc'],
-  value: gardenDescription.replace('【6名】', '【5名】'),
-});
 write('hide-original.json', { patch: 1, ops: [...hide, ...fixedGrants, ...thresholds, ...descriptionPatches] });
 console.log(
   `Verified ${source.characters.length} standalone characters, ${hide.length} original roster hides, ${fixedGrants.length} fixed grant redirects, ${thresholds.length / 2} threshold updates.`,

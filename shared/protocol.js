@@ -738,6 +738,11 @@ export const C2S = {
   'g.sell': { uid: isUid },
   // dir: the facing chosen on the deploy wheel for a board target (absent ⇒ RIGHT; the piece's own tile ⇒ re-orient)
   'g.move': { uid: isUid, to: target, dir: isDir, $optional: ['dir'] },
+  'g.gardenRally': {
+    bondId: isId,
+    row: (v) => isInt(v, GEO.FIELD.r0, GEO.FIELD.r1),
+    col: (v) => isInt(v, GEO.FIELD.c0, GEO.FIELD.c1),
+  },
   'g.spaceAnchor': {
     row: (v) => isInt(v, GEO.FIELD.r0, GEO.FIELD.r1),
     col: (v) => isInt(v, GEO.FIELD.c0, GEO.FIELD.c1),

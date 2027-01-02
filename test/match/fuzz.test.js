@@ -60,6 +60,8 @@ function randomIntent(rng, m, ps) {
       return { t, uid: uid() };
     case 'g.move':
       return { t, uid: uid(), to: to() };
+    case 'g.gardenRally':
+      return { t, bondId: rng.pick(Object.keys(DATA.bonds)), row: 9 + rng.int(4), col: 2 + rng.int(9) };
     case 'g.spaceAnchor':
       return { t, row: 9 + rng.int(4), col: 2 + rng.int(9), dir: rng.pick(['UP', 'DOWN', 'LEFT', 'RIGHT']) };
     case 'g.equip':

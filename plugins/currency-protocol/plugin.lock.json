@@ -145,20 +145,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "d3493b95b8ec8cc39af4f363ee36e0bdc130d37182679e574c517fd40cda5775",
-      "bytes": 20390
+      "sha256": "62d9364c8dc71463a02b3724c13803242931af284e02d5fa9afadc46fd95f60a",
+      "bytes": 20573
     },
     "i18n/ja.json": {
-      "sha256": "bc2c5766001b128a0cb53760a96894174e5530b977950af739003448c6ecf5d6",
-      "bytes": 21609
+      "sha256": "4aaba927b2a0d216c0761f782ecaeaf570dc358ee7078943947bd9759fe8ea08",
+      "bytes": 22209
     },
     "i18n/ko.json": {
-      "sha256": "03eb2365b1ebf0b13154fb88587700754fca17efe49ad512489c08d1d2244e60",
-      "bytes": 21556
+      "sha256": "0bea5cf98353e8fdece408e6939ca6e389c0e7f2d282f28f08d3a4bd4ea1a897",
+      "bytes": 22165
     },
     "i18n/zh-TW.json": {
-      "sha256": "8a7ce8e8cd09c7132332707d511c306b1ec67caccf304abee6a7c06e4a7d829f",
-      "bytes": 18008
+      "sha256": "6466b35675961ffb5fd12142ea6daaf4618f73b18c9c14d34f7b4b50d48e9196",
+      "bytes": 18532
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -169,12 +169,12 @@
       "bytes": 957
     },
     "modules/bonds/beast-garden/README.md": {
-      "sha256": "4f1b54778d6e700fcf8c8abe99087a79af7db9d36048c6d887dc964f95481144",
-      "bytes": 4614
+      "sha256": "752085348f65fd0f788991543b7770f37447503d8943e291ca4838fb31f61f67",
+      "bytes": 5543
     },
     "modules/bonds/beast-garden/bond.json": {
-      "sha256": "2bf0c816efee44a8ea951dd700d53be108d4b5aa3799ebfc3b4bb93629c6f532",
-      "bytes": 2887
+      "sha256": "7a56e219441dc9ef870621f858e9c01d73efba9da8da862808413a766c701799",
+      "bytes": 3180
     },
     "modules/bonds/break/bond.json": {
       "sha256": "0fb334635ac8f607f6e2936585a4cb36da0208c5a98933a1eedebaa249c60962",
