@@ -111,6 +111,9 @@ export class Battle {
     // non-boss kinds fall back to 60 s; only boss/hidden (or an explicit Infinity) run without a limit.
     const tl = Number(opts.timeLimit);
     this.timeLimit = opts.timeLimit == null || !(tl > 0) ? (bossLike ? Infinity : 60) : tl;
+    this.baseTimeLimit = this.timeLimit;
+    this.timeLimitExtended = 0;
+    this._countdownLockTick = -1;
     // startOpCooldown: the operation cooldown of the battle-start deployment (skills.js AUTO_OP_COOLDOWN)
     this.flags = {
       layerGainsEnabled: this.kind === 'normal',

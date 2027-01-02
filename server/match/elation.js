@@ -38,7 +38,13 @@ function expireShopEffects(e) {
 export function gainAha(ps, rec, gain) {
   if (!isAha(rec) || !rec.bonds?.includes(ELATION)) return;
   const count = 1 + takeGainBonus(ps, gain);
-  state(ps).special += count;
+  const e = state(ps);
+  if (rec.isGolden) {
+    // Preserve acquisition order when normal and elite refreshes are banked together.
+    e.guarantees ??= [];
+    for (let i = 1; i <= count; i++) e.guarantees.push(e.special + i);
+  }
+  e.special += count;
   ps.shop.freeRefreshes += count;
 }
 const left = (ps, five = false) => ps.hand.find((p) => p?.kind === 'chess' && (!five || ps.gd.tierOf(p.id) === 5));
@@ -63,7 +69,11 @@ export function rollMiracles(ps, manual = false) {
     slots = ps.shop.slots;
   expireShopEffects(e);
   const special = manual && e.special > 0;
-  if (special) e.special--;
+  const guaranteed = special && e.guarantees?.[0] === 1;
+  if (special) {
+    e.special--;
+    if (e.guarantees) e.guarantees = e.guarantees.filter((n) => n > 1).map((n) => n - 1);
+  }
   const encore = e.log.find((row) => row.id === 'encore' && row.status === 'refresh');
   if (encore) {
     const idx = slots.findIndex((s) => s?.kind === 'chess' && !s.frozen && !s.sold);
@@ -87,7 +97,8 @@ export function rollMiracles(ps, manual = false) {
   const clear = eligible.filter((i) => !Object.values(ps.gardens ?? {}).some((g) => g.overlays[i]));
   const targets = special ? eligible : [rng.pick(clear.length ? clear : eligible)];
   for (const i of targets) {
-    const card = rng.weighted(pool, (c) => c.weight);
+    const choices = guaranteed && i === targets[0] ? pool.filter((c) => c.grade === 'aha') : pool;
+    const card = rng.weighted(choices.length ? choices : pool, (c) => c.weight);
     slots[i].miracle = { id: card.id, serial: ++e.serial };
   }
 }

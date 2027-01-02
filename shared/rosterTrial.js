@@ -6,6 +6,7 @@ export const blankTrial = (uid) => ({ uid, kills: 0, skills: 0, special: 0, aliv
 // Standalone plugins use their own charIds. Numeric ids are stable roster slots.
 // [ASSUMED] Placeholder projections are test inputs only, never live combat hooks.
 const standalone = new Map([
+  ['char_x_hsr_ashveil_one', 8],
   ['char_x_hsr_serval_one', 11],
   ['char_x_hsr_hanya_one', 13],
   ['char_x_hsr_huohuo_one', 14],

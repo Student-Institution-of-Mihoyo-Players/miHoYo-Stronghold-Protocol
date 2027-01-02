@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_ashveil_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "身前1格角色每击杀一名敌人，激活羁绊+2层，每回合至多32层。",
+        "descRaw": "身前1格角色每击杀一名敌人，激活羁绊+2层，每回合至多32层。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_ashveil_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "身前1格角色每击杀一名敌人，激活羁绊+4层，每回合至多64层。",
+        "descRaw": "身前1格角色每击杀一名敌人，激活羁绊+4层，每回合至多64层。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

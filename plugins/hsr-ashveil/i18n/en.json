@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_ashveil_one_a": {
+        "name": "Ashveil",
+        "skill": {
+          "name": "Feast Without End",
+          "desc": "For 10s, damaging basic hits inflict Fear, 30% Fragility and −30% DEF for 3s.",
+          "descRaw": "For 10s, damaging basic hits inflict Fear, 30% Fragility and −30% DEF for 3s."
+        },
+        "skills": [
+          {
+            "name": "Feast Without End",
+            "desc": "For 10s, damaging basic hits inflict Fear, 30% Fragility and −30% DEF for 3s.",
+            "descRaw": "For 10s, damaging basic hits inflict Fear, 30% Fragility and −30% DEF for 3s."
+          }
+        ],
+        "trait": {
+          "desc": "Allies in range gain 20% ATK. Every five attacks trigger an extra attack by Ashveil.",
+          "descRaw": "Allies in range gain 20% ATK. Every five attacks trigger an extra attack by Ashveil."
+        }
+      },
+      "chess_x_hsr_ashveil_one_b": {
+        "name": "Ashveil",
+        "skill": {
+          "name": "Feast Without End",
+          "desc": "For 10s, damaging basic hits inflict Fear, 30% Fragility and −30% DEF for 3s.",
+          "descRaw": "For 10s, damaging basic hits inflict Fear, 30% Fragility and −30% DEF for 3s."
+        },
+        "skills": [
+          {
+            "name": "Feast Without End",
+            "desc": "For 10s, damaging basic hits inflict Fear, 30% Fragility and −30% DEF for 3s.",
+            "descRaw": "For 10s, damaging basic hits inflict Fear, 30% Fragility and −30% DEF for 3s."
+          }
+        ],
+        "trait": {
+          "desc": "Allies in range gain 20% ATK. Every five attacks trigger an extra attack by Ashveil.",
+          "descRaw": "Allies in range gain 20% ATK. Every five attacks trigger an extra attack by Ashveil."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_ashveil_trait": {
+        "eventTypeDesc": "Combat",
+        "desc": "Kills by the character ahead grant 2 active bond layers, up to 32 per round.",
+        "descRaw": "Kills by the character ahead grant 2 active bond layers, up to 32 per round."
+      },
+      "garrison_x_hsr_ashveil_trait_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "Kills by the character ahead grant 4 active bond layers, up to 64 per round.",
+        "descRaw": "Kills by the character ahead grant 4 active bond layers, up to 64 per round."
+      }
+    }
+  }
+}

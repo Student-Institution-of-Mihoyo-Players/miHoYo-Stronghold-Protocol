@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_aha_one_a": {
+        "name": "Aeon ★ Aha",
+        "skill": {
+          "name": "Aha! The Cosmic Punchline",
+          "desc": "Gain 67 Punchline and trigger Aha Instant.",
+          "descRaw": "Gain 67 Punchline and trigger Aha Instant."
+        },
+        "skills": [
+          {
+            "name": "Aha! The Cosmic Punchline",
+            "desc": "Gain 67 Punchline and trigger Aha Instant.",
+            "descRaw": "Gain 67 Punchline and trigger Aha Instant."
+          }
+        ],
+        "trait": {
+          "desc": "When Aha Instant ends, split 10% of its Elation damage as True damage among enemies. Bosses share at least half.",
+          "descRaw": "When Aha Instant ends, split 10% of its Elation damage as True damage among enemies. Bosses share at least half."
+        }
+      },
+      "chess_x_hsr_aha_one_b": {
+        "name": "Aeon ★ Aha",
+        "skill": {
+          "name": "Aha! The Cosmic Punchline",
+          "desc": "Gain 67 Punchline and trigger Aha Instant.",
+          "descRaw": "Gain 67 Punchline and trigger Aha Instant."
+        },
+        "skills": [
+          {
+            "name": "Aha! The Cosmic Punchline",
+            "desc": "Gain 67 Punchline and trigger Aha Instant.",
+            "descRaw": "Gain 67 Punchline and trigger Aha Instant."
+          }
+        ],
+        "trait": {
+          "desc": "When Aha Instant ends, split 10% of its Elation damage as True damage among enemies. Bosses share at least half.",
+          "descRaw": "When Aha Instant ends, split 10% of its Elation damage as True damage among enemies. Bosses share at least half."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_aha_trait": {
+        "eventTypeDesc": "Preparation",
+        "desc": "Gain a shop refresh with Miracles in every slot and a chance of a special Miracle.",
+        "descRaw": "Gain a shop refresh with Miracles in every slot and a chance of a special Miracle."
+      },
+      "garrison_x_hsr_aha_trait_elite": {
+        "eventTypeDesc": "Preparation",
+        "desc": "Gain a shop refresh with Miracles in every slot and at least one special Miracle.",
+        "descRaw": "Gain a shop refresh with Miracles in every slot and at least one special Miracle."
+      }
+    }
+  }
+}

@@ -757,6 +757,7 @@ export function createBattleRunner(deps) {
       total: Math.min(1e5, p.total),
       done: !!p.done,
     };
+    if (Number.isFinite(p.timeExtended) && p.timeExtended > 0) msg.timeExtended = Math.min(1e5, p.timeExtended);
     // the HUD capsule's numerator of this field (shared/protocol.js b.progress `resolved`): the field's own scheduled
     // enemies knocked out or leaked. Sent only when the battle reports one (Battle.resolved) — an absent field leaves
     // the teammate UI on its `resolved ?? killed` fallback

@@ -1456,3 +1456,9 @@ When the plugin character deployment rule is enabled, each player can deploy one
 Each ordinary refresh has a single 25% chance to place a weighted offer on one character slot. Five members unlock the additional grade. Gaining Aha grants one free special refresh. The next manual refresh covers all slots, includes the Aha grade and preserves any existing free refreshes. Catnap and Deep Sleep grant 2 and 5 LP respectively, even above starting LP. Buying a cover leaves the card underneath available, except when the Miracle explicitly rerolls the shop. Rewards without their exact item definitions stay out of the draw. The catalog keeps their cost and weight.
 
 Ordinary refreshes never place a new Miracle on a frozen character. A retained frozen Miracle counts as that refresh's one ordinary cover. A Miracle takes precedence over a Chimera on the same slot. Base DMG and layer purchases last the match. Next-battle rewards settle once against the owner's perfect result. Temporary equipment upgrades affect only the battle input.
+
+### Tier V character plugins
+
+- A regular Bench chess dropped onto deployed Phainon is consumed as Coreflame. Board swaps and facing changes are unaffected. Equipment returns to storage, summons leave and the shared pool recovers the copies. The drop pays no sale proceeds. The bonus uses the donor's recorded stats and Phainon's current grade. Merging preserves accumulated bonuses. Battle input carries them on the receiving unit as `coreflame`.
+- Silver Rail grants Pom-Pom King on the first crossing of 100 layers. The player counter `silverRail:king` unlocks normal and bond-biased shop rolls. The preparation counter `silverRail:components` stores the components granted by deployed copies.
+- Aha special shop refreshes retain gain order. An elite grant reserves a guaranteed special Miracle for that refresh.

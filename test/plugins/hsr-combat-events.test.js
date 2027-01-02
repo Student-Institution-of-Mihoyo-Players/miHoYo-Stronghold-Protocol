@@ -5,7 +5,7 @@ import { DataSource } from '../../server/sim/simdata.js';
 import { reduceToughness } from '../../server/sim/content/hsr/break.js';
 import { officialModeId } from '../../shared/versions.js';
 import { makeBattle } from '../helpers/battleHarness.js';
-import { composed } from '../helpers/currencyRoster.js';
+import { templateRoster } from '../helpers/rosterTemplates.js';
 import { give, makeMatch } from '../match/harness.js';
 
 const B = (name) => `bond_x_currency_protocol_${name}`;
@@ -13,7 +13,7 @@ const piece = (id) => `chess_x_currency_roster_test_${id}_a`;
 
 function field(t, ids, bonds) {
   const h = makeBattle({
-    data: new DataSource(composed(t).data),
+    data: new DataSource(templateRoster(t).data),
     autoFinish: false,
     units: ids.map((id, i) => ({ uid: i + 1, chessId: piece(id), row: 10, col: i + 1 })),
     bonds,
@@ -132,7 +132,7 @@ test('a neutral mark tagged hsr:spreadableMark spreads but never counts as a deb
 });
 
 test('equipment gained this round is counted for prep-end traits and starts again next round', (t) => {
-  const { data, rules } = composed(t);
+  const { data, rules } = templateRoster(t);
   const h = makeMatch({
     data,
     rules,

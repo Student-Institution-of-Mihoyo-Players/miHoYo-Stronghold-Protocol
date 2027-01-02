@@ -56,21 +56,6 @@ for (const bond of source.bonds) {
   }
 }
 
-const positions = {
-  先锋: 'MELEE',
-  近卫: 'MELEE',
-  重装: 'MELEE',
-  狙击: 'RANGED',
-  术士: 'RANGED',
-  医疗: 'RANGED',
-  辅助: 'RANGED',
-  特种: 'MELEE',
-};
-const text = {
-  1: '<休整期结束时>所属的已激活盟约层数+1。',
-  2: '<获得时>所属的盟约层数+1。',
-  3: '<释放技能时>所属的已激活盟约层数+1。',
-};
 const check = process.argv.includes('--check');
 const write = (name, doc) => {
   const file = path.join(plugin, 'data', name);
@@ -79,141 +64,33 @@ const write = (name, doc) => {
   else writeFileSync(file, expected);
 };
 
-// Keep the full workbook above for membership checks. Standalone kits own both
-// forms and must never receive a second shop entry or a placeholder reward.
-const templates = source.characters.filter((c) => !c.standalonePlugin);
-assert.equal(templates.length, 7);
-const operators = templates.map((c) => {
-  const id = c.id;
-  const position = positions[c.profession.split('+')[0]];
-  assert.ok(position, c.name);
-  const bonds = c.bonds.map((name) => existingBonds.get(name));
-  const traitDsl =
-    c.template === 1
-      ? {
-          dsl: 1,
-          meta: {
-            on: bonds.map((bond) => ({
-              when: 'prepEnd',
-              if: { bondActive: bond },
-              do: [{ layers: { bond, amount: 1 } }],
-            })),
-          },
-        }
-      : c.template === 2
-        ? { dsl: 1, meta: { on: [{ when: 'gain', do: bonds.map((bond) => ({ layers: { bond, amount: 1 } })) }] } }
-        : { dsl: 1, talents: [{ when: 'skillStart', do: [{ layers: { bond: 'selfActive', amount: 1 } }] }] };
-  const hp = 1600 + c.cost * 250;
-  const atk = 180 + c.cost * 50;
-  const def = 150 + c.cost * 30;
-  const rangeGrid =
-    position === 'RANGED'
-      ? [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-          [1, 0],
-          [-1, 0],
-        ]
-      : [
-          [0, 0],
-          [0, 1],
-          [1, 0],
-          [-1, 0],
-        ];
-  const charId = `char_x_currency_roster_test_${id}`;
-  return {
-    op: 1,
-    charId,
-    // Shown in game, so nobody mistakes the shared test kit for the real character.
-    name: `${c.name}[未实现]`,
-    position,
-    rarity: Math.min(6, c.cost + 1),
-    as: 'chess',
-    chess: { tier: c.cost, bonds },
-    forms: {
-      normal: {
-        stats: { maxHp: hp, atk, def, bat: 1.2, blockCnt: position === 'MELEE' ? 2 : 0 },
-        rangeGrid,
-      },
-      elite: {
-        stats: {
-          maxHp: Math.round(hp * 1.6),
-          atk: Math.round(atk * 1.6),
-          def: Math.round(def * 1.6),
-          bat: 1.2,
-          blockCnt: position === 'MELEE' ? 2 : 0,
-        },
-        rangeGrid,
-      },
-    },
-    skills: [
-      {
-        skillId: `skx_currency_roster_test_${id}_1`,
-        name: '测试技能',
-        desc: '触发测试特质。',
-        skillType: 'AUTO',
-        spCost: 20,
-        initSp: 0,
-        default: true,
-      },
-    ],
-    trait: {
-      desc: c.traitDesc ?? text[c.template],
-      dsl: traitDsl,
-    },
-    kit: {
-      dsl: {
-        dsl: 1,
-        pluginId: 'currency-roster-test',
-        skill: { kind: 'instant', spCost: 20, initSp: 0, trigger: 'SP_FULL', on: { start: [] } },
-      },
-    },
-    // Pictures, the sticker board model and its sounds come from this plugin's own assets entries.
-    // The voice bank and the attack effects are still borrowed.
-    art: {
-      ref: 'char_140_whitew',
-      assets: { avatar: charId, avatarGolden: charId, portrait: charId, portraitGolden: charId, spine: charId },
-    },
-    fx: { unit: 'char_140_whitew' },
-  };
-});
-write('operator.json', operators);
+assert.ok(source.characters.every((c) => c.standalonePlugin));
 const manifest = JSON.parse(readFileSync(path.join(plugin, 'plugin.json'), 'utf8'));
-assert.deepEqual(
-  Object.keys(manifest.assets.chars),
-  operators.map((op) => op.charId),
-);
-
+// Preserve the last placeholder roster's seven fixed rewards across the migration.
+const rewards = new Map([
+  ['chess_char_5_22_a', 'hsr-clara'],
+  ['chess_char_3_23_a', 'hsr-xueyi'],
+  ['chess_char_3_11_a', 'hsr-jade'],
+  ['chess_char_1_03_a', 'hsr-phainon'],
+  ['chess_char_3_10_a', 'hsr-ashveil'],
+  ['chess_char_1_04_a', 'hsr-aha'],
+  ['chess_char_4_12_a', 'hsr-pom-pom-king'],
+]);
 const chess = JSON.parse(readFileSync(path.join(root, 'data/versions/act3autochess-v3_1/chess.json'), 'utf8'));
 const hide = Object.entries(chess)
   .filter(([id, c]) => id.startsWith('chess_char_') && c.visible)
   .map(([id]) => ({ op: 'set', file: 'chess', id, path: ['visible'], value: false }));
 assert.equal(hide.length, 282);
 // A few official strategy and choice rewards name an exact old chess ID instead of drawing from the shop.
-// Replace those fixed grants with test pieces of the same cost, or a lower one, so this room does not award old roster members.
-const replacements = new Map();
-const nextByTier = new Map();
 const fixedGrants = [];
 for (const file of ['bands', 'choices', 'effects']) {
   const table = JSON.parse(readFileSync(path.join(root, `data/versions/act3autochess-v3_1/${file}.json`), 'utf8'));
   const visit = (value, path = []) => {
     if (typeof value === 'string' && /^chess_char_.*_a$/.test(value) && chess[value]) {
-      if (!replacements.has(value)) {
-        // A tier whose characters all have plugins leaves no placeholder: take the next cheaper tier that has one, and
-        // a dearer one only when none is left below. Pieces repeat when there are more grants than pieces.
-        let { tier } = chess[value];
-        const stocked = (cost) => operators.some((op) => op.chess.tier === cost);
-        while (tier > 1 && !stocked(tier)) tier--;
-        if (!stocked(tier)) tier = [1, 2, 3, 4, 5].find(stocked);
-        const candidates = operators
-          .filter((op) => op.chess.tier === tier)
-          .sort((a, b) => a.charId.localeCompare(b.charId));
-        const index = nextByTier.get(tier) ?? 0;
-        replacements.set(value, candidates[index % candidates.length].charId.replace(/^char_x_/, 'chess_x_') + '_a');
-        nextByTier.set(tier, index + 1);
-      }
-      fixedGrants.push({ op: 'set', file, path, value: replacements.get(value) });
+      const id = rewards.get(value);
+      assert.ok(id && manifest.requires[id], value);
+      const reward = `chess_x_${id.replaceAll('-', '_')}_one_a`;
+      fixedGrants.push({ op: 'set', file, path, value: reward });
     } else if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value))
         visit(child, [...path, Array.isArray(value) ? Number(key) : key]);
@@ -229,7 +106,7 @@ const thresholds = source.bonds.flatMap(({ name, thresholds }) => [
 const descriptionPatches = [];
 for (const [id, title, cost] of [
   ['band_mech', '暴躁铁皮', '同费用'],
-  ['band_pith', '优等生', ''], // tier 3: replaced by a cheaper placeholder
+  ['band_pith', '优等生', ''], // tier 3: replaced by Xueyi
 ]) {
   for (const field of ['desc', 'descRaw']) {
     const value =
@@ -251,5 +128,5 @@ descriptionPatches.push({
 });
 write('hide-original.json', { patch: 1, ops: [...hide, ...fixedGrants, ...thresholds, ...descriptionPatches] });
 console.log(
-  `Built ${operators.length} operators, ${hide.length} original roster hides, ${fixedGrants.length} fixed grant redirects, ${thresholds.length / 2} threshold updates.`,
+  `Verified ${source.characters.length} standalone characters, ${hide.length} original roster hides, ${fixedGrants.length} fixed grant redirects, ${thresholds.length / 2} threshold updates.`,
 );

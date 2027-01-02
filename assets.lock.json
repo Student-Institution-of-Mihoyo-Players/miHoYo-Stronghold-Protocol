@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "assetsRepo": "Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets",
   "ref": "main",
-  "commit": "81ba179bed2b60e2cf7a85645842d60fa3194ff6",
+  "commit": "b51347b15f00399caa23c08c552ba47cd43a621b",
   "bundle": {
     "filename": "miHoYo-Stronghold-Protocol-assets.zip",
-    "bytes": 164092415,
-    "sha256": "d823729c94e594142abb8785360b2d62ff5c521feecf4634052d1ba4858a1e02"
+    "bytes": 161784469,
+    "sha256": "b7efa81157830d982e7aec0ba206418e11ebfe37ce659f44fc24ce0ce8833a16"
   },
   "plugins": {
     "currency-protocol": {
@@ -19,13 +19,13 @@
       "mediaDigest": "b641d934198cb04953dbece104722ae9d8cc3096faa77d79b5d3585b36c07cc9"
     },
     "currency-roster-test": {
-      "version": "1.6.0",
-      "package": "currency-roster-test-1.6.0-assets.zip",
-      "packageSha256": "c5d3c32aae38bb1ee1349ff1b29d97d0a5a42c2ebfc834e05cf4f76368fa7b6d",
-      "packageBytes": 23576212,
-      "formalFiles": 192,
-      "formalBytes": 26741341,
-      "mediaDigest": "b801584a9f1a89ee2b2ed1413c89c6e134a08b2b59707287eae0b9692d4d45fd"
+      "version": "1.7.0",
+      "package": "currency-roster-test-1.7.0-assets.zip",
+      "packageSha256": "007f5f397f6dd89c6db7173c9a64b9b0ed24aba7ba9e45c9bc0a9c762e774f04",
+      "packageBytes": 16290735,
+      "formalFiles": 132,
+      "formalBytes": 18738937,
+      "mediaDigest": "94bd62add3962c03009b5b07c10a51910d6984e978b07ea959ad58f4456c5f6f"
     },
     "hsr-acheron": {
       "version": "1.0.0",
@@ -45,6 +45,15 @@
       "formalBytes": 5454639,
       "mediaDigest": "a2bf6e637a7e4bf03f5739b4393cb62503c3bb38e9eb39dda8e97a7ec2abcfa0"
     },
+    "hsr-aha": {
+      "version": "1.0.0",
+      "package": "hsr-aha-1.0.0-assets.zip",
+      "packageSha256": "abb7800500302c4322e23d2c29d84a6a855f1c87ca8e81c69a30d630de161428",
+      "packageBytes": 572589,
+      "formalFiles": 7,
+      "formalBytes": 578952,
+      "mediaDigest": "2216242f51cb1a2af097b61798865ab628e9614b6b006a81f4687f56606b651a"
+    },
     "hsr-anaxa-test": {
       "version": "1.1.2",
       "package": "hsr-anaxa-test-1.1.2-assets.zip",
@@ -53,6 +62,15 @@
       "formalFiles": 15,
       "formalBytes": 3053636,
       "mediaDigest": "0e76f26bea7ad1b14e39cefc04446a188a9814403150bbe5e4b53b5e2672b914"
+    },
+    "hsr-ashveil": {
+      "version": "1.0.0",
+      "package": "hsr-ashveil-1.0.0-assets.zip",
+      "packageSha256": "27a514b7ae69ebbf2db2d96b596cd6d6822e202449823911d2db27c2308bac77",
+      "packageBytes": 1077079,
+      "formalFiles": 7,
+      "formalBytes": 1219683,
+      "mediaDigest": "690c8495db7eb3ef43ec259e3eceb9438bc03e4b7b185cd0d0a20cfd228e2c9b"
     },
     "hsr-aventurine": {
       "version": "1.0.0",
@@ -125,6 +143,15 @@
       "formalFiles": 55,
       "formalBytes": 9725524,
       "mediaDigest": "0e9c05511e31049c80707e306e8eed81db9ac6685d31a0592906b88eafeac217"
+    },
+    "hsr-clara": {
+      "version": "1.0.0",
+      "package": "hsr-clara-1.0.0-assets.zip",
+      "packageSha256": "5cb0237e539f65a903ea29a341cdb8ecf3af59823da3aee2c27ce257830c1919",
+      "packageBytes": 368332,
+      "formalFiles": 7,
+      "formalBytes": 374683,
+      "mediaDigest": "a0d611deb5470298a57443c39f091633ca23e5977678f86f172bd233cbcfcdf6"
     },
     "hsr-cyrene": {
       "version": "1.0.0",
@@ -252,6 +279,15 @@
       "formalBytes": 2788152,
       "mediaDigest": "92428e52226715965e5e9646190f43b8e81fbf3661e7ac646898d63b3e6c326c"
     },
+    "hsr-jade": {
+      "version": "1.0.0",
+      "package": "hsr-jade-1.0.0-assets.zip",
+      "packageSha256": "c646ebb6ace64ffd771ffcf56c81596c1850f417241d06864f5f681d12e02068",
+      "packageBytes": 979377,
+      "formalFiles": 7,
+      "formalBytes": 1100144,
+      "mediaDigest": "c824aa7830739c1e7c360c48a0c5145fc1b8e96447f8a41d2bb2971900b1f669"
+    },
     "hsr-jiaoqiu": {
       "version": "1.0.0",
       "package": "hsr-jiaoqiu-1.0.0-assets.zip",
@@ -350,6 +386,24 @@
       "formalFiles": 7,
       "formalBytes": 627981,
       "mediaDigest": "c6590cbde582dc20c775e100451efa0f4da7c254b4be6d7538f11a127dba2d7d"
+    },
+    "hsr-phainon": {
+      "version": "1.0.0",
+      "package": "hsr-phainon-1.0.0-assets.zip",
+      "packageSha256": "26e3c4c7d610a442d694cdd57d0ad662c13f9045fea1e740bc4c9b3698dd606e",
+      "packageBytes": 732170,
+      "formalFiles": 7,
+      "formalBytes": 858489,
+      "mediaDigest": "723ee3e846ccde525982f0f1cf49a4b1e6c661a0f9957422c104f982cc12121d"
+    },
+    "hsr-pom-pom-king": {
+      "version": "1.0.0",
+      "package": "hsr-pom-pom-king-1.0.0-assets.zip",
+      "packageSha256": "fc441c32df938cc4187b546fd2d3f31d66fa51cc88cdadb6dd3908426e8c5738",
+      "packageBytes": 645858,
+      "formalFiles": 6,
+      "formalBytes": 652354,
+      "mediaDigest": "2c088385d8aa523b45072da408dab70c3cb51987db6c6e130625c224b6c37b2a"
     },
     "hsr-rappa": {
       "version": "1.0.0",
@@ -494,6 +548,15 @@
       "formalFiles": 17,
       "formalBytes": 4630099,
       "mediaDigest": "a9e45f1635a354a4bac390d864fe1624e3941e54c82438c94df09d8b6106324a"
+    },
+    "hsr-xueyi": {
+      "version": "1.0.0",
+      "package": "hsr-xueyi-1.0.0-assets.zip",
+      "packageSha256": "e8625ac11bf9ae053b0b23faf6f6ba0f05efc54c2282c4d2e875fd3c4a7f946f",
+      "packageBytes": 600729,
+      "formalFiles": 7,
+      "formalBytes": 607076,
+      "mediaDigest": "c69253df734f457977281a0b99185bef30dd61edd72d44f4360a94707ac883b8"
     },
     "hsr-yao-guang": {
       "version": "1.0.0",

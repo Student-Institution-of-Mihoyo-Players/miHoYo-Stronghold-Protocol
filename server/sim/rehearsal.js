@@ -10,12 +10,43 @@
 // Pure ESM (served at /sim/rehearsal.js): no Node API, no clock, no randomness — the caller owns the stepping, the
 // candidates' construction and its wall-clock slices (`RehearsalRun.run(outOfBudget)`).
 
+import { MAX_BATTLE_TIME } from './constants.js';
+
 /**
  * Ticks one candidate may take: its time limit + 5 s of slack. A round without a limit is rehearsed for 60 s of game
  * time (the `Battle` default), like the server's own rehearsal cap before this module existed.
  * @param {number|undefined|null} timeLimit game seconds of the field
  */
 export const rehearsalCap = (timeLimit) => Math.ceil(((Number(timeLimit) || 60) + 5) * 30);
+const MAX_REHEARSAL_CAP = Math.ceil((MAX_BATTLE_TIME + 5) * 30);
+
+function isCountdownLockUnit(u, gd) {
+  if (!u || u.kind === 'token' || typeof u.chessId !== 'string') return false;
+  if (u.chessId.startsWith('chess_x_hsr_xueyi_')) return true;
+  const rec = gd && typeof gd.chess === 'function' ? gd.chess(u.chessId) : null;
+  return rec?.charId === 'char_x_hsr_xueyi_one' || Boolean(rec?.skill?.bb?.locks_countdown);
+}
+
+/**
+ * Maximum countdown-lock extension (game seconds) that the units in `spec` can legitimately add to a finite timeLimit.
+ * Each locker holds for 3 s per 18 s cycle (3 s duration + 15 s endCooldown), plus up to 9 s of initial/bonus casts.
+ */
+export function countdownExtensionAllowance(spec, gd = null) {
+  const limit = Number(spec && spec.timeLimit);
+  if (!(limit > 0) || !Number.isFinite(limit)) return 0;
+  let lockers = 0;
+  for (const p of Array.isArray(spec.players) ? spec.players : []) {
+    if (!p) continue;
+    for (const u of Array.isArray(p.units) ? p.units : []) if (isCountdownLockUnit(u, gd)) lockers++;
+    for (const u of Array.isArray(p.commandReserves) ? p.commandReserves : [])
+      if (isCountdownLockUnit(u, gd)) lockers++;
+  }
+  if (!lockers) return 0;
+  const cap = Math.max(0, MAX_BATTLE_TIME - limit);
+  const rate = lockers / 6;
+  if (rate >= 1) return cap;
+  return Math.min(cap, Math.ceil((limit * rate + lockers * 9) / (1 - rate)));
+}
 
 /**
  * §37.61 [ASSUMED]: a boss field (Final Assault, Hidden Core) goes on until the team's LP runs out or the pool is empty,
@@ -199,7 +230,16 @@ export class RehearsalRun {
         const battle = this.current;
         if (battle) {
           let beaten = false;
-          while (this.ticks < this.cap && !battle.finished && (!this.tickBudget || this.totalTicks < this.tickBudget)) {
+          const capFor = (b) => {
+            const ext = Number(b?.timeLimitExtended) || 0;
+            if (!(ext > 0) || !Number.isFinite(b?.timeLimit)) return this.cap;
+            return Math.min(MAX_REHEARSAL_CAP, Math.max(this.cap, rehearsalCap(b.timeLimit)));
+          };
+          while (
+            this.ticks < capFor(battle) &&
+            !battle.finished &&
+            (!this.tickBudget || this.totalTicks < this.tickBudget)
+          ) {
             // loop-cap: the tick cap
             battle.step();
             this.ticks++;

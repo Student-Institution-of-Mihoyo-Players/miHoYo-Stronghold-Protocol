@@ -11,6 +11,9 @@ import { build, isRefused, plan, selectTracked, stageProblems } from '../tools/p
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ENV = { ...process.env, SP_PACKAGE_SCAN_USER: '0' };
 const HSR_META_SCRIPTS = new Set([
+  'hsr-clara',
+  'hsr-jade',
+  'hsr-pom-pom-king',
   'hsr-topaz',
   'hsr-fugue',
   'hsr-cerydra',
@@ -81,7 +84,6 @@ const REQUIRED = [
   'plugins/currency-roster-test/plugin.json',
   'plugins/currency-roster-test/plugin.lock.json',
   'plugins/currency-roster-test/roster.json',
-  'plugins/currency-roster-test/data/operator.json',
   'plugins/currency-roster-test/data/hide-original.json',
   'plugins/currency-roster-test/i18n/en.json',
   'plugins/hsr-natasha/README.md',
@@ -153,6 +155,13 @@ const REQUIRED = [
     'hsr-boothill',
     'hsr-cerydra',
     'hsr-pearl',
+    'hsr-clara',
+    'hsr-xueyi',
+    'hsr-jade',
+    'hsr-phainon',
+    'hsr-ashveil',
+    'hsr-aha',
+    'hsr-pom-pom-king',
     'hsr-blade',
     'hsr-aventurine',
     'hsr-yao-guang',
@@ -188,6 +197,11 @@ const REQUIRED = [
       'data/trait.json',
       'sim/index.js',
       'i18n/en.json',
+      ...(['hsr-clara', 'hsr-xueyi', 'hsr-jade', 'hsr-phainon', 'hsr-ashveil', 'hsr-aha', 'hsr-pom-pom-king'].includes(
+        id,
+      )
+        ? ['i18n/ja.json', 'i18n/ko.json', 'i18n/zh-TW.json']
+        : []),
       ...(['hsr-castorice', 'hsr-topaz', 'hsr-jing-yuan', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id)
         ? ['data/token.json']
         : []),
@@ -306,6 +320,20 @@ const PRIVATE = [
   'plugins/hsr-sparkle/assets/spine/sparkle/sparkle.skel',
   'plugins/hsr-kafka/assets/art/kafka/avatar.png',
   'plugins/hsr-kafka/assets/spine/kafka/kafka.skel',
+  'plugins/hsr-clara/assets/art/002/avatar.webp',
+  'plugins/hsr-clara/assets/spine/002/002.skel',
+  'plugins/hsr-xueyi/assets/art/004/avatar.webp',
+  'plugins/hsr-xueyi/assets/spine/004/004.skel',
+  'plugins/hsr-jade/assets/art/005/avatar.webp',
+  'plugins/hsr-jade/assets/spine/005/005.skel',
+  'plugins/hsr-phainon/assets/art/007/avatar.webp',
+  'plugins/hsr-phainon/assets/spine/007/007.skel',
+  'plugins/hsr-ashveil/assets/art/008/avatar.webp',
+  'plugins/hsr-ashveil/assets/spine/008/008.skel',
+  'plugins/hsr-aha/assets/art/009/avatar.webp',
+  'plugins/hsr-aha/assets/spine/009/009.skel',
+  'plugins/hsr-pom-pom-king/assets/art/010/avatar.webp',
+  'plugins/hsr-pom-pom-king/assets/spine/010/010.skel',
   'plugins/hsr-topaz/assets/spine/topaz/topaz.skel',
   'plugins/hsr-jing-yuan/assets/spine/jing-yuan/jing-yuan.skel',
   'plugins/hsr-fugue/assets/spine/fugue/fugue.skel',

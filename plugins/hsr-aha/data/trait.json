@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_aha_trait",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "获得时赠送一次全店欢愉神迹刷新，有概率出现特殊欢愉神迹。",
+        "descRaw": "获得时赠送一次全店欢愉神迹刷新，有概率出现特殊欢愉神迹。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_aha_trait_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "获得时赠送一次全店欢愉神迹刷新，至少出现1个特殊欢愉神迹。",
+        "descRaw": "获得时赠送一次全店欢愉神迹刷新，至少出现1个特殊欢愉神迹。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

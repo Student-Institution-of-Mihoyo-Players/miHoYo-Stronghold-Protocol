@@ -7,14 +7,13 @@ import { giveSp } from '../../server/sim/content/kits/shared/tier1.js';
 import { itemGrants, lendItemEffects } from '../../server/sim/content/items/battle.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { makeBattle } from '../helpers/battleHarness.js';
-import { composed } from '../helpers/currencyRoster.js';
+import { templateRoster } from '../helpers/rosterTemplates.js';
 
-const B = (name) => `bond_x_currency_protocol_${name}`;
 const piece = (id) => `chess_x_currency_roster_test_${id}_a`;
 
 function field(t, ids, bonds, items = {}) {
   const h = makeBattle({
-    data: new DataSource(composed(t).data),
+    data: new DataSource(templateRoster(t).data),
     autoFinish: false,
     units: ids.map((id, i) => ({ uid: i + 1, chessId: piece(id), row: 10, col: i + 1, items: items[i + 1] })),
     bonds,
@@ -65,7 +64,7 @@ test('extra layers do not use the cap up, and hsrLayerCap buffs raise it while t
 test('shareItem gives the effects of an item without a slot and survives a timed loan of the same item', (t) => {
   const { h, b } = field(t, ['004', '004']);
   const [holder, other] = [h.unit(1), h.unit(2)];
-  const data = b.data?.items ?? composed(t).data.items;
+  const data = b.data?.items ?? templateRoster(t).data.items;
   const id = Object.keys(data).find(
     (key) => data[key].itemType === 'EQUIP' && key.endsWith('_a') && JSON.stringify(data[key]).includes('"atk"'),
   );
@@ -106,7 +105,7 @@ test('bondsOf includes bonds from equipment', (t) => {
   const { h, b } = field(t, ['004']);
   const unit = h.unit(1);
   assert.deepEqual(b.bondsOf(unit), unit.def.bonds);
-  const { data } = composed(t);
+  const { data } = templateRoster(t);
   setGameData(data);
   t.after(() => setGameData(null));
   const { items } = data;

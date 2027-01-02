@@ -87,8 +87,15 @@ export class PlayerEconomy {
     return Number.isFinite(p) ? Math.max(0, Math.round(p)) : slot.basePrice;
   }
 
+  _shopUnlocked(id) {
+    return id !== 'chess_x_hsr_pom_pom_king_one_a' || !!this.counters['silverRail:king'];
+  }
+
   _rollChessSlot() {
-    const id = this.m.pool.roll(this.m.rngShop, { maxTier: Math.max(this.shop.level, this.m.pool.shopFloor ?? 1) });
+    const id = this.m.pool.roll(this.m.rngShop, {
+      maxTier: Math.max(this.shop.level, this.m.pool.shopFloor ?? 1),
+      filter: (id) => this._shopUnlocked(id),
+    });
     return id ? { kind: 'chess', id, basePrice: this.gd.chessPrice(id), frozen: false, sold: false } : null;
   }
 
@@ -175,7 +182,7 @@ export class PlayerEconomy {
         maxTier: Math.max(this.shop.level, this.m.pool.shopFloor ?? 1),
         filter: (cid) => {
           const rec = this.gd.chess(cid);
-          return !!(rec && Array.isArray(rec.bonds) && rec.bonds.includes(job.bond));
+          return !!(this._shopUnlocked(cid) && rec && Array.isArray(rec.bonds) && rec.bonds.includes(job.bond));
         },
       });
       if (!id) continue;

@@ -160,6 +160,7 @@ export function isBattleResult(v) {
     isPlain(v) &&
     ['cleared', 'timeout', 'forced'].includes(v.reason) &&
     isNum(v.time, 0, 1e5) &&
+    optional((x) => isNum(x, 0, 1e5))(v.timeExtended) &&
     optional((x) => isInt(x, 0, 1e5))(v.killed) &&
     optional((x) => isInt(x, 0, 1e5))(v.total) &&
     optional((x) => isInt(x, 0, 1e5))(v.resolved) &&
@@ -807,6 +808,7 @@ export const C2S = {
   'b.progress': {
     battleId: isId,
     gt: (v) => isNum(v, 0, 1e5),
+    timeExtended: (v) => isNum(v, 0, 1e5),
     killed: (v) => isInt(v, 0, 1e5),
     total: (v) => isInt(v, 0, 1e5),
     resolved: (v) => isInt(v, 0, 1e5),
@@ -817,7 +819,7 @@ export const C2S = {
     left: (v) => isMap(v, RESULT_LIMITS.players, isId, (x) => isInt(x, 0, 1e5)),
     leaksBy: (v) => isMap(v, RESULT_LIMITS.players, isId, (x) => isNum(x, 0, 1e6)),
     ops: (v) => isList(v, LEADER_OPS_MAX, isLeaderOp),
-    $optional: ['resolved', 'leaks', 'bossDmg', 'by', 'done', 'left', 'leaksBy', 'ops'],
+    $optional: ['timeExtended', 'resolved', 'leaks', 'bossDmg', 'by', 'done', 'left', 'leaksBy', 'ops'],
   },
   // `cs` (DESIGN §32, optional): the content hash the reporting browser ran the battle on — its spec's `cs`. In a room
   // with gameplay plugins (P1c, DESIGN §32.6) the match refuses a result without it or with another one (and runs the

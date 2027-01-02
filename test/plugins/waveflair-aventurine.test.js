@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
+import { rosterRewards } from '../helpers/currencyRoster.js';
 import { ROOT } from '../../server/data.js';
 import { createPluginRegistry } from '../../server/plugins/registry.js';
 import { packPlugin } from '../../server/plugins/pack.js';
@@ -446,14 +447,14 @@ const roster = (set, id, not) =>
   Object.entries(set.data.chess)
     .filter(
       ([key, r]) =>
-        /^chess_x_(currency_roster_test|hsr_yao_guang|hsr_fugue|hsr_boothill)_.*_a$/.test(key) &&
+        /^chess_x_(hsr_aha|hsr_clara|hsr_yao_guang|hsr_fugue|hsr_boothill)_.*_a$/.test(key) &&
         r.bonds.includes(id) &&
         !r.bonds.includes(not),
     )
     .map(([key]) => key);
 
 test('the trait adds layers per refresh to the active Elation bond only', (t) => {
-  const set = compose('trusted', ['currency-roster-test', 'hsr-yao-guang'], 'act3autochess@V3_1');
+  const set = compose('trusted', ['currency-roster-test', ...rosterRewards, 'hsr-yao-guang'], 'act3autochess@V3_1');
   const others = roster(set, ELATION, VOYAGER);
   assert.ok(others.length >= 2, others.join());
   for (const [form, { layers }] of Object.entries(FORMS)) {
@@ -485,7 +486,7 @@ test('the trait adds layers per refresh to the active Elation bond only', (t) =>
 test('Galactic Voyager repeats the trait at three members', (t) => {
   const set = compose(
     'trusted',
-    ['currency-roster-test', 'hsr-yao-guang', 'hsr-fugue', 'hsr-boothill'],
+    ['currency-roster-test', ...rosterRewards, 'hsr-yao-guang', 'hsr-fugue', 'hsr-boothill'],
     'act3autochess@V3_1',
   );
   const others = roster(set, ELATION, VOYAGER);

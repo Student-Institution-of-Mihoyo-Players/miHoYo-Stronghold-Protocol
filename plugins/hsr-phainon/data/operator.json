@@ -1,0 +1,88 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_phainon_one",
+  "name": "白厄",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 5,
+    "bonds": ["bond_x_currency_protocol_grand_restaurant", "bond_x_currency_protocol_guard"],
+    "garrisonIds": { "normal": ["garrison_x_hsr_phainon_trait"], "golden": ["garrison_x_hsr_phainon_trait_elite"] }
+  },
+  "forms": {
+    "normal": {
+      "stats": { "maxHp": 2200, "atk": 480, "def": 260, "aspd": 100, "bat": 1.3, "blockCnt": 1 },
+      "rangeGrid": [
+        [0, 0],
+        [-3, 1],
+        [-3, 2],
+        [-2, 0],
+        [-2, 1],
+        [-2, 2],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1],
+        [2, 2],
+        [3, 1],
+        [3, 2]
+      ]
+    },
+    "elite": {
+      "stats": { "maxHp": 2770, "atk": 590, "def": 325, "aspd": 100, "bat": 1.3, "blockCnt": 1 },
+      "rangeGrid": [
+        [0, 0],
+        [-3, 1],
+        [-3, 2],
+        [-2, 0],
+        [-2, 1],
+        [-2, 2],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1],
+        [2, 2],
+        [3, 1],
+        [3, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_phainon_skill",
+      "name": "此身为炬",
+      "desc": "变身卡厄斯兰那，将范围内友方角色转化为薪火。扩大范围，同时攻击8名敌人。每5秒对范围内所有敌人造成5段100%攻击力的伤害。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 33550336,
+      "spCost": 100,
+      "initSp": 36,
+      "bb": { "end_cooldown": 33550336 },
+      "default": true
+    }
+  ],
+  "traitBase": { "desc": "转化薪火时移除该角色，获得其100%攻击力、50%生命上限、30%防御和100%阻挡。" },
+  "kit": "generic",
+  "basicCombat": {}
+}

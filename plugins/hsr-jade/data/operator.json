@@ -1,0 +1,67 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_jade_one",
+  "name": "翡翠",
+  "position": "RANGED",
+  "attackKind": "melee",
+  "dmgType": "arts",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 5,
+    "bonds": ["bond_x_currency_protocol_ten_thousand_stars", "bond_x_currency_protocol_area_attack"],
+    "garrisonIds": { "normal": ["garrison_x_hsr_jade_trait"], "golden": ["garrison_x_hsr_jade_trait_elite"] }
+  },
+  "forms": {
+    "normal": {
+      "stats": { "maxHp": 2100, "atk": 520, "def": 260, "aspd": 100, "bat": 1.25, "blockCnt": 1 },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    },
+    "elite": {
+      "stats": { "maxHp": 2650, "atk": 650, "def": 320, "aspd": 100, "bat": 1.25, "blockCnt": 1 },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_jade_skill",
+      "name": "堕此欲渊，立此狱契",
+      "desc": "对范围内所有敌人造成400%攻击力伤害，施加30%迟钝3秒和盲从10秒。盲从目标受到非真实伤害时，生命最高的盲从目标受到其20%的真实伤害。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 30,
+      "initSp": 10,
+      "bb": { "end_cooldown": 10 },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "普攻造成50%攻击力的范围伤害。每秒使前方一格角色损失1%生命上限，生命足够时为双方提供等量攻速，持续1秒。"
+  },
+  "kit": "generic",
+  "basicCombat": { "atkScale": 0.5, "splashRadius": 1, "splashScale": 1 },
+  "deploymentOverride": "RANGED"
+}

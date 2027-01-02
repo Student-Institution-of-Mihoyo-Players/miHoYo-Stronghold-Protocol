@@ -329,6 +329,8 @@ export function battleProgress(battle) {
     bossDmg: pool && Number.isFinite(pool.cum) ? pool.cum : 0,
     done: !!(battle && battle.finished),
   };
+  if (Number(battle?.timeLimitExtended) > 0)
+    out.timeExtended = Math.round(Number(battle.timeLimitExtended) * 1000) / 1000;
   if (battle && battle.kind === 'unite') {
     const left = uniteLeft(battle);
     if (left) out.left = left;
@@ -427,7 +429,9 @@ export function resultDigest(result) {
         );
       return row;
     });
-  const json = JSON.stringify([res.reason ?? null, r4(res.time), res.killed | 0, res.total | 0, players]);
+  const tuple = [res.reason ?? null, r4(res.time), res.killed | 0, res.total | 0, players];
+  if (res.timeExtended) tuple.push(r4(res.timeExtended));
+  const json = JSON.stringify(tuple);
   let h = 2166136261;
   for (let i = 0; i < json.length; i++) {
     h ^= json.charCodeAt(i);
@@ -562,6 +566,7 @@ export function compactResult(res) {
     perPlayer,
     errors: Math.max(0, Math.min(1e9, Math.trunc(fnum(r.errors)))),
   };
+  if (fnum(r.timeExtended) > 0) out.timeExtended = Math.min(1e5, Math.round(fnum(r.timeExtended) * 1000) / 1000);
   if (Number.isFinite(r.resolved)) out.resolved = Math.max(0, Math.min(out.total, Math.trunc(r.resolved)));
   if (Array.isArray(r.unspawned) && r.unspawned.length) {
     out.unspawned = cap(r.unspawned, 400)

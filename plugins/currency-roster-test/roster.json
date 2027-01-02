@@ -395,7 +395,8 @@
         "小小巨人"
       ],
       "template": 1,
-      "id": "002"
+      "id": "002",
+      "standalonePlugin": "hsr-clara"
     },
     {
       "name": "丹恒•饮月",
@@ -424,7 +425,8 @@
         "击破"
       ],
       "template": 3,
-      "id": "004"
+      "id": "004",
+      "standalonePlugin": "hsr-xueyi"
     },
     {
       "name": "翡翠",
@@ -435,7 +437,8 @@
         "群攻"
       ],
       "template": 2,
-      "id": "005"
+      "id": "005",
+      "standalonePlugin": "hsr-jade"
     },
     {
       "name": "阿格莱雅",
@@ -458,7 +461,8 @@
         "守护"
       ],
       "template": 2,
-      "id": "007"
+      "id": "007",
+      "standalonePlugin": "hsr-phainon"
     },
     {
       "name": "不死途",
@@ -468,7 +472,8 @@
         "幻月游戏"
       ],
       "template": 2,
-      "id": "008"
+      "id": "008",
+      "standalonePlugin": "hsr-ashveil"
     },
     {
       "name": "星神阿哈",
@@ -479,7 +484,8 @@
       ],
       "template": 3,
       "id": "009",
-      "traitDesc": "<获得时>获得1次免费特殊刷新。下次手动刷新商店时，所有格子均出现「欢愉神迹」，有概率出现阿哈专属神迹。\n<释放技能时>所属的已激活盟约层数+1。"
+      "traitDesc": "<获得时>获得1次免费特殊刷新。下次手动刷新商店时，所有格子均出现「欢愉神迹」，有概率出现阿哈专属神迹。\n<释放技能时>所属的已激活盟约层数+1。",
+      "standalonePlugin": "hsr-aha"
     },
     {
       "name": "帕姆王",
@@ -489,7 +495,8 @@
         "开拓银轨"
       ],
       "template": 1,
-      "id": "010"
+      "id": "010",
+      "standalonePlugin": "hsr-pom-pom-king"
     },
     {
       "name": "希露瓦",
