@@ -15,6 +15,7 @@ import { startServer } from '../server/index.js';
 import { Lobby } from '../server/lobby.js';
 import { SessionRegistry } from '../server/net.js';
 import { StubMatch } from '../server/match/StubMatch.js';
+import { scriptFixture } from './helpers/scriptFixtures.js';
 import { TestClient } from './helpers/wsClient.js';
 import { png, writePlugin, cosmetic } from './helpers/pluginFixtures.js';
 import { fileURLToPath } from 'node:url';
@@ -532,6 +533,46 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     await Promise.all(open.map((c) => c.terminate().catch(() => {})));
     await srv.close();
     fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  test('cold full catalogue selection answers heartbeats and unrelated room requests before it completes', async (t) => {
+    const f = scriptFixture(t, { mode: 'sandbox' });
+    const plugins = Array.from({ length: 63 }, (_, i) => ({ id: 'room-pack-' + i }));
+    // Keep CI fast: two real uncached SES children and 61 data packs.
+    for (const { id } of plugins.slice(0, 2)) f.put(id, 'export default function setup() {}');
+    for (const { id } of plugins.slice(2))
+      writePlugin(path.join(f.pluginsDir, id), content({ data: ['patch.json'] }), {
+        'patch.json': { patch: 1, ops: [] },
+      });
+    const previous = process.env.SP_PLUGIN_SCRIPTS;
+    process.env.SP_PLUGIN_SCRIPTS = 'sandbox';
+    try {
+      const server = await startServer({
+        port: 0,
+        host: '127.0.0.1',
+        quiet: true,
+        pluginsDir: f.pluginsDir,
+        assetIndex: false,
+      });
+      t.after(() => server.close());
+      const host = await player('Host', server);
+      const other = await player('Other', server);
+      const state = await room(host);
+      await room(other);
+      const rid = host.send({ t: 'room.setPlugins', plugins });
+      // WebSocket ordering guarantees the server received the selection before this ping.
+      assert.equal((await host.request({ t: 'ping', c: 1 }, 15000)).t, 'pong');
+      assert.equal((await other.request({ t: 'ping', c: 2 })).t, 'pong');
+      await ok(other, { t: 'room.setPlugins', plugins: [] });
+      assert.ok(server.lobby.rooms.get(state.code).queue.pending, 'checks still running');
+      const reply = await host.waitFor(null, (m) => m.rid === rid, 15000);
+      assert.equal(reply.t, 'ok', JSON.stringify(reply));
+      await host.waitFor('room.state', (s) => s.content?.plugins?.length === plugins.length);
+      assert.ok(host.isOpen && other.isOpen);
+    } finally {
+      if (previous === undefined) delete process.env.SP_PLUGIN_SCRIPTS;
+      else process.env.SP_PLUGIN_SCRIPTS = previous;
+    }
   });
 
   test('a content plugin: the room gets a content set of its own — served, checked by every page, played in its match host', async () => {

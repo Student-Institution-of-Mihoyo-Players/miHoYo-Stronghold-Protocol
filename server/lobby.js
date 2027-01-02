@@ -576,7 +576,7 @@ export class Lobby {
    *   now?: () => number,
    *   seedFn?: () => number,
    *   content?: { cs: string } | null,
-   *   plugins?: { resolve: (ids: string[], opts?: { scope?: 'room' | 'personal', settings?: object, replacing?: object | null, version?: string }) => any,
+   *   plugins?: { resolve: (ids: string[], opts?: { probeMode?: 'sync' | 'background' | 'cached', scope?: 'room' | 'personal', settings?: object, replacing?: object | null, version?: string }) => any,
    *     hold?: (vs: string) => void, release?: (vs: string) => void, holdContent?: (cs: string) => void,
    *     releaseContent?: (cs: string) => void, onContentStale?: (fn: (cs: string, ids: string[]) => void) => () => void, onStale?: (fn: (vs: string, ids: string[]) => void) => () => void,
    *     unofficial?: () => number, hasNotices?: () => boolean, defaults?: () => string[], defaultsFor?: (version: string) => { ids: string[], skipped: string[] }, dataOf?: (cs: string) => any,
@@ -865,7 +865,7 @@ export class Lobby {
     // In particular, an old queued enable must never opt a replacement socket into peer delivery.
     if (msg?.t === 'p2p.enable' || msg?.t === 'p2p.signal' || msg?.t === 'p2p.ready')
       return this.handleMessage(session, msg);
-    const room = this.queuedRoom(session);
+    const room = msg?.t === 'room.setPlugins' ? this.roomOf(session) : this.queuedRoom(session);
     if (!room) return this.handleMessage(session, msg);
     // a queued room.contentReady speaks for the page that sent it: the seat and its generation now — a disconnect in
     // between bumps it, and the page that comes back checks the set again (contentReady)
@@ -991,7 +991,7 @@ export class Lobby {
       case 'room.removeSpectator':
         return this.removeSpectator(session, msg);
       case 'room.setPlugins':
-        return this.setPlugins(session, msg);
+        return this.setPlugins(session, msg, 'background');
       case 'room.setMode':
         return this.setMode(session, msg);
       case 'room.contentReady':
@@ -1426,7 +1426,7 @@ export class Lobby {
    * when it is the set the room already has. The host's result replay (a settlement screen still open) is dropped only
    * when the set did change: re-applying the same plugins, or a refused set, leaves it.
    */
-  setPlugins(session, { plugins }) {
+  setPlugins(session, { plugins }, probeMode = 'sync') {
     const room = this.roomOf(session);
     if (!room) return fail(ERR.NOT_IN_ROOM);
     if (room.hostId !== session.playerId) return fail(ERR.NOT_HOST);
@@ -1436,7 +1436,14 @@ export class Lobby {
     /** @type {Record<string, Record<string, unknown>>} */
     const settings = {};
     for (const p of plugins) if (p.settings) settings[p.id] = p.settings;
-    const r = this.resolveContent(room, ids, settings);
+    const r = this.resolveContent(room, ids, settings, room.version, room.content, probeMode);
+    if ('pending' in r) {
+      // No set is held across the await. Recheck host, policy, descriptors and capacity before committing.
+      return r.pending.then(() => {
+        if (room.disposed || this.roomOf(session) !== room) return fail(ERR.NOT_IN_ROOM);
+        return this.setPlugins(session, { plugins }, 'cached');
+      });
+    }
     if ('error' in r) return r;
     let content = r.content;
     const before = room.content;
@@ -1481,7 +1488,8 @@ export class Lobby {
    * @param {string} [version] the version the content is for (default: the room's)
    * @param {Room['content'] | null} [replacing] the content this change frees (default: the room's — room.create passes
    *   the creator's old room's when it goes away with the create: its set counts as freed against limits.maxSets)
-   * @returns {{ content: Room['content'] } | { error: string, detail?: string }}
+   * @param {'sync' | 'background' | 'cached'} [probeMode] Only background resolution can return pending.
+   * @returns {{ content: Room['content'] } | { error: string, detail?: string } | { pending: Promise<void> }}
    */
   resolveContent(
     room,
@@ -1489,6 +1497,7 @@ export class Lobby {
     settings = {},
     version = room ? room.version : DEFAULT_VERSION,
     replacing = room?.content ?? null,
+    probeMode = 'sync',
   ) {
     const base = this.baseContent(version);
     if (!ids.length) {
@@ -1507,7 +1516,8 @@ export class Lobby {
     if (!this.vanilla || !this.plugins || !base) return fail(ERR.PLUGIN_UNKNOWN, 'this server applies no plugins');
     let r;
     try {
-      r = this.plugins.resolve(ids, { scope: 'room', settings, replacing, version });
+      r = this.plugins.resolve(ids, { scope: 'room', settings, replacing, version, probeMode });
+      if (r?.pending) return r;
     } catch (e) {
       this.log.error(`[lobby] ${room?.code ?? '----'} plugin set failed`, e);
       return fail(ERR.INTERNAL);

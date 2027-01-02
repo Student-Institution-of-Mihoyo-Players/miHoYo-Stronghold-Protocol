@@ -237,10 +237,10 @@ export function createContentSets({
    * The content set of the content plugins `ids` (closed and in load order — server/plugins/roomSets.js), built or
    * remembered (see the header).
    * @param {string[]} ids
-   * @param {{ settings?: Record<string, Record<string, unknown>>, replacing?: string | null, version?: string }} [opts]
-   * @returns {{ ok: true, set: ContentSet } | { error: string, detail: string }}
+   * @param {{ probeMode?: 'sync' | 'background' | 'cached', settings?: Record<string, Record<string, unknown>>, replacing?: string | null, version?: string }} [opts]
+   * @returns {{ ok: true, set: ContentSet } | { error: string, detail: string } | { pending: Promise<void> }}
    */
-  function resolve(ids, { settings = {}, replacing = null, version = DEFAULT_VERSION } = {}) {
+  function resolve(ids, { probeMode, settings = {}, replacing = null, version = DEFAULT_VERSION } = {}) {
     // the same plugins, in the same state, with the same (normalized) settings: the set built before (a build takes a few
     // hundred ms of this process — every rooms: fixed room, every 「重新应用」 and every cosmetic switch beside them asks again)
     if (versions && !versions.available(version))
@@ -262,11 +262,17 @@ export function createContentSets({
       let built;
       try {
         builds++;
-        built = build({ registry, version, ids: ids.map((id) => (norm[id] ? { id, settings: norm[id] } : id)) });
+        built = build({
+          registry,
+          probeMode,
+          version,
+          ids: ids.map((id) => (norm[id] ? { id, settings: norm[id] } : id)),
+        });
       } catch (e) {
         log.error?.('[plugins] content set failed to build', e);
         return { error: ERR.INTERNAL, detail: 'the content set failed to build' };
       }
+      if (built?.pending) return built;
       if (!built || !isContentHash(built.cs) || (Array.isArray(built.problems) && built.problems.length)) {
         const list = Array.isArray(built?.problems) ? built.problems : [];
         const why = list.length ? list.slice(0, 4).map(problemText).join('; ') : 'no content set';

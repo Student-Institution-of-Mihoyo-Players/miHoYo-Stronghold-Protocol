@@ -36,7 +36,7 @@ import { STATE_DELTA_VERSION, StateReceiver } from '../../shared/stateDelta.js';
 import { PeerTransport } from './p2p.js';
 
 export const REQUEST_TIMEOUT_MS = 8000;
-// A cold room selection synchronously probes each script in a separate process before the lobby can answer pings.
+// Cold room selections can wait for many isolated script checks while heartbeats continue.
 const PLUGIN_SELECTION_TIMEOUT_MS = 60000;
 export const HELLO_TIMEOUT_MS = 8000;
 export const PING_INTERVAL_MS = 4000;
@@ -726,12 +726,6 @@ export class Net {
     if (!ws || ws.readyState !== WS_OPEN) return;
     const live = this.status === 'online' || this.status === 'connected';
     if (live && this._unansweredSince != null && this.now() - this._unansweredSince > DEAD_AFTER_MS) {
-      // Give an in-flight plugin preflight its bounded reply window, even if the lobby cannot pong yet.
-      if (this.now() - this._unansweredSince < PLUGIN_SELECTION_TIMEOUT_MS) {
-        for (const { sent, msg } of this._pending.values()) {
-          if (sent && msg.t === 'room.setPlugins') return;
-        }
-      }
       console.warn('[net] connection silent; reconnecting');
       this._teardownSocket();
       try {

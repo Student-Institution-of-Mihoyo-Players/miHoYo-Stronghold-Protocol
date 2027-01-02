@@ -305,7 +305,7 @@ function wavesUsedByMode(mode) {
 }
 
 /** C1. ids accepts ids or {id, settings}; failures return only {problems}, never a usable cs/data. */
-function composeContentSet({ registry, ids = [], checkDataOnly = false, version = DEFAULT_VERSION }) {
+function composeContentSet({ registry, ids = [], checkDataOnly = false, probeMode, version = DEFAULT_VERSION }) {
   if (!registry || !Array.isArray(ids))
     return { problems: [problem('PLUGIN_CONTENT_FORMAT', 'ids', 'registry and plugin ids required')] };
   let base;
@@ -545,7 +545,8 @@ function composeContentSet({ registry, ids = [], checkDataOnly = false, version 
   caches.set(registry, cache);
   if (cache.has(cs)) return cache.get(cs);
   if (scripts.length) {
-    const report = preflightScripts(registry, scripts, { plugins: parts, settings });
+    const report = preflightScripts(registry, scripts, { plugins: parts, settings }, probeMode);
+    if (report?.pending) return report;
     if (report) return { problems: [problem(report.code, 'scripts', report.message)] };
   }
   for (const [rel, body] of bodies) files[rel] = { sha256: nodeSha256(body), bytes: body.length };
