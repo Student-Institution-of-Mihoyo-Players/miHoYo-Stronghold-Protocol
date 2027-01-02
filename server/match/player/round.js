@@ -25,6 +25,11 @@ import { FLEET, capacity } from '../../../shared/starskiff.js';
 
 export class PlayerRound {
   startRound(r) {
+    if (this.m.test) {
+      const history = (this.trialHistory ??= []);
+      history.push({ round: r, layers: 0, combat: 0, refreshes: 0, income: 0 });
+      if (history.length > 100) history.shift();
+    }
     startMiracleLog(this);
     this.round = { refreshes: 0, buys: 0, sells: 0, spent: 0, gainedChess: 0, arts: 0 };
     this.pendingLayerGains = null; // settled (or lapsed) at the last SETTLE

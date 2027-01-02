@@ -1,3 +1,6 @@
+import { trialNumber, trialGains } from '../../../shared/rosterTrial.js';
+import { boardOrder, pieceDir } from '../board.js';
+import { pieceBonds } from '../bondsMeta.js';
 // server/match/match/testCommands.js — Match methods: g.test, the host's test-mode commands
 // (DESIGN §34.8 phase 2). Installed on Match.prototype by server/match/Match.js.
 //
@@ -168,7 +171,7 @@ export class MatchTestCommands {
       case 'round':
         return this._testRound(ps, args.round);
       case 'winRound':
-        return this._testWinRound();
+        return this._testWinRound(ps, args);
       case 'phase':
         return this._testPhase(args.name);
       case 'shop':
@@ -313,13 +316,50 @@ export class MatchTestCommands {
   }
 
   /** [ASSUMED] A test win clears the current battle without inventing kills, damage or field drops. */
-  _testWinRound() {
+  _testWinRound(ps, { trial, trialRound } = {}) {
+    if (trial) {
+      if (
+        this.phase !== PHASE.PREP ||
+        !ps.alive ||
+        this.round !== trialRound ||
+        this.round === this.gd.bossRound ||
+        this.round === this.gd.hiddenRound
+      )
+        return fail(ERR.WRONG_PHASE);
+      const field = boardOrder(ps.board).filter((x) => x.piece.kind === 'chess');
+      if (field.length !== trial.length || !field.every((x) => trial.some((row) => row.uid === x.piece.uid)))
+        return fail(ERR.BAD_TARGET);
+    }
     const phases = [PHASE.PREP, PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE];
     if (!phases.includes(this.phase)) return fail(ERR.WRONG_PHASE);
     if ((this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE) && this._finalEnding)
       return fail(ERR.WRONG_PHASE);
     if (this.phase === PHASE.PREP) this.prepDeadline();
     if (!this.fields.some((f) => f.live)) return fail(ERR.WRONG_PHASE);
+    // Use the post-prep board. Never combine generated layers with the host's real combat result.
+    if (trial) {
+      const field = boardOrder(ps.board)
+        .filter((x) => x.piece.kind === 'chess')
+        .map(({ r, c, piece }) => ({
+          row: r,
+          col: c,
+          uid: piece.uid,
+          dir: pieceDir(piece),
+          equipped: !!piece.items?.length,
+          num: trialNumber(ps.gd.chess(piece.id)?.charId),
+          rank: ps.gd.isGolden(piece.id) ? 2 : 1,
+          bonds: pieceBonds(ps.gd, piece, this.rules),
+        }));
+      const f = this.fields.find((x) => x.players.includes(ps.playerId));
+      if (!f || f.players.length !== 1) return fail(ERR.WRONG_PHASE);
+      const result = syntheticResult(f.players);
+      result.synthetic = false;
+      result.perPlayer[ps.playerId].layerGains = trialGains(field, trial, ps.bonds);
+      result.perPlayer[ps.playerId].perfect = true;
+      f.result = result;
+      ps.trialRows = trial;
+      ps.dirty();
+    }
     const phase = this.phase;
     const bossPhase = phase === PHASE.FINAL_ASSAULT || phase === PHASE.HIDDEN_CORE;
     const uniteField = phase === PHASE.UNITE ? this.fields.find((f) => f?.kind === 'unite') : null;

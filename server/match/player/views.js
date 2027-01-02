@@ -159,6 +159,12 @@ export class PlayerViews {
     const layerSources = this.layerSourcesView();
     return {
       t: 'm.private',
+      ...(this.trialHistory
+        ? {
+            trialHistory: this.trialHistory.map((x) => ({ ...x })),
+            trialRows: this.trialRows?.map((row) => ({ ...row })) ?? [],
+          }
+        : {}),
       playerId: this.playerId,
       ...(Number.isInteger(this.aiTakeoverRound) ? { aiTakeoverRound: this.aiTakeoverRound } : {}),
       seat: this.seat,
