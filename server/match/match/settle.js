@@ -100,6 +100,11 @@ export class MatchSettle {
         if (!(add > 0)) continue;
         ps.layers[bondId] = before + add;
         noteBattleLayers(ps.layerSources, bondId, add, r.layerSources?.[bondId]);
+        if (ps.trialHistory) {
+          const row = ps.trialHistory.at(-1);
+          row.layers += add;
+          row.combat += add;
+        }
         this.dispatch(ps, 'onLayers', { bondId, from: before, to: ps.layers[bondId], reason: 'battle' });
       }
       this._charDamageTickers(ps, r);
@@ -124,6 +129,7 @@ export class MatchSettle {
         delete ps.tempLayers;
       }
       ps.recompute();
+      if (ps.trialHistory) ps.trialHistory.at(-1).done = true;
     }
     this.eliminateBroken();
     this.fields = [];
