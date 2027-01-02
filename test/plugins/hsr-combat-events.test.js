@@ -5,7 +5,7 @@ import { DataSource } from '../../server/sim/simdata.js';
 import { reduceToughness } from '../../server/sim/content/hsr/break.js';
 import { officialModeId } from '../../shared/versions.js';
 import { makeBattle } from '../helpers/battleHarness.js';
-import { composed } from '../helpers/currencyRoster.js';
+import { templateRoster } from '../helpers/rosterTemplates.js';
 import { give, makeMatch } from '../match/harness.js';
 
 const B = (name) => `bond_x_currency_protocol_${name}`;
@@ -13,7 +13,7 @@ const piece = (id) => `chess_x_currency_roster_test_${id}_a`;
 
 function field(t, ids, bonds) {
   const h = makeBattle({
-    data: new DataSource(composed(t).data),
+    data: new DataSource(templateRoster(t).data),
     autoFinish: false,
     units: ids.map((id, i) => ({ uid: i + 1, chessId: piece(id), row: 10, col: i + 1 })),
     bonds,
@@ -25,7 +25,7 @@ function field(t, ids, bonds) {
 }
 
 test('spLoss reports what a paid cast spends, and nothing for free, extra or refused casts', (t) => {
-  const { h, b } = field(t, ['028']);
+  const { h, b } = field(t, ['004']);
   const skill = h.unit(1).skill;
   const seen = [];
   b.on('spLoss', ({ unit, amount, reason, skill: s }) => seen.push([unit.uid, amount, reason, s === skill]));
@@ -41,7 +41,7 @@ test('spLoss reports what a paid cast spends, and nothing for free, extra or ref
 });
 
 test('spLoss reports SP the apoptosis burst takes, capped by what is left', (t) => {
-  const { h, b, spawn } = field(t, ['028']);
+  const { h, b, spawn } = field(t, ['004']);
   const unit = h.unit(1);
   const seen = [];
   unit.skill.setSpTotal(1.5);
@@ -55,7 +55,7 @@ test('spLoss reports SP the apoptosis burst takes, capped by what is left', (t) 
 });
 
 test('hsr:toughnessReduced fires once per reduction that lands and not on a broken enemy', (t) => {
-  const { h, b, spawn } = field(t, ['028'], { [B('break')]: { active: false, tier: 0, layers: 0 } });
+  const { h, b, spawn } = field(t, ['004'], { [B('break')]: { active: false, tier: 0, layers: 0 } });
   const [source, target] = [h.unit(1), spawn(1)];
   const seen = [];
   b.on('hsr:toughnessReduced', (e) => {
@@ -132,7 +132,7 @@ test('a neutral mark tagged hsr:spreadableMark spreads but never counts as a deb
 });
 
 test('equipment gained this round is counted for prep-end traits and starts again next round', (t) => {
-  const { data, rules } = composed(t);
+  const { data, rules } = templateRoster(t);
   const h = makeMatch({
     data,
     rules,
@@ -145,7 +145,7 @@ test('equipment gained this round is counted for prep-end traits and starts agai
   h.toPrep(1, { band: h.m.gd.bandIds()[0] });
   const ps = h.ps('p_0');
   ps.startRound(2);
-  give(h.m, ps, piece('028'), 'hand');
+  give(h.m, ps, piece('004'), 'hand');
   assert.equal(ps.round.gainedEquips, undefined);
   const items = Object.values(data.items).filter((i) => i.itemType === 'EQUIP' && !i.isGolden);
   assert.ok(ps.acquireItem(items[0].id));

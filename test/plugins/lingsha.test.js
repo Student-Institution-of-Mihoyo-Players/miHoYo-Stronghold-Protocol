@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
+import { rosterRewards } from '../helpers/currencyRoster.js';
 import { ROOT } from '../../server/data.js';
 import { createPluginRegistry } from '../../server/plugins/registry.js';
 import { packPlugin } from '../../server/plugins/pack.js';
@@ -435,7 +436,7 @@ test('a real equipment gain counts, and the next round starts without it', (t) =
 test('Galactic Voyager repeats the prep-end trait at three members', (t) => {
   const set = compose(
     'trusted',
-    ['currency-roster-test', 'hsr-clara', 'hsr-fugue', 'hsr-boothill'],
+    ['currency-roster-test', ...rosterRewards, 'hsr-fugue', 'hsr-boothill'],
     'act3autochess@V3_1',
   );
   const h = match(t, set);

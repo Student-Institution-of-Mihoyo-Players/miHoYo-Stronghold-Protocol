@@ -1967,6 +1967,8 @@ test('Tier V archive forms compose with their own skills, assets and traits', ()
   for (const [i, slug] of TIER_FIVE.entries()) {
     const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins', 'hsr-' + slug, 'plugin.lock.json'), 'utf8'));
     const [rig] = Object.values(lock.spine);
+    assert.deepEqual(rig.hits, { Attack: [0.6], Skill: [0.567] }, slug);
+    assert.equal(rig.animations.Skill, 2.5, slug);
     for (const clip of ['Idle', 'AimRange', 'Start', 'Attack', 'Skill', 'Die'])
       assert.ok(rig.animations[clip], slug + '/' + clip);
     for (const art of ['avatar.webp', 'portrait.webp', 'illust.webp'])

@@ -7,17 +7,9 @@ import path from 'node:path';
 import { ROOT } from '../../server/data.js';
 import { buildContentSet } from '../../server/plugins/contentSet.js';
 
-const BASE_IDS = [
-  'currency-protocol',
-  'currency-roster-test',
-  'hsr-clara',
-  'hsr-xueyi',
-  'hsr-jade',
-  'hsr-phainon',
-  'hsr-ashveil',
-  'hsr-aha',
-  'hsr-pom-pom-king',
-];
+const rosterManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/plugin.json'), 'utf8'));
+export const rosterRewards = Object.keys(rosterManifest.requires).filter((id) => id !== 'currency-protocol');
+const BASE_IDS = ['currency-protocol', 'currency-roster-test', ...rosterRewards];
 
 let sharedRoot = null;
 const staged = new Map();
