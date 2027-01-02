@@ -8,7 +8,7 @@
 // - On every (re)connect, once a player name is known, sends `hello {name, token, version}`;
 //   the session is "online" after `welcome`.
 // - `request(t, fields)` adds a `rid` and resolves on the matching `ok` (or any reply carrying the
-//   rid), rejects with a NetError on `error` or after REQUEST_TIMEOUT_MS. Requests made while
+//   rid), rejects with a NetError on `error` or after the request deadline. Requests made while
 //   reconnecting are queued and flushed after `welcome` (still bound by their timeout).
 // - Every server push is emitted by its `t` (see shared/protocol.js S2C) and as '*'.
 //   Extra events: 'status', 'ping', 'clock', 'helloError', 'unhandledError', 'replaced'.
@@ -36,6 +36,8 @@ import { STATE_DELTA_VERSION, StateReceiver } from '../../shared/stateDelta.js';
 import { PeerTransport } from './p2p.js';
 
 export const REQUEST_TIMEOUT_MS = 8000;
+// A cold room selection synchronously probes each script in a separate process before the lobby can answer pings.
+const PLUGIN_SELECTION_TIMEOUT_MS = 60000;
 export const HELLO_TIMEOUT_MS = 8000;
 export const PING_INTERVAL_MS = 4000;
 export const DEAD_AFTER_MS = 15000;
@@ -520,7 +522,8 @@ export class Net {
         reject(new NetError(this._manualClose ? 'CLOSED' : 'OFFLINE'));
         return;
       }
-      const timeout = Number.isFinite(opts.timeout) && opts.timeout > 0 ? opts.timeout : REQUEST_TIMEOUT_MS;
+      const defaultTimeout = t === 'room.setPlugins' ? PLUGIN_SELECTION_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+      const timeout = Number.isFinite(opts.timeout) && opts.timeout > 0 ? opts.timeout : defaultTimeout;
       const entry = { msg, resolve, reject, sent: false, timer: null };
       entry.timer = this.timers.setTimeout(() => {
         if (this._pending.get(rid) !== entry) return;
@@ -723,6 +726,12 @@ export class Net {
     if (!ws || ws.readyState !== WS_OPEN) return;
     const live = this.status === 'online' || this.status === 'connected';
     if (live && this._unansweredSince != null && this.now() - this._unansweredSince > DEAD_AFTER_MS) {
+      // Give an in-flight plugin preflight its bounded reply window, even if the lobby cannot pong yet.
+      if (this.now() - this._unansweredSince < PLUGIN_SELECTION_TIMEOUT_MS) {
+        for (const { sent, msg } of this._pending.values()) {
+          if (sent && msg.t === 'room.setPlugins') return;
+        }
+      }
       console.warn('[net] connection silent; reconnecting');
       this._teardownSocket();
       try {

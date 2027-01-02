@@ -373,20 +373,27 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     lobby.shutdown();
   });
 
-  test('the protocol: room.setPlugins { plugins: [{ id, settings? }] } — plugin ids, ≤ 32, scalar settings', () => {
+  test('room.setPlugins accepts a full character catalogue and bounds the selection independently of settings', () => {
+    const selection = (count) => Array.from({ length: count }, (_, i) => ({ id: `character-${i}` }));
+    for (const count of [32, 33, 63, 128]) {
+      assert.equal(validateC2S({ t: 'room.setPlugins', plugins: selection(count) }), null);
+    }
+    assert.equal(validateC2S({ t: 'room.setPlugins', plugins: selection(129) }), 'bad field plugins');
+
+    const settings = Object.fromEntries(Array.from({ length: 32 }, (_, i) => [`key${i}`, i]));
+    const plugins = [{ id: 'tuned', settings }];
+    assert.equal(validateC2S({ t: 'room.setPlugins', plugins }), null);
+    settings.extra = true;
+    assert.equal(validateC2S({ t: 'room.setPlugins', plugins }), 'bad field plugins');
+  });
+
+  test('the protocol: room.setPlugins { plugins: [{ id, settings? }] } — plugin ids and scalar settings', () => {
     assert.equal(validateC2S({ t: 'room.setPlugins', plugins: [] }), null);
     assert.equal(
       validateC2S({ t: 'room.setPlugins', plugins: [{ id: 'texas-red', settings: { a: 1, b: 'x', c: true } }] }),
       null,
     );
-    for (const plugins of [
-      [{ id: 'A' }],
-      [{ id: 'x' }],
-      [{}],
-      [{ id: 'ok-id', settings: { a: {} } }],
-      Array.from({ length: 33 }, (_, i) => ({ id: `p${i}x` })),
-      null,
-    ]) {
+    for (const plugins of [[{ id: 'A' }], [{ id: 'x' }], [{}], [{ id: 'ok-id', settings: { a: {} } }], null]) {
       assert.equal(
         validateC2S({ t: 'room.setPlugins', plugins }),
         'bad field plugins',

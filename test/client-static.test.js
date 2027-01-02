@@ -631,6 +631,19 @@ describe('net.js', () => {
     assert.equal(net.ping, 40);
   });
 
+  test('a cold room plugin selection can outlast the usual request and heartbeat deadlines', async () => {
+    const { net, ws, timers } = await onlineNet();
+    const plugins = Array.from({ length: 63 }, (_, i) => ({ id: `character-${i}` }));
+    const pending = net.request('room.setPlugins', { plugins });
+    const { rid } = ws().last('room.setPlugins');
+    timers.advance(25000);
+    assert.equal(net.status, 'online');
+    ws().recv({ t: 'ok', rid });
+    await pending;
+    await quiet(async () => timers.advance(25000));
+    assert.equal(net.status, 'reconnecting');
+  });
+
   test('silent socket is detected and replaced', async () => {
     const { net, sockets, timers } = await quiet(() => onlineNet());
     await quiet(async () => {
