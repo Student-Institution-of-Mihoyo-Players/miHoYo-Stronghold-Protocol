@@ -4,9 +4,19 @@ Detailed asset runbook for [SKILL.md](../SKILL.md). Follows
 [docs/PLUGINS.md#plugin-asset-locations](../../../../docs/PLUGINS.md#plugin-asset-locations) and
 [docs/PLUGIN-GUIDE.md#currency-protocol-character-art](../../../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art).
 
-## 1. Directory Layout Inside `plugins/<id>/`
+## 1. Where Media Lives: Assets Repo vs Game Repo
 
-All runtime media stays **inside** `plugins/<id>/` and **Git-ignored**:
+First-party plugin media uses a **two-repository split** — never store canonical media only in this game repository:
+
+| Repository / Path                                                                 | Role                                                                                                                                                   | Git status                 |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `../miHoYo-Stronghold-Protocol-assets/assets/<id>/{assets,fx,voice}/`             | **Canonical locked runtime media** packaged into the V5 bundle                                                                                         | Tracked in assets repo     |
+| `../miHoYo-Stronghold-Protocol-assets/archive/<id>/`                              | **Canonical retired / spare media** (e.g. superseded `currency-roster-test` placeholder slots); never packaged into `dist/`                            | Tracked in assets repo     |
+| `../miHoYo-Stronghold-Protocol-assets/manifests/`                                 | Master index (`manifest.json`) and per-plugin file/hash manifests (`plugins/<id>.json`)                                                                | Tracked in assets repo     |
+| `../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip` | Deterministic V5 single-ZIP bundle built by `npm run build`                                                                                            | Git-ignored in assets repo |
+| `plugins/<id>/{assets,fx,voice}/` (this repo)                                     | **Local runtime working / install copy only** (used by `node tools/plugin.mjs pack <id>` and local Chrome/server QA; installed from the assets bundle) | Git-ignored in game repo   |
+
+Inside each plugin's runtime tree (`assets/<id>/` in the assets repo and `plugins/<id>/` locally):
 
 | Media Type                      | Plugin-Relative Path        | Manifest Container                                                          |
 | ------------------------------- | --------------------------- | --------------------------------------------------------------------------- |
@@ -16,7 +26,8 @@ All runtime media stays **inside** `plugins/<id>/` and **Git-ignored**:
 | Voice lines (CN / EN / KR / JP) | `voice/{cn,en,kr,jp}/`      | `assets.audio.{voice,voiceEn,voiceKr,voiceJp}.<charId>`                     |
 
 Keep raw downloaded source archives and intermediate conversion files out of `plugins/<id>/` (use
-`.cache/plugin-authoring/<id>/`, which is Git-ignored).
+`.cache/plugin-authoring/<id>/`, which is Git-ignored) and do not leave permanent retired-asset backups in `.work/` or
+treat `.cache/plugin-assets/` as the canonical home for first-party media.
 
 ## 2. Official Splash Art & 3-Image Cropping
 
@@ -128,30 +139,60 @@ Use `hsr-evernight-test` as the default voice template. Configure existing slots
   **not applicable**. A declared path proves neither the crop nor playback. Distinguish an intentional optional
   omission from a failed release requirement. Resume from the affected slots when new files arrive.
 
-## 5. Locking, Packaging & Round-Trip Verification
+## 5. Locking, Migrating to the Assets Repo & Round-Trip Verification
 
-Complete all README, catalog, manifest, localization and formatting edits before packing. Repeat the sequence after any locked input changes. For data-only plugins skip media ZIP steps.
+Complete all README, catalog, manifest, localization and formatting edits before packing. Repeat the sequence after any
+locked input changes. For data-only plugins skip media steps.
 
-1. **Refresh lockfile** (never edit `plugin.lock.json` by hand):
+1. **Refresh lockfile in the game repo** (never edit `plugin.lock.json` by hand):
    ```bash
    node tools/plugin.mjs pack <id>
    ```
+   (For `currency-protocol`, also run `node tools/assets/currency-protocol.mjs --refresh-release-lock`.)
    Note: `node tools/plugin.mjs pack <id> --zip` writes a standalone third-party ZIP to `plugins/_dist/<id>-<ver>.zip`;
-   for first-party release distribution, always package the separate media ZIP below.
-2. **Package the separate first-party media ZIP**:
+   for first-party plugins, always store runtime media in the sibling assets repository below.
+2. **Store and verify canonical media in `../miHoYo-Stronghold-Protocol-assets`** (on a new branch off `origin/main`,
+   following the author branch naming convention):
+   - Copy each changed/new plugin's locked runtime files (`assets/`, `fx/`, `voice/`) into
+     `../miHoYo-Stronghold-Protocol-assets/assets/<id>/`, verifying 100% byte-size and SHA-256 parity with
+     `plugins/<id>/plugin.lock.json` (or dedicated release lock under `tools/assets/*-release.json`).
+   - When retiring placeholder slots from `currency-roster-test` (or replacing superseded files), **move** those files
+     from `assets/<id>/` to `archive/<id>/` at 100% byte identity instead of deleting them or storing backups inside
+     `.work/` in the game repo.
+   - Preserve all unrelated plugins and existing `archive/` files intact. Do **not** blindly run `npm run migrate`
+     when unrelated plugins' local media are absent from the game checkout or when `archive/` holds files not present
+     in the game checkout.
+   - Update `manifests/plugins/<id>.json` for each added/updated plugin (matching `version`, English `name`, `class`,
+     `formal`, `archive`, and `mediaDigest`), then build and verify the V5 single-ZIP bundle:
+     ```bash
+     cd ../miHoYo-Stronghold-Protocol-assets
+     npm run build -- --bump=none
+     npm run build                  # must report 0 writes on repeat run
+     npm run check -- --require-dist
+     npm run report
+     npm test
+     ```
+     Output bundle path: `../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip`.
+3. **Verify clean hash-checked installation round-trip into `miHoYo-Stronghold-Protocol`**:
+   Remove temporary local authoring backups (`.work/` backups, stale `.cache/plugin-assets/*.zip`) and verify installation
+   straight from the built V5 bundle:
    ```bash
-   npm run package:plugin-assets -- <id>
-   ```
-   Output path: `.cache/plugin-assets/<id>-<version>-assets.zip` (contains `assets/`, `fx/`, `voice/` directly at archive
-   root with no wrapper directory, verified against `plugin.lock.json`).
-3. **Verify hash-checked installation round-trip**:
-   ```bash
-   npm run setup -- --no-assets --no-local --no-scenes --plugin-assets .cache/plugin-assets/<id>-<version>-assets.zip
+   npm run setup -- --no-assets --no-local --no-scenes --plugin-assets ../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip
    node tools/plugin.mjs check <id> --strict
+   npm run assets:pull -- --local --dry-run
    ```
-4. **Confirm zero tracked media**:
+4. **Confirm zero tracked media in the game repo**:
    ```bash
    node --test test/plugin-media-guard.test.js
    ```
-5. In the final reply, always tell the user the exact path of `.cache/plugin-assets/<id>-<version>-assets.zip` so they
-   know where to grab it for release upload or local sharing.
+5. **Paired PR workflow & root `assets.lock.json`**:
+   - When opening PRs for first-party media changes, open **two cross-linked PRs**: one in
+     `Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets` and one in
+     `Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol`.
+   - Keep root `assets.lock.json` pinned to `main` until the assets PR is merged; once merged, sync the game branch
+     with `npm run assets:pull -- --local` (or `--tag <tag>`) and verify with `npm run assets:check`.
+   - In the final reply, report the assets repo branch, the built bundle path
+     (`../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip`), byte size, and SHA-256.
+   - `npm run package:plugin-assets -- <id>` (`.cache/plugin-assets/<id>-<version>-assets.zip`) remains available only
+     as a legacy single-plugin packager when the sibling assets repo is unavailable — never as a substitute for storing
+     first-party media in `../miHoYo-Stronghold-Protocol-assets`.

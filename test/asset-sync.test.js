@@ -11,8 +11,11 @@ import prettier from 'prettier';
 import { packPlugin } from '../server/plugins/pack.js';
 import { zipFiles } from '../server/plugins/zip.js';
 import { BUNDLE_FORMAT, BUNDLE_SCHEMA_VERSION } from '../tools/assets/plugin-bundle.mjs';
+import { setupPluginAssetBundle } from '../tools/assets/plugin-bundle-install.mjs';
 import { checkAssetsLock } from '../tools/asset-sync/check.mjs';
 import { pullAssets } from '../tools/asset-sync/pull.mjs';
+import { impact } from '../.agents/skills/hsr-character-plugin/scripts/check-plugin-impact.mjs';
+import { verifyPlugins } from '../.agents/skills/hsr-character-plugin/scripts/verify-plugin.mjs';
 import { atlas, png, skel, writePlugin } from './helpers/pluginFixtures.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -793,4 +796,167 @@ test('assets:pull packs required script dependencies before alphabetically earli
   });
   assert.equal(res.ok, true);
   assert.equal(checkAssetsLock(gameRoot).ok, true);
+});
+
+function setupVerifyCheckout(t, { version = '1.0.0', commitAssetsLock = false } = {}) {
+  const { gameRoot, assetsRoot } = makeWorkspace(t);
+  fs.mkdirSync(path.join(gameRoot, 'test', 'plugins'), { recursive: true });
+  fs.writeFileSync(path.join(gameRoot, 'test', 'plugins', 'march-test.test.js'), '// stub\n');
+
+  const mediaFiles = {
+    'assets/art/march7/avatar.png': png(),
+    'assets/spine/march7/march7.skel': skel(),
+    'assets/spine/march7/march7.atlas': atlas(['march7.png']),
+    'assets/spine/march7/march7.png': png(),
+  };
+  const pluginDir = path.join(gameRoot, 'plugins', 'hsr-march-test');
+  writePlugin(pluginDir, makeMarch7Manifest(version), {
+    'README.md': '# March 7th Test\n',
+    ...mediaFiles,
+  });
+  const packed = packPlugin(pluginDir, { dataDir: path.join(REPO_ROOT, 'data') });
+  assert.equal(packed.wrote, true);
+  // Remove installed media to simulate a clean git checkout without preinstalled media.
+  fs.rmSync(path.join(pluginDir, 'assets'), { recursive: true, force: true });
+
+  if (commitAssetsLock) {
+    fs.writeFileSync(
+      path.join(gameRoot, 'assets.lock.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        assetsRepo: 'test/assets',
+        ref: 'v0.0.1',
+        commit: '0'.repeat(40),
+        plugins: {},
+      }),
+    );
+  }
+  const git = (...args) =>
+    execFileSync('git', ['-C', gameRoot, ...args], {
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: 'Test',
+        GIT_AUTHOR_EMAIL: 'test@example.com',
+        GIT_COMMITTER_NAME: 'Test',
+        GIT_COMMITTER_EMAIL: 'test@example.com',
+      },
+      stdio: 'pipe',
+    });
+  git('init');
+  git('add', '.');
+  git('commit', '-m', 'init clean checkout');
+  return { gameRoot, assetsRoot, pluginDir, mediaFiles };
+}
+
+test('verify-plugin --bundlePath succeeds on a clean checkout with root-lock-only drift and recomputes impact', async (t) => {
+  const { gameRoot, assetsRoot, mediaFiles } = setupVerifyCheckout(t, { version: '1.0.0', commitAssetsLock: true });
+  const { bundlePath } = buildAssetsRepoBundle(assetsRoot, [
+    { id: 'hsr-march-test', version: '1.0.0', files: mediaFiles },
+  ]);
+
+  const prevCwd = process.cwd();
+  process.chdir(gameRoot);
+  t.after(() => process.chdir(prevCwd));
+
+  // Confirm initial clean checkout has missing locked media and no stale pins.
+  const before = impact(['hsr-march-test']);
+  assert.equal(before.plugins[0].stale.length, 0);
+  assert.equal(before.plugins[0].absent.length, 4);
+
+  const calls = [];
+  const { report, dryRun } = await verifyPlugins(['--bundlePath', bundlePath, 'hsr-march-test'], {
+    cwd: gameRoot,
+    log() {},
+    warn() {},
+    async run(...args) {
+      calls.push(args);
+      if (args[0] === 'tools/setup.mjs') {
+        await setupPluginAssetBundle(gameRoot, args[args.indexOf('--plugin-assets') + 1], { appVersion: '0.4.0' });
+      }
+    },
+    async runCapture(...args) {
+      calls.push(args);
+      assert.equal(args[0], 'tools/asset-sync/pull.mjs');
+      assert.ok(args.includes('--dry-run') && args.includes('--json'));
+      const res = await pullAssets({
+        root: gameRoot,
+        local: args[args.indexOf('--local') + 1],
+        dryRun: true,
+        dataDir: path.join(REPO_ROOT, 'data'),
+      });
+      return JSON.stringify(res);
+    },
+  });
+
+  assert.equal(dryRun.ok, true);
+  assert.deepEqual(dryRun.changedPlugins, []);
+  assert.equal(dryRun.assetsLockChanged, true, 'root assets.lock.json drift alone is allowed');
+  assert.equal(report.plugins[0].absent.length, 0, 'impact report was recomputed after bundle install');
+  assert.equal(report.plugins[0].stale.length, 0);
+  assert.ok(calls.some((c) => c[0] === 'tools/plugin.mjs' && c[1] === 'check' && c[2] === 'hsr-march-test'));
+});
+
+test('verify-plugin --bundlePath keeps stale source pins fatal in a clean checkout', async (t) => {
+  const { gameRoot, assetsRoot, pluginDir, mediaFiles } = setupVerifyCheckout(t, { version: '1.0.0' });
+  const { bundlePath } = buildAssetsRepoBundle(assetsRoot, [
+    { id: 'hsr-march-test', version: '1.0.0', files: mediaFiles },
+  ]);
+  // Edit tracked source without repacking plugin.lock.json -> stale pin.
+  fs.writeFileSync(path.join(pluginDir, 'README.md'), '# Edited without repacking\n');
+
+  const prevCwd = process.cwd();
+  process.chdir(gameRoot);
+  t.after(() => process.chdir(prevCwd));
+
+  let setupRan = false;
+  await assert.rejects(
+    verifyPlugins(['--bundlePath', bundlePath, 'hsr-march-test'], {
+      cwd: gameRoot,
+      log() {},
+      warn() {},
+      async run(...args) {
+        if (args[0] === 'tools/setup.mjs') setupRan = true;
+      },
+      async runCapture() {
+        throw Error('pull dry-run should not run when source pins are stale');
+      },
+    }),
+    /Stale source pins: hsr-march-test stale pins: README\.md/,
+  );
+  assert.equal(setupRan, false, 'stale source pins fail before installing the bundle');
+});
+
+test('verify-plugin --bundlePath fails on version-only drift reported by assets:pull --dry-run --json', async (t) => {
+  const { gameRoot, assetsRoot, mediaFiles } = setupVerifyCheckout(t, { version: '1.0.0', commitAssetsLock: true });
+  // Identical media files, but bundle bumps plugin version 1.0.0 -> 1.0.1 (version-only drift).
+  const { bundlePath } = buildAssetsRepoBundle(assetsRoot, [
+    { id: 'hsr-march-test', version: '1.0.1', files: mediaFiles },
+  ]);
+
+  const prevCwd = process.cwd();
+  process.chdir(gameRoot);
+  t.after(() => process.chdir(prevCwd));
+
+  await assert.rejects(
+    verifyPlugins(['--bundlePath', bundlePath, 'hsr-march-test'], {
+      cwd: gameRoot,
+      log() {},
+      warn() {},
+      async run(...args) {
+        if (args[0] === 'tools/setup.mjs') {
+          await setupPluginAssetBundle(gameRoot, args[args.indexOf('--plugin-assets') + 1], { appVersion: '0.4.0' });
+        }
+      },
+      async runCapture(...args) {
+        const res = await pullAssets({
+          root: gameRoot,
+          local: args[args.indexOf('--local') + 1],
+          dryRun: true,
+          dataDir: path.join(REPO_ROOT, 'data'),
+        });
+        return JSON.stringify(res);
+      },
+    }),
+    /V5 asset bundle drift detected in assets:pull --dry-run: hsr-march-test@1\.0\.0 -> 1\.0\.1/,
+  );
 });

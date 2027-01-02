@@ -38,8 +38,12 @@ summon lifetimes, packaging lists and media-free tests. Start new plugins with t
    simulation edits. Keep shared code deterministic and character-specific text in the plugin.
 
 For media work read [media and assets](references/media-and-assets.md). Locate files the user identified.
-Keep runtime media ignored inside its plugin. Leave unsupported slots empty and document omissions.
-Never hand-edit locks or generated game data. Keep package-lock.json free of unrelated changes.
+Store canonical first-party runtime media (and retired placeholder archives) in the sibling assets repository
+`../miHoYo-Stronghold-Protocol-assets` (`Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets`),
+never as the permanent copy in this game repository or `.cache/plugin-assets/`. Inside this repository, keep
+`plugins/<id>/{assets,fx,voice}/` Git-ignored as the local runtime working/install directory only. Leave unsupported
+slots empty and document omissions. Never hand-edit locks or generated game data. Keep package-lock.json free of
+unrelated changes.
 
 ## 3. Check impact and finish in dependency order
 
@@ -56,9 +60,13 @@ node .agents/skills/hsr-character-plugin/scripts/check-plugin-impact.mjs hsr-agl
 2. Finish definitions, tests, documentation, release wiring and formatting first. Regenerate affected roster data
    as described in [shared bonds](references/shared-bonds.md). Pack each changed plugin with
    `node tools/plugin.mjs pack <id>`, including after README edits. Refresh a separate release lock when applicable.
-   Recheck after any subsequent change to locked inputs.
+   Recheck after any subsequent change to locked inputs. When media changed, migrate the locked runtime media (and move
+   any retired placeholder files to `archive/`) into a new branch in `../miHoYo-Stronghold-Protocol-assets`, rebuild
+   and verify `dist/miHoYo-Stronghold-Protocol-assets.zip` (`npm run build -- --bump=none`,
+   `npm run check -- --require-dist`, `npm test`), and verify bundle installation + `npm run assets:pull -- --local --dry-run`
+   in this repository.
 3. Run [verification](references/mechanics-and-ci.md#6-verification-command-bundle--pr-hygiene), including targeted
-   tests, static checks and any required ZIP round trip. Run [Chrome checks](references/mechanics-and-ci.md#5-real-chrome-verification--studio-smoke-test)
+   tests, static checks and bundle/ZIP round-trip checks. Run [Chrome checks](references/mechanics-and-ci.md#5-real-chrome-verification--studio-smoke-test)
    for changed visual or runtime paths. Fix failures and rerun affected checks. A skipped check stays unverified.
 
 ## 4. Report evidence
@@ -73,13 +81,17 @@ checks passed. For partial work give the specific missing evidence or input. Do 
   user explicitly asks to commit/push/open a PR.
 - When reporting back, always include:
   1. Summary of implemented/fixed mechanics, bonds, traits, and `[ASSUMED]` notes.
-  2. Exact local path of the packaged media ZIP (`.cache/plugin-assets/<id>-<version>-assets.zip`) and confirmation that
-     zero media files are tracked by Git.
+  2. Sibling assets repository branch/status (`../miHoYo-Stronghold-Protocol-assets`), built V5 bundle path
+     (`../miHoYo-Stronghold-Protocol-assets/dist/miHoYo-Stronghold-Protocol-assets.zip`) with size and SHA-256 (or why
+     the sibling repo was unavailable), and confirmation that zero media files are tracked by Git in this repository.
   3. Exact verification commands run and pass/fail summary (plus Chrome screenshot/smoke status).
   4. Quick manual test instructions (`/studio/` Trial Battle and local match room command).
 - When the user asks to commit/push/open a PR, follow the repository branch naming convention in `AGENTS.md`, use
   [.github/pull_request_template.md](../../../.github/pull_request_template.md), separate local vs GitHub Actions results
-  with the head commit SHA, and attach before/after screenshots for visual changes.
+  with the head commit SHA, and attach before/after screenshots for visual changes. When first-party media changed,
+  open **two cross-linked PRs** — one on a new branch in `miHoYo-Stronghold-Protocol-assets` and one in
+  `miHoYo-Stronghold-Protocol` — and leave root `assets.lock.json` pinned to `main` until the assets PR merges (then
+  sync it via `npm run assets:pull -- --local` or `--tag <tag>`).
 
 ## HSR combat roles
 
