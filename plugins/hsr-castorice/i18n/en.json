@@ -7,28 +7,25 @@
         "name": "Castorice",
         "skill": {
           "name": "Doomshriek, Bell of Resurgence",
-          "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
-          "descRaw": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure."
+          "desc": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
+          "descRaw": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
         },
         "skills": [
           {
             "name": "Doomshriek, Bell of Resurgence",
-            "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
-            "descRaw": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure."
+            "desc": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
+            "descRaw": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
           }
         ],
         "trait": {
-          "desc": "Deal 100% ATK as Arts damage to one enemy.",
-          "descRaw": "Deal 100% ATK as Arts damage to one enemy.",
-          "stacks": {
-            "newbud": "Newbud: {count}/{max}"
-          }
+          "desc": "Slashes one enemy with a scythe for 100% ATK as Arts damage.",
+          "descRaw": "Slashes one enemy with a scythe for 100% ATK as Arts damage."
         },
         "talents": [
           {
-            "name": "Newbud",
-            "desc": "When allies lose HP, gain Newbud and recover energy.",
-            "descRaw": "When allies lose HP, gain Newbud and recover energy."
+            "name": "Flow of Life and Death",
+            "desc": "When the HP of an allied unit other than the Dead Dragon changes, heals the Dead Dragon by the same amount. Without a living Dead Dragon, every 100 HP changed gives Castorice 0.1 Energy instead.",
+            "descRaw": "When the HP of an allied unit other than the Dead Dragon changes, heals the Dead Dragon by the same amount. Without a living Dead Dragon, every 100 HP changed gives Castorice 0.1 Energy instead."
           }
         ]
       },
@@ -36,35 +33,29 @@
         "name": "Castorice",
         "skill": {
           "name": "Doomshriek, Bell of Resurgence",
-          "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
-          "descRaw": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure."
+          "desc": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
+          "descRaw": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
         },
         "skills": [
           {
             "name": "Doomshriek, Bell of Resurgence",
-            "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
-            "descRaw": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure."
+            "desc": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s.",
+            "descRaw": "Redeploys the Dead Dragon if it has fallen. While active, she attacks 2 enemies at once. Ends when the Dead Dragon falls. Lasts 30s, cooldown 9s."
           }
         ],
         "trait": {
-          "desc": "Deal 100% ATK as Arts damage to one enemy.",
-          "descRaw": "Deal 100% ATK as Arts damage to one enemy.",
-          "stacks": {
-            "newbud": "Newbud: {count}/{max}"
-          }
+          "desc": "Slashes one enemy with a scythe for 100% ATK as Arts damage.",
+          "descRaw": "Slashes one enemy with a scythe for 100% ATK as Arts damage."
         },
         "traitBase": {
-          "desc": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
-          "descRaw": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
-          "stacks": {
-            "newbud": "Newbud: {count}/{max}"
-          }
+          "desc": "Slashes one enemy with a scythe for 100% ATK as Arts damage.",
+          "descRaw": "Slashes one enemy with a scythe for 100% ATK as Arts damage."
         },
         "talents": [
           {
-            "name": "Newbud",
-            "desc": "When allies lose HP, gain Newbud and recover energy.",
-            "descRaw": "When allies lose HP, gain Newbud and recover energy."
+            "name": "Flow of Life and Death",
+            "desc": "When the HP of an allied unit other than the Dead Dragon changes, heals the Dead Dragon by the same amount. Without a living Dead Dragon, every 100 HP changed gives Castorice 0.1 Energy instead.",
+            "descRaw": "When the HP of an allied unit other than the Dead Dragon changes, heals the Dead Dragon by the same amount. Without a living Dead Dragon, every 100 HP changed gives Castorice 0.1 Energy instead."
           }
         ]
       }
@@ -72,13 +63,13 @@
     "tokens": {
       "token_x_hsr_castorice_pollux": {
         "name": "Dead Dragon: Pollux",
-        "desc": "Netherwing dragon summoned by Castorice. Blocks melee enemies and triggers an Arts explosion and ally heal when defeated.",
+        "desc": "Can only be deployed during prep, on a ground tile in Castorice's attack range. Blocks 9 enemies, attacks with its breath and keeps losing HP. Leaves with Castorice.",
         "variants": {
           "chess_x_hsr_castorice_one_a": {
             "talents": [
               {
                 "name": "Nether Breath",
-                "desc": "Melee Arts attacks. On defeat, deals 140% ATK Arts damage to nearby enemies and heals nearby allies for 15% Max HP."
+                "desc": "Breath attacks hit up to 4 enemies at once for 20% of its Max HP as Arts damage. Every second it loses 25% of its Max HP, and its damage and HP loss rise by 10%. On a lethal effect it survives, is invulnerable for 1s, strikes random enemies in range 6 times for 30% of its Max HP as Arts damage, then falls."
               }
             ]
           },
@@ -86,7 +77,7 @@
             "talents": [
               {
                 "name": "Nether Breath",
-                "desc": "Melee Arts attacks. On defeat, deals 140% ATK Arts damage to nearby enemies and heals nearby allies for 15% Max HP."
+                "desc": "Breath attacks hit up to 4 enemies at once for 20% of its Max HP as Arts damage. Every second it loses 25% of its Max HP, and its damage and HP loss rise by 10%. On a lethal effect it survives, is invulnerable for 1s, strikes random enemies in range 6 times for 30% of its Max HP as Arts damage, then falls."
               }
             ]
           }

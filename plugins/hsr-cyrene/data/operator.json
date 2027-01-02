@@ -1,0 +1,99 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_cyrene_one",
+  "name": "昔涟",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "basicCombat": {},
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": ["bond_x_currency_protocol_summon", "bond_x_currency_protocol_grand_restaurant"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_cyrene_front"],
+      "golden": ["garrison_x_hsr_cyrene_front_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1350,
+        "atk": 320,
+        "def": 110,
+        "aspd": 100,
+        "bat": 1.6,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [2, 0]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1730,
+        "atk": 390,
+        "def": 130,
+        "aspd": 100,
+        "bat": 1.6,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [2, 0]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_cyrene_verse_vow",
+      "name": "诗的「◦」誓约的「∞」",
+      "desc": "开启时，解除友方单位所有负面效果。持续期间内，攻击范围扩大至全图，范围内的友方单位造成的伤害提高12%（若为召唤物则额外提高12%），被施加负面效果时，其持续时间-24%；范围内的敌人获得24%的迟钝；昔涟攻击获得强化，额外造成昔涟生命值上限10%的伤害，且施加负面的概率提高至48%。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 3000,
+      "spCost": 24,
+      "initSp": 0,
+      "bb": {
+        "cold_chance": 0.24,
+        "cold_chance_skill": 0.48,
+        "cold_duration": 4,
+        "damage_up": 0.12,
+        "summon_damage_up": 0.12,
+        "debuff_cut": 0.24,
+        "slow": 0.24,
+        "max_hp_ratio": 0.1,
+        "end_cooldown": 24
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "发射箭矢，对敌方单体造成100%攻击力的物理伤害。天赋：攻击时，有24%概率施加4秒的寒冷。"
+  },
+  "kit": "generic"
+}

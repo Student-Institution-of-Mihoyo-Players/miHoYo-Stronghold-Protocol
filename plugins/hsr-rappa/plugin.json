@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-rappa",
+  "name": {
+    "zh": "星穹铁道 · 乱破",
+    "en": "HSR · Rappa"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "地面近战角色，以强化普通攻击对周围敌人大量削韧并施加麻痹。",
+    "en": "A melee Break character whose Enhanced Basic ATKs reduce the Toughness of every enemy around her and inflict Paralysis."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_rappa_one": {
+        "avatar": "assets/art/rappa/avatar.webp",
+        "portrait": "assets/art/rappa/portrait.webp",
+        "illust": "assets/art/rappa/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/rappa/rappa.skel",
+            "atlas": "assets/spine/rappa/rappa.atlas",
+            "textures": ["assets/spine/rappa/rappa.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_rappa_aishiteru": "assets/art/rappa/skill.png"
+    }
+  }
+}

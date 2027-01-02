@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_tribbie_one_a": {
+        "name": "Tribbie",
+        "skill": {
+          "name": "Guess Who Lives Here",
+          "desc": "When activated, deals Physical damage equal to 100% ATK to all enemies in range. Afterwards, whenever a character in range deals attack damage to an enemy, Tribbie deals additional True DMG equal to 20% of her ATK to that enemy.",
+          "descRaw": "When activated, deals Physical damage equal to 100% ATK to all enemies in range. Afterwards, whenever a character in range deals attack damage to an enemy, Tribbie deals additional True DMG equal to 20% of her ATK to that enemy."
+        },
+        "skills": [
+          {
+            "name": "Guess Who Lives Here",
+            "desc": "When activated, deals Physical damage equal to 100% ATK to all enemies in range. Afterwards, whenever a character in range deals attack damage to an enemy, Tribbie deals additional True DMG equal to 20% of her ATK to that enemy.",
+            "descRaw": "When activated, deals Physical damage equal to 100% ATK to all enemies in range. Afterwards, whenever a character in range deals attack damage to an enemy, Tribbie deals additional True DMG equal to 20% of her ATK to that enemy."
+          }
+        ],
+        "trait": {
+          "desc": "Fires a rocket, dealing Physical damage equal to 50% ATK to one enemy and 50% of that damage to other enemies within 1 tile of the target. Talent: Characters in range deal 30% more damage, and after they attack, Tribbie restores 0.2 Energy.",
+          "descRaw": "Fires a rocket, dealing Physical damage equal to 50% ATK to one enemy and 50% of that damage to other enemies within 1 tile of the target. Talent: Characters in range deal 30% more damage, and after they attack, Tribbie restores 0.2 Energy."
+        }
+      },
+      "chess_x_hsr_tribbie_one_b": {
+        "name": "Tribbie",
+        "skill": {
+          "name": "Guess Who Lives Here",
+          "desc": "When activated, deals Physical damage equal to 100% ATK to all enemies in range. Afterwards, whenever a character in range deals attack damage to an enemy, Tribbie deals additional True DMG equal to 20% of her ATK to that enemy.",
+          "descRaw": "When activated, deals Physical damage equal to 100% ATK to all enemies in range. Afterwards, whenever a character in range deals attack damage to an enemy, Tribbie deals additional True DMG equal to 20% of her ATK to that enemy."
+        },
+        "skills": [
+          {
+            "name": "Guess Who Lives Here",
+            "desc": "When activated, deals Physical damage equal to 100% ATK to all enemies in range. Afterwards, whenever a character in range deals attack damage to an enemy, Tribbie deals additional True DMG equal to 20% of her ATK to that enemy.",
+            "descRaw": "When activated, deals Physical damage equal to 100% ATK to all enemies in range. Afterwards, whenever a character in range deals attack damage to an enemy, Tribbie deals additional True DMG equal to 20% of her ATK to that enemy."
+          }
+        ],
+        "trait": {
+          "desc": "Fires a rocket, dealing Physical damage equal to 50% ATK to one enemy and 50% of that damage to other enemies within 1 tile of the target. Talent: Characters in range deal 30% more damage, and after they attack, Tribbie restores 0.2 Energy.",
+          "descRaw": "Fires a rocket, dealing Physical damage equal to 50% ATK to one enemy and 50% of that damage to other enemies within 1 tile of the target. Talent: Characters in range deal 30% more damage, and after they attack, Tribbie restores 0.2 Energy."
+        },
+        "traitBase": {
+          "desc": "Fires a rocket, dealing Physical damage equal to 50% ATK to one enemy and 50% of that damage to other enemies within 1 tile of the target. Talent: Characters in range deal 30% more damage, and after they attack, Tribbie restores 0.2 Energy.",
+          "descRaw": "Fires a rocket, dealing Physical damage equal to 50% ATK to one enemy and 50% of that damage to other enemies within 1 tile of the target. Talent: Characters in range deal 30% more damage, and after they attack, Tribbie restores 0.2 Energy."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_tribbie_layer_cap": {
+        "eventTypeDesc": "Combat Ability",
+        "desc": "<During battle> Characters on the 4 adjacent tiles have their per-round layer cap raised by +7.",
+        "descRaw": "<During battle> Characters on the 4 adjacent tiles have their per-round layer cap raised by <@ba.vup>+7</>."
+      },
+      "garrison_x_hsr_tribbie_layer_cap_elite": {
+        "eventTypeDesc": "Combat Ability",
+        "desc": "<During battle> Characters on the 4 adjacent tiles have their per-round layer cap raised by +14.",
+        "descRaw": "<During battle> Characters on the 4 adjacent tiles have their per-round layer cap raised by <@ba.vup>+14</>."
+      }
+    }
+  }
+}

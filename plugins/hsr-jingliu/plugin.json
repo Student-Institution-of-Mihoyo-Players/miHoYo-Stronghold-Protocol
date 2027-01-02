@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-jingliu",
+  "name": {
+    "zh": "星穹铁道 · 镜流",
+    "en": "HSR · Jingliu"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "地面近战角色，汲取周围队友的生命，以生命上限造成范围伤害并施加寒冷。",
+    "en": "A melee berserker who drains nearby allies and turns her Max HP into chilling area damage."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_jingliu_one": {
+        "avatar": "assets/art/jingliu/avatar.webp",
+        "portrait": "assets/art/jingliu/portrait.webp",
+        "illust": "assets/art/jingliu/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/jingliu/jingliu.skel",
+            "atlas": "assets/spine/jingliu/jingliu.atlas",
+            "textures": ["assets/spine/jingliu/jingliu.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_jingliu_shine_of_truth": "assets/art/jingliu/skill.png"
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_jiaoqiu_one_a": {
+        "name": "Jiaoqiu",
+        "skill": {
+          "name": "Pyrograph Arcanum",
+          "desc": "On activation, applies Ashen Roast and Damage over Time equal to 50% ATK to all enemies in range for 10s. When an ally applies a debuff to a unit with Ashen Roast, Jiaoqiu heals the applier for 20% ATK.",
+          "descRaw": "On activation, applies Ashen Roast and Damage over Time equal to 50% ATK to all enemies in range for 10s. When an ally applies a debuff to a unit with Ashen Roast, Jiaoqiu heals the applier for 20% ATK."
+        },
+        "skills": [
+          {
+            "name": "Pyrograph Arcanum",
+            "desc": "On activation, applies Ashen Roast and Damage over Time equal to 50% ATK to all enemies in range for 10s. When an ally applies a debuff to a unit with Ashen Roast, Jiaoqiu heals the applier for 20% ATK.",
+            "descRaw": "On activation, applies Ashen Roast and Damage over Time equal to 50% ATK to all enemies in range for 10s. When an ally applies a debuff to a unit with Ashen Roast, Jiaoqiu heals the applier for 20% ATK."
+          }
+        ],
+        "trait": {
+          "desc": "Makes a pillar of fire erupt from the ground, dealing Arts damage equal to 100% ATK to 1 enemy. Talent: Enemies in range that suffer Damage over Time have ATK SPD -20%.",
+          "descRaw": "Makes a pillar of fire erupt from the ground, dealing Arts damage equal to 100% ATK to 1 enemy. Talent: Enemies in range that suffer Damage over Time have ATK SPD -20%."
+        }
+      },
+      "chess_x_hsr_jiaoqiu_one_b": {
+        "name": "Jiaoqiu",
+        "skill": {
+          "name": "Pyrograph Arcanum",
+          "desc": "On activation, applies Ashen Roast and Damage over Time equal to 50% ATK to all enemies in range for 10s. When an ally applies a debuff to a unit with Ashen Roast, Jiaoqiu heals the applier for 20% ATK.",
+          "descRaw": "On activation, applies Ashen Roast and Damage over Time equal to 50% ATK to all enemies in range for 10s. When an ally applies a debuff to a unit with Ashen Roast, Jiaoqiu heals the applier for 20% ATK."
+        },
+        "skills": [
+          {
+            "name": "Pyrograph Arcanum",
+            "desc": "On activation, applies Ashen Roast and Damage over Time equal to 50% ATK to all enemies in range for 10s. When an ally applies a debuff to a unit with Ashen Roast, Jiaoqiu heals the applier for 20% ATK.",
+            "descRaw": "On activation, applies Ashen Roast and Damage over Time equal to 50% ATK to all enemies in range for 10s. When an ally applies a debuff to a unit with Ashen Roast, Jiaoqiu heals the applier for 20% ATK."
+          }
+        ],
+        "trait": {
+          "desc": "Makes a pillar of fire erupt from the ground, dealing Arts damage equal to 100% ATK to 1 enemy. Talent: Enemies in range that suffer Damage over Time have ATK SPD -20%.",
+          "descRaw": "Makes a pillar of fire erupt from the ground, dealing Arts damage equal to 100% ATK to 1 enemy. Talent: Enemies in range that suffer Damage over Time have ATK SPD -20%."
+        },
+        "traitBase": {
+          "desc": "Makes a pillar of fire erupt from the ground, dealing Arts damage equal to 100% ATK to 1 enemy. Talent: Enemies in range that suffer Damage over Time have ATK SPD -20%.",
+          "descRaw": "Makes a pillar of fire erupt from the ground, dealing Arts damage equal to 100% ATK to 1 enemy. Talent: Enemies in range that suffer Damage over Time have ATK SPD -20%."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_jiaoqiu_equipment": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep starts> For every character on the field with equipment, his own active bonds gain +2 layers (up to 6 per round).",
+        "descRaw": "<When prep starts> For every character on the field with equipment, his own active bonds gain <@ba.vup>+2</> layers (up to 6 per round)."
+      },
+      "garrison_x_hsr_jiaoqiu_equipment_elite": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep starts> For every character on the field with equipment, his own active bonds gain +4 layers (up to 12 per round).",
+        "descRaw": "<When prep starts> For every character on the field with equipment, his own active bonds gain <@ba.vup>+4</> layers (up to 12 per round)."
+      }
+    }
+  }
+}

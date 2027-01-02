@@ -178,6 +178,7 @@ export default function setup(sp) {
     const perSkill = kit.num(bb?.stack_skill, 2);
     const perSecond = kit.num(bb?.stack_per_second, 2);
     const threshold = Math.max(1, kit.num(bb?.stack_count, 30));
+    const maxStacks = kit.num(bb?.stack_max, 300);
     const reward = kit.num(bb?.sp, 3);
     const maxMusicians = kit.num(bb?.musician_max, 3);
     const flySpeed = kit.num(bb?.musician_speed, 0.3);
@@ -228,7 +229,7 @@ export default function setup(sp) {
       let second = state.seconds.get(ally);
       if (!second || battle.time + 1e-9 >= second.from + 1)
         state.seconds.set(ally, (second = { from: battle.time, count: 0 }));
-      const gain = Math.min(amount, perSecond - second.count);
+      const gain = Math.min(amount, perSecond - second.count, maxStacks - state.stacks.count);
       if (!(gain > 0)) return;
       second.count += gain;
       state.stacks.count += gain;
@@ -263,7 +264,7 @@ export default function setup(sp) {
         },
       },
       install(battle, unit) {
-        const stacks = { id: 'ambience', count: 0, max: Number.MAX_SAFE_INTEGER };
+        const stacks = { id: 'ambience', count: 0, max: maxStacks };
         const state = {
           stacks,
           gathered: 0,

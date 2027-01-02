@@ -2,6 +2,8 @@
 import { bondState, unitBonds } from '../support/index.js';
 
 const TOUGHNESS_EPSILON = 1e-8;
+const BREAK_BASE = 4000;
+const SUPER_BREAK_BASE = 6; // per point of Toughness Reduction
 const ids = ['bond_x_currency_roster_test_break', 'bond_x_currency_protocol_break'];
 export function hasBreak(unit) {
   return unit.kind === 'op' && unitBonds(unit).some((id) => ids.includes(id));
@@ -18,10 +20,7 @@ function activeBreak(battle, source) {
 // Use stable roster IDs, never localized display names. Healing basics do not reduce Toughness.
 const basics = new Map([
   ['char_x_currency_roster_test_004', 20], // Xueyi
-  ['char_x_currency_roster_test_028', 5], // Rappa
-  ['char_x_currency_roster_test_029', 10], // The Dahlia
   ['char_x_currency_roster_test_040', 10], // Firefly
-  ['char_x_currency_roster_test_053', 10], // Fugue
 ]);
 
 // Attribute kills and stats without inheriting attack hooks, crit or outgoing multipliers.
@@ -37,6 +36,19 @@ function payout(battle, source, target, amount, tag) {
     noSp: true,
     tags: [tag],
   });
+}
+
+// Break Effect (points) and Break Efficiency that others give a unit: any buff with `data.hsrBreak`. Keys add up.
+function granted(unit) {
+  let effect = 0;
+  let efficiency = 0;
+  for (const buff of unit.buffs ?? []) {
+    const give = buff.data?.hsrBreak;
+    if (!give || !(buff.timeLeft > 0)) continue;
+    effect += Number.isFinite(give.effect) ? give.effect : 0;
+    efficiency += Number.isFinite(give.efficiency) ? give.efficiency : 0;
+  }
+  return { effect, efficiency };
 }
 
 // Kits can supply extra reduction, efficiency, Break Effect and Super Break on broken targets.
@@ -59,17 +71,19 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
   const member = bond && hasBreak(source);
   const five = bond?.state.tier >= 2;
   const layers = bond?.state.layers ?? 0;
+  const aura = granted(source);
   // Use the tooltip's data parameters; the old roster alias may lack them.
   const bb = bond?.bb;
   const efficiency =
     (member ? (bb?.base_break_efficiency ?? 0.5) + (bb?.break_efficiency_per_stack ?? 0.002) * layers : 0) +
-    modifiers.efficiency;
+    modifiers.efficiency +
+    aura.efficiency;
   const reduction = base * Math.max(0, 1 + efficiency);
   if (!(reduction > 0)) return 0;
   const bonus =
     (member ? (bb?.base_break_dmg ?? 0.35) + (bb?.break_dmg_per_stack ?? 0.008) * layers : 0) + (bonuses.damage ?? 0);
-  const multiplier = (1 + modifiers.effect / 100) * (1 + bonus);
-  const superBase = 5 * reduction * multiplier;
+  const multiplier = (1 + (modifiers.effect + aura.effect) / 100) * (1 + bonus);
+  const superBase = SUPER_BREAK_BASE * reduction * multiplier;
   if (target.toughnessRecovering) {
     const scale = (five ? 1.5 : member ? 1 : 0) + (bonuses.superBreak ?? 0);
     return payout(battle, source, target, superBase * scale, 'hsr:superBreak');
@@ -86,7 +100,7 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
     target.toughnessRecovering = true;
     battle.emit('hsr:toughnessBroken', { source, target });
     battle.applyStatus(target, 'stun', { source, duration: 2, force: true, resistApplied: true });
-    dealt = payout(battle, source, target, 3000 * multiplier, 'hsr:break');
+    dealt = payout(battle, source, target, BREAK_BASE * multiplier, 'hsr:break');
   }
   if (five) dealt += payout(battle, source, target, superBase * 0.5, 'hsr:superBreak');
   return dealt;

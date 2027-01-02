@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "09f3e708debe21d673f45ef1927378c30c780fe09cc55c2dbd597aa31e6a6c9c",
-      "bytes": 3973
+      "sha256": "a7e290d7931bfe1e2559177db04009aecc373db13ab5c2231251f3a709c29908",
+      "bytes": 3950
     },
     "assets/art/avatar.png": {
       "sha256": "bb35df9649f52b32050fe8aa2fa7b0f0fb825d6e7be5d1cbe46fffa6641a52b6",
@@ -37,8 +37,8 @@
       "bytes": 99061
     },
     "data/operator.json": {
-      "sha256": "d86b6707d7f3f137ff02940bb94d1e1d59227032be046c72f8ff2df2bc6effee",
-      "bytes": 4439
+      "sha256": "4f544761acde2068a18527d33fa43760ac22ec86a82a1bef01b0f63c55c5399b",
+      "bytes": 4437
     },
     "fx/burst.png": {
       "sha256": "bd3981618673119e6de80d574a2c1f7cc80d4a7729c13e11fcabcffbe668e9dc",

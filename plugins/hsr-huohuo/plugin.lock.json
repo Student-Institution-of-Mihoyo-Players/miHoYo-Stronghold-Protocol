@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-huohuo",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "12af2e6217e11da5d6a79a94573a67594365a2faea9e813897ebcb83b7e1ea0d",
+      "bytes": 2993
+    },
+    "assets/art/huohuo/avatar.webp": {
+      "sha256": "7898d01ed0e9f5e309915310286ac00ef418523469b4cb04d55dca9a157d83cb",
+      "bytes": 18728
+    },
+    "assets/art/huohuo/illust.webp": {
+      "sha256": "097c93ba0baeac1ee6b800da29edcf53be8daa18fa730eb5ff881500d57765fa",
+      "bytes": 138476
+    },
+    "assets/art/huohuo/portrait.webp": {
+      "sha256": "f5337d89451a45b41cd8c61b031a573b30dfffd78464c7e316c6dd2117737b10",
+      "bytes": 84994
+    },
+    "assets/art/huohuo/skill.png": {
+      "sha256": "8a1c148777693cc2b7e088f9ecccf08144ec195f8657e77596b9a4582c5c054d",
+      "bytes": 15615
+    },
+    "assets/spine/huohuo/huohuo.atlas": {
+      "sha256": "9ece2d0510fcf93afad7f24bfafe6a4aca36ffbc0a0d9917633c58a79c35a7e8",
+      "bytes": 3008
+    },
+    "assets/spine/huohuo/huohuo.png": {
+      "sha256": "5930c070339d350e455d98b553e17a9c8b6f4c05fd2f05540b163ae025d46831",
+      "bytes": 346024
+    },
+    "assets/spine/huohuo/huohuo.skel": {
+      "sha256": "91ea7f827c93e22c28bba7b34280cfc6f11b03b995006882c5ad67530934be19",
+      "bytes": 361720
+    },
+    "data/operator.json": {
+      "sha256": "ebed2872af45971af47d71a531afa1e2fd830588815e36c9d43dfe5a1dbc3049",
+      "bytes": 2391
+    },
+    "data/trait.json": {
+      "sha256": "f196b260a6d6f4c41b8eb55cc13ce543a28588a157c7e727486b9b47fb72db2c",
+      "bytes": 1264
+    },
+    "i18n/en.json": {
+      "sha256": "dcba296c9cbcbb509009788de38a6b5c4ddc5261ba3516e471e25b89254648a4",
+      "bytes": 4496
+    },
+    "i18n/ja.json": {
+      "sha256": "3f5cdd02c9dd632adbefabad2d24845fd00ca10d28dad280fab6fcf0391d102b",
+      "bytes": 5368
+    },
+    "i18n/ko.json": {
+      "sha256": "c581e7510d9af5a014bca7935c3b120190178da608578d196a3c16e06a5462f6",
+      "bytes": 5706
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "2d4d680c71f2adfc0685904c7ee0f66a8ef729146652a4a1cbc1fdf6b7c4d098",
+      "bytes": 4585
+    },
+    "plugin.json": {
+      "sha256": "2b8c3e5a09a748daaff64ce4915673d6c0d3d96277b9e6091bea9b667be3f44a",
+      "bytes": 1569
+    },
+    "sim/index.js": {
+      "sha256": "c5347744eb57c4a442ab72f25002c97d5d55b31324a053b67d50b64752bef59a",
+      "bytes": 3268
+    }
+  },
+  "spine": {
+    "assets/spine/huohuo/huohuo.skel": {
+      "sha256": "91ea7f827c93e22c28bba7b34280cfc6f11b03b995006882c5ad67530934be19",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3,
+        "AimRange": 3,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -190.749,
+        "y": 0,
+        "width": 328.684,
+        "height": 410.368
+      }
+    }
+  }
+}

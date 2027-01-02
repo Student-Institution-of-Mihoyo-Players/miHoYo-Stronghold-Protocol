@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-the-dahlia",
+  "name": {
+    "zh": "星穹铁道 · 大丽花",
+    "en": "HSR · The Dahlia"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台击破辅助，提高范围内友方单位的击破特攻与击破效率，并使弱点击破的敌人受到更多伤害。",
+    "en": "A ranged Break support who raises the Break Effect and Break Efficiency of allies in range and makes broken enemies take more damage."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_the_dahlia_one": {
+        "avatar": "assets/art/the-dahlia/avatar.webp",
+        "portrait": "assets/art/the-dahlia/portrait.webp",
+        "illust": "assets/art/the-dahlia/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/the-dahlia/the-dahlia.skel",
+            "atlas": "assets/spine/the-dahlia/the-dahlia.atlas",
+            "textures": ["assets/spine/the-dahlia/the-dahlia.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_the_dahlia_enkindled_betrayal": "assets/art/the-dahlia/skill.png"
+    }
+  }
+}

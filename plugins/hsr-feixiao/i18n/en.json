@@ -7,14 +7,14 @@
         "name": "Feixiao",
         "skill": {
           "name": "Terrasplit",
-          "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
-          "descRaw": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed."
+          "desc": "Takes off, consumes all Flying Aureus stacks and empowers the next 6 basic attacks: they can hit aerial units and their ATK multiplier rises by 100%, plus 2% per stack consumed. Blocks no enemies while active.",
+          "descRaw": "Takes off, consumes all Flying Aureus stacks and empowers the next 6 basic attacks: they can hit aerial units and their ATK multiplier rises by 100%, plus 2% per stack consumed. Blocks no enemies while active."
         },
         "skills": [
           {
             "name": "Terrasplit",
-            "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
-            "descRaw": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed."
+            "desc": "Takes off, consumes all Flying Aureus stacks and empowers the next 6 basic attacks: they can hit aerial units and their ATK multiplier rises by 100%, plus 2% per stack consumed. Blocks no enemies while active.",
+            "descRaw": "Takes off, consumes all Flying Aureus stacks and empowers the next 6 basic attacks: they can hit aerial units and their ATK multiplier rises by 100%, plus 2% per stack consumed. Blocks no enemies while active."
           }
         ],
         "trait": {
@@ -27,8 +27,8 @@
         "talents": [
           {
             "name": "Flying Aureus",
-            "desc": "Each non-True damage hit against enemies in range restores 0.5 energy and grants a stack of Flying Aureus, increasing skill damage.",
-            "descRaw": "Each non-True damage hit against enemies in range restores 0.5 energy and grants a stack of Flying Aureus, increasing skill damage."
+            "desc": "Each attack an allied character in range makes restores 0.5 energy and grants a stack of Flying Aureus, raising the skill multiplier.",
+            "descRaw": "Each attack an allied character in range makes restores 0.5 energy and grants a stack of Flying Aureus, raising the skill multiplier."
           }
         ]
       },
@@ -36,14 +36,14 @@
         "name": "Feixiao",
         "skill": {
           "name": "Terrasplit",
-          "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
-          "descRaw": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed."
+          "desc": "Takes off, consumes all Flying Aureus stacks and empowers the next 6 basic attacks: they can hit aerial units and their ATK multiplier rises by 100%, plus 2% per stack consumed. Blocks no enemies while active.",
+          "descRaw": "Takes off, consumes all Flying Aureus stacks and empowers the next 6 basic attacks: they can hit aerial units and their ATK multiplier rises by 100%, plus 2% per stack consumed. Blocks no enemies while active."
         },
         "skills": [
           {
             "name": "Terrasplit",
-            "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
-            "descRaw": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed."
+            "desc": "Takes off, consumes all Flying Aureus stacks and empowers the next 6 basic attacks: they can hit aerial units and their ATK multiplier rises by 100%, plus 2% per stack consumed. Blocks no enemies while active.",
+            "descRaw": "Takes off, consumes all Flying Aureus stacks and empowers the next 6 basic attacks: they can hit aerial units and their ATK multiplier rises by 100%, plus 2% per stack consumed. Blocks no enemies while active."
           }
         ],
         "trait": {
@@ -54,8 +54,8 @@
           }
         },
         "traitBase": {
-          "desc": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
-          "descRaw": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "desc": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an allied character in range attacks, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, raising the skill multiplier.",
+          "descRaw": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an allied character in range attacks, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, raising the skill multiplier.",
           "stacks": {
             "feihuang": "Flying Aureus: {count} stacks"
           }
@@ -63,8 +63,8 @@
         "talents": [
           {
             "name": "Flying Aureus",
-            "desc": "Each non-True damage hit against enemies in range restores 0.5 energy and grants a stack of Flying Aureus, increasing skill damage.",
-            "descRaw": "Each non-True damage hit against enemies in range restores 0.5 energy and grants a stack of Flying Aureus, increasing skill damage."
+            "desc": "Each attack an allied character in range makes restores 0.5 energy and grants a stack of Flying Aureus, raising the skill multiplier.",
+            "descRaw": "Each attack an allied character in range makes restores 0.5 energy and grants a stack of Flying Aureus, raising the skill multiplier."
           }
         ]
       }

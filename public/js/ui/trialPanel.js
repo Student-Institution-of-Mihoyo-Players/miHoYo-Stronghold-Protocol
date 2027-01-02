@@ -90,7 +90,6 @@ export function TrialPanel({ pub, mine, send, edits, setEdits }) {
         name: data.localeName(c?.name ?? p.id),
         rank: p.golden ? 2 : 1,
         num: trialNumber(c?.charId),
-        equipped: !!p.items?.length,
       };
     });
   const inputs = board.map((p) => edits[p.uid] ?? mine.trialRows?.find((x) => x.uid === p.uid) ?? blankTrial(p.uid));

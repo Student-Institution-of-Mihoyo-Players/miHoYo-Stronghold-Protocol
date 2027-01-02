@@ -217,13 +217,13 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
   const dots = (a) => a.hooks.damaged.filter((c) => c.dmg.tags?.includes('firecracker'));
   assert.deepEqual(
     [u.profile.splashRadius, u.profile.splashScale, u.s.atk, u.skill.spCost, u.skill.maxCharges, u.skill.kind],
-    [1, 0.5, 230, 8, 3, 'charges'],
+    [1, 0.5, 265, 8, 3, 'charges'],
   );
   assert.ok(u.skill.sp < 0.04);
   h.run(0.6);
   assert.deepEqual(
     h.b.enemies.map((e) => e.hp),
-    [99870, 99985, 100000],
+    [99835, 99967.5, 100000],
   );
   assert.deepEqual(
     h.b.enemies.map((e) => e.s.def),
@@ -234,7 +234,7 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
   h.step();
   assert.deepEqual(
     h.b.enemies.map((e) => e.hp),
-    [99720, 99985, 100000],
+    [99650, 99967.5, 100000],
   );
   assert.deepEqual(
     h.b.enemies.map((e) => !!e.findBuff(burn)),
@@ -248,10 +248,10 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
   h.run(0.9);
   assert.equal(dots(h).length, 0);
   h.run(0.2);
-  assert.equal(dots(h)[0].amount, 230);
+  assert.equal(dots(h)[0].amount, 265);
   h.b.addBuff(u, { key: 'test:atk', duration: 2, mods: { atkFlat: 100 } });
   h.run(1);
-  assert.equal(dots(h)[1].amount, 330);
+  assert.equal(dots(h)[1].amount, 365);
   assert.ok(!h.b.enemies[0].findBuff(burn));
   assert.ok(h.b.time - start >= 2);
   const elite = arena({}, 'b');
@@ -297,7 +297,7 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
     [1.02, 1, 1],
   );
   assert.equal(dots(team).length, 1);
-  assert.ok(Math.abs(dots(team)[0].amount - 230 * 1.02) < 1e-7);
+  assert.ok(Math.abs(dots(team)[0].amount - 265 * 1.02) < 1e-7);
   team.run(2.2);
   assert.equal(main.buffs.filter((b) => b.key === burn).length, 2);
   assert.equal(main.s.dmgTakenMul, 1.04);

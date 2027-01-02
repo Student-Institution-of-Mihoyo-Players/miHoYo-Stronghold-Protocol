@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-acheron",
+  "name": {
+    "zh": "星穹铁道 · 黄泉",
+    "en": "HSR · Acheron"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "地面近战角色，敌人被施加负面效果时积累【集真赤】，以强化普通攻击消耗层数造成额外伤害。",
+    "en": "A melee character who stacks Crimson Knot whenever enemies are debuffed and spends it with enhanced attacks for extra damage."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_acheron_one": {
+        "avatar": "assets/art/acheron/avatar.webp",
+        "portrait": "assets/art/acheron/portrait.webp",
+        "illust": "assets/art/acheron/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/acheron/acheron.skel",
+            "atlas": "assets/spine/acheron/acheron.atlas",
+            "textures": ["assets/spine/acheron/acheron.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_acheron_slashed_dream": "assets/art/acheron/skill.png"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-hanya",
+  "name": {
+    "zh": "星穹铁道 · 寒鸦",
+    "en": "HSR · Hanya"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台远程辅助角色，为范围内的友方单位提高攻击速度并回复能量，并让身前的角色共享自己的第一件装备。",
+    "en": "A ranged support for high ground tiles who raises ATK Speed, restores Energy in range and shares her first equipment with the character in front."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_hanya_one": {
+        "avatar": "assets/art/hanya/avatar.webp",
+        "portrait": "assets/art/hanya/portrait.webp",
+        "illust": "assets/art/hanya/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/hanya/hanya.skel",
+            "atlas": "assets/spine/hanya/hanya.atlas",
+            "textures": ["assets/spine/hanya/hanya.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_hanya_samsara": "assets/art/hanya/skill.png"
+    }
+  }
+}

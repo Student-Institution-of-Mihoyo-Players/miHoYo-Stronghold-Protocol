@@ -25,8 +25,8 @@
     "en": "i18n/en.json"
   },
   "description": {
-    "zh": "三阶高台术师，友方损血积累【新蕊】，消耗队友生命召唤死龙·玻吕刻斯助战。",
-    "en": "A tier-3 Ranged Caster who gathers Newbud when allies lose HP and drains ally HP to summon Pollux in battle."
+    "zh": "三阶地面角色，与死龙·玻吕刻斯协同作战，友方生命变动可治疗死龙或回复能量。",
+    "en": "A tier-3 melee operator who fights beside the Dead Dragon Pollux. HP changes of allies heal Pollux or restore her energy."
   },
   "assets": {
     "chars": {

@@ -292,6 +292,8 @@ export function makeBuff(b) {
     status: b.status ?? null,
     visible: b.visible ?? false,
     data: b.data ?? {},
+    // "同名效果取最高" effects only: one object per application (battle/status.js _applyValuedStatus)
+    application: b.application ?? null,
     seq: ++buffSeq,
   };
 }

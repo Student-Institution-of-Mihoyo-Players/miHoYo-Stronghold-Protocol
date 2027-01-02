@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from '../../server/data.js';
 import { makeMatch } from '../match/harness.js';
 import { officialModeId } from '../../shared/versions.js';
 import { composed } from '../helpers/currencyRoster.js';
@@ -49,10 +52,11 @@ test('max and manual trials respect adjacency, special events, separate caps and
   assert.deepEqual(calc(team), { a: 46, b: 2 });
   assert.equal(calc([unit(8, 10, 3), unit(15, 10, 4)]).a, 48);
   assert.equal(calc([unit(23, 10, 3), unit(42, 10, 4)]).a, 10);
-  assert.equal(
-    calc([unit(13, 10, 3), { ...unit(47, 10, 4), equipped: true }], [{ ...blankTrial(47), skills: 3 }]).a,
-    7,
-  );
+  // Hanya counts the skills of the character in front only, up to 12. Welt adds his own single layer.
+  assert.equal(calc([unit(13, 10, 3), unit(47, 10, 4)], [{ ...blankTrial(47), skills: 3 }]).a, 3 + 1);
+  assert.equal(calc([unit(13, 10, 3), unit(50, 10, 4)]).a, 12);
+  assert.equal(calc([unit(13, 10, 3, 2), unit(50, 10, 4)]).a, 24);
+  assert.deepEqual(calc([unit(13, 10, 3), unit(50, 11, 3)], [{ ...blankTrial(50), skills: 3 }]), {});
   for (const [num, n] of [
     [29, 8],
     [40, 4],
@@ -88,6 +92,25 @@ test('max and manual trials respect adjacency, special events, separate caps and
   assert.equal(calc([{ ...healer[0], rank: 2 }, healer[1]]).a, 5);
   assert.deepEqual(calc(healer, [{ ...blankTrial(14), alive: false }, blankTrial(47)]), {});
 });
+test('characters with their own plugin keep the projection of their roster slot', () => {
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins', file), 'utf8'));
+  const { characters } = read('currency-roster-test/roster.json');
+  for (const num of [8, 11, 13, 14, 15, 16, 23, 29, 34, 35, 40, 42, 47, 55]) {
+    const { id, standalonePlugin } = characters.find((c) => Number(c.id) === num);
+    if (!standalonePlugin) {
+      assert.equal(trialNumber(`char_x_currency_roster_test_${id}`), num);
+      continue;
+    }
+    const { data = [], operators = [] } = read(`${standalonePlugin}/plugin.json`);
+    const files = [...data, ...operators].map((file) => JSON.stringify(read(`${standalonePlugin}/${file}`)));
+    const ids = files.join().match(/char_x_hsr_\w+/g) ?? [];
+    assert.ok(
+      ids.some((charId) => trialNumber(charId) === num),
+      standalonePlugin,
+    );
+  }
+});
+
 test('deployed Natasha counts surviving pairs even after falling, in both forms', () => {
   const bonds = { a: { active: true, layers: 3 } };
   const rows = [{ ...blankTrial(1), alive: false }, blankTrial(2), blankTrial(3)];
@@ -111,7 +134,7 @@ test('Natasha breaks highest-active ties by ascending ID regardless of insertion
 });
 
 test('simulated win settles once and records actual income and permanent gains in both runners', (t) => {
-  const set = composed(t);
+  const set = composed(t, ['hsr-acheron']);
   for (const clientCombat of [false, true]) {
     const h = makeMatch({
       data: set.data,
@@ -125,7 +148,7 @@ test('simulated win settles once and records actual income and permanent gains i
     t.after(() => h.m.dispose());
     h.toPrep(1, { band: h.m.gd.bandIds()[0] });
     const ps = h.ps('p_0');
-    const c = Object.values(set.data.chess).find((x) => x.charId === 'char_x_currency_roster_test_015' && !x.isGolden);
+    const c = Object.values(set.data.chess).find((x) => x.charId === 'char_x_hsr_acheron_one' && !x.isGolden);
     const p = ps.acquireChess(c.chessId);
     assert.ok(
       [...ps.deployMap().keys()].some((key) => {
@@ -149,8 +172,7 @@ test('simulated win settles once and records actual income and permanent gains i
     assert.ok(cmd('winRound', args).ok);
     assert.equal(cmd('winRound', args).error, 'WRONG_PHASE');
     assert.ok(h.run(() => h.m.phase === 'SETTLE'));
-    // Main's placeholder still earns its own +1 at prep end, separate from the five simulated kills.
-    assert.equal(ps.layers[id], 20 + 1 + 5);
+    assert.equal(ps.layers[id], 20 + 5);
     // Layer details include the manual seed. Trial history counts only earned gains.
     assert.equal(ps.layerSources[id].test, 20);
     assert.equal(
@@ -161,7 +183,7 @@ test('simulated win settles once and records actual income and permanent gains i
     assert.equal(first.refreshes, 1);
     assert.equal(first.income, prior.income + 3);
     assert.equal(first.combat, 5);
-    assert.equal(first.layers - first.combat, prior.layers + 1);
+    assert.equal(first.layers - first.combat, prior.layers);
     assert.equal(first.done, true);
     assert.ok(h.run(() => h.m.round === 2 && h.m.phase === 'PREP'));
     assert.deepEqual(ps.privateView().trialRows, args.trial);

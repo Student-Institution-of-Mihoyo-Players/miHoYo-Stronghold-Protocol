@@ -3,7 +3,6 @@ import { constants, kit } from 'sp:sdk@1';
 const CHAR_ID = 'char_x_hsr_the_herta_one';
 const ID = 'plugin:hsr-the-herta';
 const MARK = `${ID}:interpretation`;
-const bondsOf = (u) => u.def?.bonds ?? u.def?.raw?.bonds ?? [];
 
 // [ASSUMED] Every copy of The Herta owns its stacks: she reads, spends and resets only her own.
 const markKey = (unit) => `${MARK}:${unit.id}`;
@@ -54,16 +53,7 @@ export default function setup(sp) {
     const spOnHit = kit.num(bb?.sp_on_hit, 0.5);
     const coldDuration = kit.num(bb?.cold_duration, 4);
 
-    function gainLayers(battle, unit) {
-      const bonds = battle.getPlayer(unit.ownerId)?.bonds ?? {};
-      const gained = unit.mem.theHertaLayers;
-      for (const id of bondsOf(unit)) {
-        const room = layerCap - (gained.get(id) ?? 0);
-        if (!bonds[id]?.active || room <= 0) continue;
-        const added = battle.addLayers(unit.ownerId, id, Math.min(layerGain, room), ID, { source: unit });
-        if (added > 0) gained.set(id, (gained.get(id) ?? 0) + added);
-      }
-    }
+    const gainLayers = (battle, unit) => battle.traitLayers(unit, { id: ID, gain: layerGain, cap: layerCap });
 
     return {
       skill: {
@@ -95,7 +85,6 @@ export default function setup(sp) {
         },
       },
       install(battle, unit) {
-        unit.mem.theHertaLayers = new Map();
         battle.on(
           'damageApplied',
           ({ source, target, dmg }) => {

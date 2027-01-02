@@ -1,12 +1,12 @@
 import { createQuintetArt } from './fx/quintetArt.js';
 
 // Jing Yuan, Imbibitor Lunae, Blade, Jingliu, Bailu. Both sides of a chess piece use the same motif.
-const motifs = [
-  'currency_roster_test_049',
+export const motifs = [
+  'hsr_jing_yuan_one',
   'hsr_imbibitor_lunae_one',
-  'currency_roster_test_012',
-  'currency_roster_test_025',
-  'currency_roster_test_036',
+  'hsr_blade_one',
+  'hsr_jingliu_one',
+  'hsr_bailu_one',
 ];
 
 export function createQuintetVisual(P, layer, views) {

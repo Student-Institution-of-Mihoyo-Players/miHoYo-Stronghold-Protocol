@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_rappa_one_a": {
+        "name": "Rappa",
+        "skill": {
+          "name": "Nindo Supreme: Aishiteru",
+          "desc": "Enhanced Basic ATK: spins the shuriken once around herself, dealing Physical damage equal to 50% ATK and 50 Toughness Reduction to enemies in range, plus 50% Super Break DMG, and inflicting 1 stack of Paralysis. Lasts for 3 attacks.",
+          "descRaw": "Enhanced Basic ATK: spins the shuriken once around herself, dealing Physical damage equal to 50% ATK and 50 Toughness Reduction to enemies in range, plus 50% Super Break DMG, and inflicting 1 stack of Paralysis. Lasts for 3 attacks."
+        },
+        "skills": [
+          {
+            "name": "Nindo Supreme: Aishiteru",
+            "desc": "Enhanced Basic ATK: spins the shuriken once around herself, dealing Physical damage equal to 50% ATK and 50 Toughness Reduction to enemies in range, plus 50% Super Break DMG, and inflicting 1 stack of Paralysis. Lasts for 3 attacks.",
+            "descRaw": "Enhanced Basic ATK: spins the shuriken once around herself, dealing Physical damage equal to 50% ATK and 50 Toughness Reduction to enemies in range, plus 50% Super Break DMG, and inflicting 1 stack of Paralysis. Lasts for 3 attacks."
+          }
+        ],
+        "trait": {
+          "desc": "Controls a shuriken to deal Physical damage equal to 50% ATK and 5 Toughness Reduction to an enemy. Enemies within 1 tile of it take half the damage and the same Toughness Reduction. Talent: When an enemy in range is Weakness Broken, regenerates 3 Energy (paid when the skill ends if it is active) and increases the damage and Toughness Reduction of the Enhanced Basic ATKs from the next skill cast by 10%.",
+          "descRaw": "Controls a shuriken to deal Physical damage equal to 50% ATK and 5 Toughness Reduction to an enemy. Enemies within 1 tile of it take half the damage and the same Toughness Reduction. Talent: When an enemy in range is Weakness Broken, regenerates 3 Energy (paid when the skill ends if it is active) and increases the damage and Toughness Reduction of the Enhanced Basic ATKs from the next skill cast by 10%."
+        }
+      },
+      "chess_x_hsr_rappa_one_b": {
+        "name": "Rappa",
+        "skill": {
+          "name": "Nindo Supreme: Aishiteru",
+          "desc": "Enhanced Basic ATK: spins the shuriken once around herself, dealing Physical damage equal to 50% ATK and 50 Toughness Reduction to enemies in range, plus 50% Super Break DMG, and inflicting 1 stack of Paralysis. Lasts for 3 attacks.",
+          "descRaw": "Enhanced Basic ATK: spins the shuriken once around herself, dealing Physical damage equal to 50% ATK and 50 Toughness Reduction to enemies in range, plus 50% Super Break DMG, and inflicting 1 stack of Paralysis. Lasts for 3 attacks."
+        },
+        "skills": [
+          {
+            "name": "Nindo Supreme: Aishiteru",
+            "desc": "Enhanced Basic ATK: spins the shuriken once around herself, dealing Physical damage equal to 50% ATK and 50 Toughness Reduction to enemies in range, plus 50% Super Break DMG, and inflicting 1 stack of Paralysis. Lasts for 3 attacks.",
+            "descRaw": "Enhanced Basic ATK: spins the shuriken once around herself, dealing Physical damage equal to 50% ATK and 50 Toughness Reduction to enemies in range, plus 50% Super Break DMG, and inflicting 1 stack of Paralysis. Lasts for 3 attacks."
+          }
+        ],
+        "trait": {
+          "desc": "Controls a shuriken to deal Physical damage equal to 50% ATK and 5 Toughness Reduction to an enemy. Enemies within 1 tile of it take half the damage and the same Toughness Reduction. Talent: When an enemy in range is Weakness Broken, regenerates 3 Energy (paid when the skill ends if it is active) and increases the damage and Toughness Reduction of the Enhanced Basic ATKs from the next skill cast by 10%.",
+          "descRaw": "Controls a shuriken to deal Physical damage equal to 50% ATK and 5 Toughness Reduction to an enemy. Enemies within 1 tile of it take half the damage and the same Toughness Reduction. Talent: When an enemy in range is Weakness Broken, regenerates 3 Energy (paid when the skill ends if it is active) and increases the damage and Toughness Reduction of the Enhanced Basic ATKs from the next skill cast by 10%."
+        },
+        "traitBase": {
+          "desc": "Controls a shuriken to deal Physical damage equal to 50% ATK and 5 Toughness Reduction to an enemy. Enemies within 1 tile of it take half the damage and the same Toughness Reduction. Talent: When an enemy in range is Weakness Broken, regenerates 3 Energy (paid when the skill ends if it is active) and increases the damage and Toughness Reduction of the Enhanced Basic ATKs from the next skill cast by 10%.",
+          "descRaw": "Controls a shuriken to deal Physical damage equal to 50% ATK and 5 Toughness Reduction to an enemy. Enemies within 1 tile of it take half the damage and the same Toughness Reduction. Talent: When an enemy in range is Weakness Broken, regenerates 3 Energy (paid when the skill ends if it is active) and increases the damage and Toughness Reduction of the Enhanced Basic ATKs from the next skill cast by 10%."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_rappa_sold": {
+        "eventTypeDesc": "Economy",
+        "desc": "<When sold> Gain 1 random character from the bond with the most members at present (no higher than the current shop level; cannot be herself).",
+        "descRaw": "<When sold> Gain <@ba.vup>1 random character</> from the bond with the most members at present (no higher than the current shop level; cannot be herself)."
+      }
+    }
+  }
+}

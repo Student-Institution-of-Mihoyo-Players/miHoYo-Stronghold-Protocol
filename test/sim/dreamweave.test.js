@@ -64,19 +64,19 @@ test('Dreamweave shares live stats without self-amplification, reconnecting afte
   const a = h.unit(1),
     b = h.unit(2);
   assert.equal(h.snapshot().dreamweave.length, 10);
-  assert.deepEqual([a.s.atk, a.s.aspd, b.s.atk, b.s.aspd], [380, 150, 460, 159]);
+  assert.deepEqual([a.s.atk, a.s.aspd, b.s.atk, b.s.aspd], [380, 120, 460, 130]);
   h.run(2);
-  assert.deepEqual([a.s.atk, a.s.aspd], [380, 150]);
+  assert.deepEqual([a.s.atk, a.s.aspd], [380, 120]);
   h.b.getPlayer('p1').bonds[id].layers = 50;
   h.b.addBuff(b, { key: 'external', mods: { atkPct: 0.5, aspd: 20 } });
   h.step();
-  assert.deepEqual([a.s.atk, a.s.aspd, b.s.atk, b.s.aspd], [475, 152, 625, 179]);
+  assert.deepEqual([a.s.atk, a.s.aspd, b.s.atk, b.s.aspd], [700, 140, 820, 170]);
   h.b.kill(b);
   assert.equal(h.snapshot().dreamweave.length, 6);
-  assert.deepEqual([a.s.atk, a.s.aspd], [400, 139]);
+  assert.deepEqual([a.s.atk, a.s.aspd], [580, 140]);
   assert.ok(h.b.redeploy(b, { free: true }));
   assert.equal(h.snapshot().dreamweave.length, 10);
-  assert.deepEqual([a.s.atk, a.s.aspd], [450, 150]);
+  assert.deepEqual([a.s.atk, a.s.aspd], [660, 140]);
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -201,8 +201,8 @@ test('A walker crossing a Thread for less than one second takes one pair of hits
     assert.equal(enemy.s.moveSpeed, 1);
     assert.ok(h.b.time - entered < 1);
     assert.deepEqual(h.hits, [
-      [1, 'arts', 150],
-      [2, 'arts', 225],
+      [1, 'arts', 180],
+      [2, 'arts', 240],
     ]);
     assert.deepEqual(h.b.errors, []);
     return [entered, h.b.time, enemy.hp, h.hits];

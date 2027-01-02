@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-himeko-departure",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "8260f4676d868527c072b8a843d50b8e8d82d3ab292fc8ef60afb988cf5d5777",
+      "bytes": 3084
+    },
+    "assets/art/himeko-departure/avatar.webp": {
+      "sha256": "96ce34923d7b2321f8b856fe37e2eacf9ca3affafe386c2632f8bb7e83483b5c",
+      "bytes": 21600
+    },
+    "assets/art/himeko-departure/illust.webp": {
+      "sha256": "31a0b8014c1db31d9a327269d5af8bab380e91198ad05f85a1281158f2e8612e",
+      "bytes": 210132
+    },
+    "assets/art/himeko-departure/portrait.webp": {
+      "sha256": "9d5a563673e21dd525e6bc83f8960b624eedf6a2c842e5d60a0eeb327ad4a7c0",
+      "bytes": 97114
+    },
+    "assets/art/himeko-departure/skill.png": {
+      "sha256": "d34a8b622ac69e53318ac679599a3b1ad0d2e5f0fe9547ba892b03a9b825c069",
+      "bytes": 18913
+    },
+    "assets/spine/himeko-departure/himeko-departure.atlas": {
+      "sha256": "db0338f50ce077a5a8a00291b50abf7cdae9b312a452afabe4aa99217e27601d",
+      "bytes": 109
+    },
+    "assets/spine/himeko-departure/himeko-departure.png": {
+      "sha256": "c9bf288e369473ad7e09ddff5aed9181b3d7ad8b2ca8532ae8344e5fa355cdeb",
+      "bytes": 180926
+    },
+    "assets/spine/himeko-departure/himeko-departure.skel": {
+      "sha256": "d7641a01ca98d4683fa0338af2380a1f63c7e97d3c837753381cb43e85d3adb2",
+      "bytes": 10822
+    },
+    "data/operator.json": {
+      "sha256": "daaabfcb5f98c834bd9614a7d9197d02b1b3722c3e103a69ed0deb9c8ed321f4",
+      "bytes": 2399
+    },
+    "data/trait.json": {
+      "sha256": "43574699e20ddd6c459ddd8631b28b2e69cf560387083cd42149b8392453b199",
+      "bytes": 978
+    },
+    "i18n/en.json": {
+      "sha256": "267faca2a507271d82954ae47d9e3aa301cd60b98b357d49dc099b8edf7a67d8",
+      "bytes": 5112
+    },
+    "i18n/ja.json": {
+      "sha256": "cdb609334423e877652d68098e330b80011916621af8bb5c7073906e7dab7da5",
+      "bytes": 6054
+    },
+    "i18n/ko.json": {
+      "sha256": "c251aa7ec5b9543598250cda27d6ab057095e6a14a02bc40046ca636ef7a9c67",
+      "bytes": 5948
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "d39b51f002a18159caf6946cd8ac935ead9381e74b2795b4ad477dd634409acc",
+      "bytes": 4881
+    },
+    "plugin.json": {
+      "sha256": "15bbc1aa2231d15259067403e49fb2c2e088337a72accf778a2be806777068e8",
+      "bytes": 1810
+    },
+    "sim/index.js": {
+      "sha256": "95e47f2bc13427a436229471c21c021669d2bb5ad6ca50802eb423bd0aac52e3",
+      "bytes": 4278
+    }
+  },
+  "spine": {
+    "assets/spine/himeko-departure/himeko-departure.skel": {
+      "sha256": "d7641a01ca98d4683fa0338af2380a1f63c7e97d3c837753381cb43e85d3adb2",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2,
+        "AimRange": 2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -156.209,
+        "y": 0,
+        "width": 312.418,
+        "height": 330
+      }
+    }
+  }
+}

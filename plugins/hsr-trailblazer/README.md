@@ -6,15 +6,16 @@ In a solo room, deploy the tier-3 Guard facing a lane. Both forms block three en
 
 [Design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx) → 开拓银轨 → 开拓者.
 Basic hits deal 50% ATK with full splash within 0.5 tiles. The instant wave costs 15 SP
-(5 initial, natural recovery, 5s cooldown) and hits every ground enemy in the next three
-tiles for 100% ATK, pushing each 3 tiles along the facing. Walls and displacement immunity still apply.
-A train impact in attack range adds 50% Elation DMG (50% of the Elation base, also without an active bond) and one tile of knockback.
+(5 initial, natural recovery, 5s cooldown) and hits every ground enemy on the own tile and the next three
+tiles (the skill range) for 100% ATK, pushing each 3 tiles along the facing. Walls and displacement immunity still apply.
+When Aha Instant starts, and once per departure when its trains first hit an enemy, every ground enemy in the skill range
+takes 50% Elation DMG (50% of the Elation base, also without an active bond) and is pushed back one tile.
 Every departure or Aha Instant adds one layer per active personal bond (two for elite), capped at ten per bond per battle (twenty for elite).
 
 ## Prototype choices
 
-- [ASSUMED] Normal HP/ATK/DEF are 2600/520/260 and elite values are 3400/680/340.
-  Both use the Fighter branch, 0 RES, 1.3s attack interval, 16 DP, physical damage and identical skill scaling.
+- [ASSUMED] Both forms have 0 RES, cost 16 DP and deal physical damage.
+- [ASSUMED] One departure triggers the Talent once, however many enemies its trains hit and wherever they stand.
 - Space Anchors supply one `hsr:trainDeparture` per player per launch and `hsr:trainImpact` for collisions.
   Without a valid anchor there are no train effects.
 - An active Elation bond emits `hsr:ahaMoment` every 30s after first damage contact.

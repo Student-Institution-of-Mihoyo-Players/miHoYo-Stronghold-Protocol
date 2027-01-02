@@ -27,7 +27,7 @@ for (const c of source.characters) assert.match(c.id, /^\d{3}$/, `${c.name} need
 assert.equal(new Set(source.bonds.map(({ name }) => existingBonds.get(name))).size, 23);
 assert.deepEqual(
   [1, 2, 3, 4, 5].map((cost) => source.characters.filter((c) => c.cost === cost).length),
-  [13, 13, 12, 12, 10],
+  [13, 13, 13, 11, 10],
 );
 for (const cost of [1, 2, 3, 4, 5])
   assert.deepEqual(
@@ -44,7 +44,7 @@ for (const bond of source.bonds) {
     [...bond.members].sort(),
     bond.name,
   );
-  // Two members (反击, which is being retired) cannot cover all three templates.
+  // 反击 is retired and has no members left, so it cannot cover all three templates.
   assert.equal(
     new Set(bond.members.map((name) => source.characters.find((c) => c.name === name).template)).size,
     Math.min(3, bond.members.length),
@@ -82,7 +82,7 @@ const write = (name, doc) => {
 // Keep the full workbook above for membership checks. Standalone kits own both
 // forms and must never receive a second shop entry or a placeholder reward.
 const templates = source.characters.filter((c) => !c.standalonePlugin);
-assert.equal(templates.length, 22);
+assert.equal(templates.length, 7);
 const operators = templates.map((c) => {
   const id = c.id;
   const position = positions[c.profession.split('+')[0]];
@@ -191,7 +191,7 @@ const hide = Object.entries(chess)
   .map(([id]) => ({ op: 'set', file: 'chess', id, path: ['visible'], value: false }));
 assert.equal(hide.length, 282);
 // A few official strategy and choice rewards name an exact old chess ID instead of drawing from the shop.
-// Replace those fixed grants with available test pieces so this room does not award old roster members.
+// Replace those fixed grants with test pieces of the same cost, or a lower one, so this room does not award old roster members.
 const replacements = new Map();
 const nextByTier = new Map();
 const fixedGrants = [];
@@ -200,14 +200,15 @@ for (const file of ['bands', 'choices', 'effects']) {
   const visit = (value, path = []) => {
     if (typeof value === 'string' && /^chess_char_.*_a$/.test(value) && chess[value]) {
       if (!replacements.has(value)) {
-        // A tier whose characters all have plugins leaves no placeholder. Take the next tier up then, and use its
-        // pieces again when there are more grants than pieces, so the pools stay valid without script plugins.
-        let tier = chess[value].tier;
-        while (tier < 5 && !operators.some((op) => op.chess.tier === tier)) tier++;
+        // A tier whose characters all have plugins leaves no placeholder: take the next cheaper tier that has one, and
+        // a dearer one only when none is left below. Pieces repeat when there are more grants than pieces.
+        let { tier } = chess[value];
+        const stocked = (cost) => operators.some((op) => op.chess.tier === cost);
+        while (tier > 1 && !stocked(tier)) tier--;
+        if (!stocked(tier)) tier = [1, 2, 3, 4, 5].find(stocked);
         const candidates = operators
           .filter((op) => op.chess.tier === tier)
           .sort((a, b) => a.charId.localeCompare(b.charId));
-        assert.ok(candidates.length, value);
         const index = nextByTier.get(tier) ?? 0;
         replacements.set(value, candidates[index % candidates.length].charId.replace(/^char_x_/, 'chess_x_') + '_a');
         nextByTier.set(tier, index + 1);
@@ -226,15 +227,15 @@ const thresholds = source.bonds.flatMap(({ name, thresholds }) => [
 ]);
 // These strategies still grant a piece, but their original descriptions promised abilities of the replaced characters.
 const descriptionPatches = [];
-for (const [id, title] of [
-  ['band_mech', '暴躁铁皮'],
-  ['band_pith', '优等生'],
+for (const [id, title, cost] of [
+  ['band_mech', '暴躁铁皮', '同费用'],
+  ['band_pith', '优等生', ''], // tier 3: replaced by a cheaper placeholder
 ]) {
   for (const field of ['desc', 'descRaw']) {
     const value =
       field === 'descRaw'
-        ? `【${title}】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。`
-        : `【${title}】\n被动效果：第1回合获得1名同费用测试干员。`;
+        ? `【${title}】\n<@autochess.dgreen>被动效果</>：第1回合获得1名${cost}测试干员。`
+        : `【${title}】\n被动效果：第1回合获得1名${cost}测试干员。`;
     descriptionPatches.push({ op: 'set', file: 'bands', path: [id, field], value });
     descriptionPatches.push({ op: 'set', file: 'bands', path: [id, 'skills', 0, field], value });
   }

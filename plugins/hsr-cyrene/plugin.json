@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-cyrene",
+  "name": {
+    "zh": "星穹铁道 · 昔涟",
+    "en": "HSR · Cyrene"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台辅助角色，技能期间攻击范围覆盖全图，使友方单位增伤并缩短其负面效果，使敌人迟钝。",
+    "en": "A ranged support whose skill covers the whole map, raises ally damage, shortens their debuffs and slows enemies."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_cyrene_one": {
+        "avatar": "assets/art/cyrene/avatar.webp",
+        "portrait": "assets/art/cyrene/portrait.webp",
+        "illust": "assets/art/cyrene/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/cyrene/cyrene.skel",
+            "atlas": "assets/spine/cyrene/cyrene.atlas",
+            "textures": ["assets/spine/cyrene/cyrene.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_cyrene_verse_vow": "assets/art/cyrene/skill.png"
+    }
+  }
+}

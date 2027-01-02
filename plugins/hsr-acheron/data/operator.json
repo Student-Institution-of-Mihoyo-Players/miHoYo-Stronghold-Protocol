@@ -1,0 +1,86 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_acheron_one",
+  "name": "黄泉",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "basicCombat": {
+    "atkScale": 0.5,
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": ["bond_x_currency_protocol_area_attack", "bond_x_currency_protocol_dreamweave"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_acheron_kill_layers"],
+      "golden": ["garrison_x_hsr_acheron_kill_layers_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 2000,
+        "atk": 800,
+        "def": 280,
+        "aspd": 100,
+        "bat": 1.25,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2550,
+        "atk": 1000,
+        "def": 345,
+        "aspd": 100,
+        "bat": 1.25,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_acheron_slashed_dream",
+      "name": "残梦尽染，一刀缭断",
+      "desc": "强化普通攻击：每次对范围内所有敌方单位造成50%攻击力的物理伤害，并移除其中一名【集真赤】最多的敌方单位的所有【集真赤】，每移除1层额外对其造成20%攻击力的物理伤害。持续4次攻击。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "spCost": 49,
+      "initSp": 9,
+      "bb": {
+        "ammo": 4,
+        "atk_scale": 0.5,
+        "mark_scale": 0.2,
+        "mark_sp": 2,
+        "end_cooldown": 9
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "用太刀进行挥砍，对敌方单位造成50%攻击力的物理伤害，并对其周围1格内的敌人造成50%的溅射伤害。天赋：范围内的敌方单位被施加负面效果时，对其施加1层【集真赤】，并回复2点能量。拥有【集真赤】的单位倒下后，将【集真赤】转移给范围1内随机敌方单位。"
+  },
+  "kit": "generic"
+}

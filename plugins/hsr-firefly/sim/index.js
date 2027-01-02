@@ -4,7 +4,6 @@ const ID = 'plugin:hsr-firefly';
 // The shared 庇护 effect: the strongest value on a unit counts, whoever grants it.
 const PROTECT = 'protect';
 const protectMods = (v) => ({ physTakenMul: 1 - v, artsTakenMul: 1 - v });
-const bondsOf = (u) => u.def?.bonds ?? u.def?.raw?.bonds ?? [];
 
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_firefly_one', (bb, chess) => {
@@ -25,13 +24,7 @@ export default function setup(sp) {
 
     function onBreak(battle, unit) {
       battle.heal(unit, unit, unit.s.atk * healRatio, { self: true });
-      const bonds = battle.getPlayer(unit.ownerId)?.bonds ?? {};
-      for (const id of bondsOf(unit)) {
-        const room = layerCap - (unit.mem.fireflyLayers.get(id) ?? 0);
-        if (!bonds[id]?.active || room <= 0) continue;
-        const added = battle.addLayers(unit.ownerId, id, Math.min(layerGain, room), ID, { source: unit });
-        if (added > 0) unit.mem.fireflyLayers.set(id, (unit.mem.fireflyLayers.get(id) ?? 0) + added);
-      }
+      battle.traitLayers(unit, { id: ID, gain: layerGain, cap: layerCap });
     }
 
     return {
@@ -62,7 +55,6 @@ export default function setup(sp) {
         },
       },
       install(battle, unit) {
-        unit.mem.fireflyLayers = new Map();
         battle.on(
           'beforeStatus',
           (ctx) => {

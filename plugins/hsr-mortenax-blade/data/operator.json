@@ -1,0 +1,88 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_mortenax_blade_one",
+  "name": "千冶•刃",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "basicCombat": {
+    "atkScale": 0.5,
+    "splashRadius": 1,
+    "splashScale": 1
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": [
+      "bond_x_currency_protocol_area_attack",
+      "bond_x_currency_protocol_phantasmoon_games",
+      "bond_x_currency_protocol_stellaron_hunters"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_mortenax_blade_crate"],
+      "golden": ["garrison_x_hsr_mortenax_blade_crate_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 3500,
+        "atk": 200,
+        "def": 480,
+        "aspd": 100,
+        "bat": 1.4,
+        "blockCnt": 4
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [-1, 0],
+        [1, 0]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 4450,
+        "atk": 250,
+        "def": 590,
+        "aspd": 100,
+        "bat": 1.4,
+        "blockCnt": 4
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [-1, 0],
+        [1, 0]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_mortenax_blade_buried_beneath",
+      "name": "刃下，归葬",
+      "desc": "解除自身所有负面效果，攻击范围扩大，每秒对自身造成200点生命损失，对范围内所有敌方单位造成50%攻击力的物理伤害，并使其防御力-30%，持续0.8秒。持续期间受到致命效果时，退出技能，并将生命值设为50%。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WHEN_TAKEN_DAMAGE",
+      "duration": 40,
+      "spCost": 24,
+      "initSp": 10,
+      "bb": {
+        "hp_loss": 200,
+        "atk_scale": 0.5,
+        "def_down": 0.3,
+        "def_down_duration": 0.8,
+        "exit_hp": 0.5,
+        "protect": 0.2,
+        "heal_taken": 0.2,
+        "end_cooldown": 14
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "用剑对范围内的敌人造成50%攻击力的物理伤害。天赋：自身获得20%的庇护，受到的治疗量+20%。"
+  },
+  "kit": "generic"
+}

@@ -1,6 +1,8 @@
 import { kit } from 'sp:sdk@1';
 
+// The skill range of the archive. The Talent uses it too.
 const WAVE = [
+  [0, 0],
   [0, 1],
   [0, 2],
   [0, 3],
@@ -42,26 +44,15 @@ export default function setup(sp) {
     },
     install(battle, unit) {
       const own = (event) => live(unit) && (event.ownerId ?? event.source?.ownerId) === unit.ownerId;
-      const gains = new Map();
       const amount = unit.def.golden ? 2 : 1;
       function gain(event) {
-        if (!own(event)) return;
-        const bonds = battle.getPlayer(unit.ownerId).bonds;
-        for (const id of unit.def.bonds ?? unit.def.raw.bonds) {
-          const n = gains.get(id) ?? 0;
-          if (!bonds[id]?.active || n >= 10 * amount) continue;
-          const added = battle.addLayers(unit.ownerId, id, amount, 'plugin:hsr-trailblazer', { source: unit });
-          if (added > 0) gains.set(id, n + amount);
-        }
+        if (own(event)) battle.traitLayers(unit, { id: 'plugin:hsr-trailblazer', gain: amount, cap: 10 * amount });
       }
       battle.on('hsr:trainDeparture', gain, { owner: unit });
       battle.on('hsr:ahaMoment', gain, { owner: unit });
-      battle.on(
-        'hsr:trainImpact',
-        (event) => {
-          const target = event.enemy ?? event.target;
-          if (!own(event) || !kit.enemiesInGrid(battle, unit, null, GROUND).includes(target)) return;
-          // Tagged damage: the shared Elation formula reads 50% ATK as 50% of the Elation base.
+      // Tagged damage: the shared Elation formula reads 50% ATK as 50% of the Elation base.
+      function cheer() {
+        for (const target of kit.enemiesInGrid(battle, unit, WAVE, GROUND)) {
           battle.dealDamage({
             source: unit,
             target,
@@ -70,6 +61,18 @@ export default function setup(sp) {
             tags: ['elation', 'trailblazer_impact'],
           });
           push(battle, unit, target, 1);
+        }
+      }
+      let departures = 0;
+      let answered = -1; // the departure whose impact the Talent has already answered
+      battle.on('hsr:trainDeparture', (event) => own(event) && departures++, { owner: unit });
+      battle.on('hsr:ahaMoment', (event) => own(event) && cheer(), { owner: unit });
+      battle.on(
+        'hsr:trainImpact',
+        (event) => {
+          if (answered === departures || !own(event)) return;
+          answered = departures;
+          cheer();
         },
         { owner: unit },
       );

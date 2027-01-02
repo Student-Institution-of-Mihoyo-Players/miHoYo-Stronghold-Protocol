@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_hanya_one_a": {
+        "name": "Hanya",
+        "skill": {
+          "name": "Samsara, Locked",
+          "desc": "All allied units in range gain +50 ATK Speed and regenerate 2 Energy every 5s.",
+          "descRaw": "All allied units in range gain +50 ATK Speed and regenerate 2 Energy every 5s."
+        },
+        "skills": [
+          {
+            "name": "Samsara, Locked",
+            "desc": "All allied units in range gain +50 ATK Speed and regenerate 2 Energy every 5s.",
+            "descRaw": "All allied units in range gain +50 ATK Speed and regenerate 2 Energy every 5s."
+          }
+        ],
+        "trait": {
+          "desc": "Swings the Pen of Judgment, dealing Physical damage equal to 100% ATK to one enemy. Talent: Each time a character on one of the 4 neighbouring tiles activates a skill, Hanya regenerates 3 Energy. If Hanya's own skill is active, its duration is extended by 1s instead.",
+          "descRaw": "Swings the Pen of Judgment, dealing Physical damage equal to 100% ATK to one enemy. Talent: Each time a character on one of the 4 neighbouring tiles activates a skill, Hanya regenerates 3 Energy. If Hanya's own skill is active, its duration is extended by 1s instead."
+        }
+      },
+      "chess_x_hsr_hanya_one_b": {
+        "name": "Hanya",
+        "skill": {
+          "name": "Samsara, Locked",
+          "desc": "All allied units in range gain +50 ATK Speed and regenerate 2 Energy every 5s.",
+          "descRaw": "All allied units in range gain +50 ATK Speed and regenerate 2 Energy every 5s."
+        },
+        "skills": [
+          {
+            "name": "Samsara, Locked",
+            "desc": "All allied units in range gain +50 ATK Speed and regenerate 2 Energy every 5s.",
+            "descRaw": "All allied units in range gain +50 ATK Speed and regenerate 2 Energy every 5s."
+          }
+        ],
+        "trait": {
+          "desc": "Swings the Pen of Judgment, dealing Physical damage equal to 100% ATK to one enemy. Talent: Each time a character on one of the 4 neighbouring tiles activates a skill, Hanya regenerates 3 Energy. If Hanya's own skill is active, its duration is extended by 1s instead.",
+          "descRaw": "Swings the Pen of Judgment, dealing Physical damage equal to 100% ATK to one enemy. Talent: Each time a character on one of the 4 neighbouring tiles activates a skill, Hanya regenerates 3 Energy. If Hanya's own skill is active, its duration is extended by 1s instead."
+        },
+        "traitBase": {
+          "desc": "Swings the Pen of Judgment, dealing Physical damage equal to 100% ATK to one enemy. Talent: Each time a character on one of the 4 neighbouring tiles activates a skill, Hanya regenerates 3 Energy. If Hanya's own skill is active, its duration is extended by 1s instead.",
+          "descRaw": "Swings the Pen of Judgment, dealing Physical damage equal to 100% ATK to one enemy. Talent: Each time a character on one of the 4 neighbouring tiles activates a skill, Hanya regenerates 3 Energy. If Hanya's own skill is active, its duration is extended by 1s instead."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_hanya_front_layers": {
+        "eventTypeDesc": "Combat ability",
+        "desc": "<In battle> The character on the tile in front counts as equipped with Hanya's first equipment. Each time it uses a skill, Hanya's active bonds gain +1 layers (up to 12 per round).",
+        "descRaw": "<In battle> The character on the tile in front counts as equipped with Hanya's first equipment. Each time it uses a skill, Hanya's active bonds gain <@ba.vup>+1</> layers (up to 12 per round)."
+      },
+      "garrison_x_hsr_hanya_front_layers_elite": {
+        "eventTypeDesc": "Combat ability",
+        "desc": "<In battle> The character on the tile in front counts as equipped with Hanya's first equipment. Each time it uses a skill, Hanya's active bonds gain +2 layers (up to 24 per round).",
+        "descRaw": "<In battle> The character on the tile in front counts as equipped with Hanya's first equipment. Each time it uses a skill, Hanya's active bonds gain <@ba.vup>+2</> layers (up to 24 per round)."
+      }
+    }
+  }
+}

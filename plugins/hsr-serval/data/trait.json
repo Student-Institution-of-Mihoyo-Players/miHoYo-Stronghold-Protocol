@@ -1,0 +1,37 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_serval_front_extra",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>身前1格角色提升羁绊层数时，每次提升的层数额外+1（不受叠层上限影响）。",
+        "descRaw": "<战斗中>身前1格角色提升羁绊层数时，每次提升的层数额外<@ba.vup>+1</>（不受叠层上限影响）。",
+        "bb": {
+          "extra_cnt": 1
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_serval_front_extra_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>身前1格角色提升羁绊层数时，每次提升的层数额外+2（不受叠层上限影响）。",
+        "descRaw": "<战斗中>身前1格角色提升羁绊层数时，每次提升的层数额外<@ba.vup>+2</>（不受叠层上限影响）。",
+        "bb": {
+          "extra_cnt": 2
+        },
+        "bbStr": {}
+      }
+    }
+  ]
+}

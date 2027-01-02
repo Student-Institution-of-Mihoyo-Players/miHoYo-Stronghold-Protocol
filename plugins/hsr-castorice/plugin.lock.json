@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "42e0b68e907fe02fb3bf35187bd14f51ab7cdc3b7808b8c2be7795a185da2dd2",
-      "bytes": 2163
+      "sha256": "b432cc3c851ada083156bec7a61ff98a491df07ff11e2d9d3f8d078c8d46488c",
+      "bytes": 2858
     },
     "assets/art/castorice/avatar.png": {
       "sha256": "e941f631348b0ba299182fdc475226903db76480e51f0eada4b0efd40d46039e",
@@ -53,12 +53,12 @@
       "bytes": 2323
     },
     "data/operator.json": {
-      "sha256": "7c5d715a7e701dd308d0f447b14de8e00192ed5829756a95afcd8f4937ecc096",
-      "bytes": 2418
+      "sha256": "ae623b6dfbc63a262eb47131e8444b1bceb9507663a8b84aad37ba4ab7cb63d3",
+      "bytes": 2455
     },
     "data/token.json": {
-      "sha256": "d89a8977f63d06db88a91ef51968dc1a3fbf185ddc62516c11ec79e2b4910cf2",
-      "bytes": 2044
+      "sha256": "863a1d145266f78e653b62108d14fbb3bf48f951689cc2c0835c66904e5d1b2d",
+      "bytes": 2532
     },
     "data/trait.json": {
       "sha256": "b236e43a3f5a0a43ea90e88f1fa0b22d0cf4755db1bea79b3c54662f3eca1049",
@@ -73,16 +73,16 @@
       "bytes": 965
     },
     "i18n/en.json": {
-      "sha256": "45837e617815dd67d25e29854fc9b94f47883008b63b8978ce8a6bfb38edc188",
-      "bytes": 6141
+      "sha256": "911a1968f3e6b191a4214690e1d2bfff9c4298e291d45f51526af809f2991cbb",
+      "bytes": 5964
     },
     "plugin.json": {
-      "sha256": "5f2dba56ff92f296d273a439a8760edf50fc3a7538b9196820310490dedc6723",
-      "bytes": 2527
+      "sha256": "309f9806bf7210eaf38de11fd6d29b3a34c8bba1650bd1022e276c4fa6fd4e54",
+      "bytes": 2543
     },
     "sim/index.js": {
-      "sha256": "e21cc9323f4701d9115cd66a7476101c885e839715ea40c74697daf0b0b13b53",
-      "bytes": 6711
+      "sha256": "16c007ebc90febd232ed7931315daba4527e82e0824ff83d6d5ac1c0c49cf9fa",
+      "bytes": 7253
     }
   },
   "spine": {

@@ -1,0 +1,44 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_cyrene_front",
+      "value": {
+        "effectKey": "SERVER_TRIGGER_ANOTHER",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "特异化",
+        "eventTypeIcon": "icon_support",
+        "desc": "<整备期开始时>额外触发身前1格角色<获得时>的特质。",
+        "descRaw": "<整备期开始时>额外触发身前1格角色<获得时>的特质。",
+        "bb": {
+          "count": 1
+        },
+        "bbStr": {
+          "scope": "front",
+          "event": "SERVER_GAIN",
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_cyrene_front_elite",
+      "value": {
+        "effectKey": "SERVER_TRIGGER_FRONT_COUNT",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "特异化",
+        "eventTypeIcon": "icon_support",
+        "desc": "<整备期开始时>额外触发身前2格角色<获得时>的特质。",
+        "descRaw": "<整备期开始时>额外触发身前2格角色<获得时>的特质。",
+        "bb": {
+          "count": 2
+        },
+        "bbStr": {
+          "event": "SERVER_GAIN",
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    }
+  ]
+}

@@ -25,7 +25,7 @@
         "atk": 340,
         "def": 70,
         "bat": 2,
-        "blockCnt": 0,
+        "blockCnt": 1,
         "cost": 13
       },
       "rangeGrid": [
@@ -77,7 +77,7 @@
         "atk": 420,
         "def": 90,
         "bat": 2,
-        "blockCnt": 0,
+        "blockCnt": 1,
         "cost": 13
       },
       "rangeGrid": [

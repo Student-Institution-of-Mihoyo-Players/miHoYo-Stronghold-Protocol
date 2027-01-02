@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-serval",
+  "name": {
+    "zh": "星穹铁道 · 希露瓦",
+    "en": "HSR · Serval"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台群攻术师，普通攻击与技能附带独立的持续伤害，技能麻痹敌人并延长其所有持续伤害，并让身前角色获得更多羁绊层数。",
+    "en": "A ranged AoE debuffer whose attacks and skill leave independent Damage over Time. Her skill applies Palsy and extends every DoT, and the operator in front of her gains extra bond layers."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_serval_one": {
+        "avatar": "assets/art/serval/avatar.webp",
+        "portrait": "assets/art/serval/portrait.webp",
+        "illust": "assets/art/serval/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/serval/serval.skel",
+            "atlas": "assets/spine/serval/serval.atlas",
+            "textures": ["assets/spine/serval/serval.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_serval_mechanical_fever": "assets/art/serval/skill.png"
+    }
+  }
+}

@@ -24,7 +24,7 @@
         "def": 125,
         "aspd": 100,
         "bat": 1.8,
-        "blockCnt": 0
+        "blockCnt": 1
       },
       "rangeGrid": [
         [0, 0],
@@ -54,7 +54,7 @@
         "def": 150,
         "aspd": 100,
         "bat": 1.8,
-        "blockCnt": 0
+        "blockCnt": 1
       },
       "rangeGrid": [
         [0, 0],

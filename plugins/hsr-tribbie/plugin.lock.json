@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-tribbie",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "6dcefd79c7a73176c86c27ac77e1f6f5aa350873556542a2acf39eb0384bebff",
+      "bytes": 3688
+    },
+    "assets/art/tribbie/avatar.webp": {
+      "sha256": "59077ba96943d13b0602146a3360d11d50b3ee3e2145959f8c169cf7ebf6048d",
+      "bytes": 20384
+    },
+    "assets/art/tribbie/illust.webp": {
+      "sha256": "e23ef18138390413266c18293d73934e1a555c8d739203a7728412400ec3d436",
+      "bytes": 153560
+    },
+    "assets/art/tribbie/portrait.webp": {
+      "sha256": "6762577a5d0519c7f822b6156e5e4dc7e765a4ddfeb0d22890ebaf72ab4659de",
+      "bytes": 83022
+    },
+    "assets/art/tribbie/skill.png": {
+      "sha256": "26c093c921281ca608d42021d15ab0facdf03a5b8e30e61b0c42dfbcd8f47de7",
+      "bytes": 15137
+    },
+    "assets/spine/tribbie/tribbie.atlas": {
+      "sha256": "c339574b8ec58d2bac263c93074d0bc25309627112ba63b6f349a54e384e2fd8",
+      "bytes": 3150
+    },
+    "assets/spine/tribbie/tribbie.png": {
+      "sha256": "bb4478244449c4f78d9d745261e78424082501da3e2caae9aa4489a4648b10ec",
+      "bytes": 232074
+    },
+    "assets/spine/tribbie/tribbie.skel": {
+      "sha256": "f5fb67ec6c64c869e2d9b8a0c3d8d710315be37d14a7c2448e2e29b22fcb7a27",
+      "bytes": 259180
+    },
+    "data/operator.json": {
+      "sha256": "a80ac8f4b5313c4f852e3bdb8adeb3356126454d40c1cf5f7a310a6ae4de576b",
+      "bytes": 2285
+    },
+    "data/trait.json": {
+      "sha256": "c88f9f09fd11da78a03ac9592e2895a559b1db2651e4e4a348ec8dc3a25591b1",
+      "bytes": 1047
+    },
+    "i18n/en.json": {
+      "sha256": "a6fc743d3f484015a19d1d70bb53be895d185de58853946e792251919e131de4",
+      "bytes": 4960
+    },
+    "i18n/ja.json": {
+      "sha256": "f50c2451a4ba4e32a6a3162fa5f44e5117e7ec912ca66bb82fc420030b26dcb2",
+      "bytes": 5816
+    },
+    "i18n/ko.json": {
+      "sha256": "11122edc883160cd24da3e4eb67170d2a61d5df2ea40363096483bd8f714be90",
+      "bytes": 5460
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "fe21f61e50717dc42853a444063a02a31ebba703fa6de092686b6e675b553add",
+      "bytes": 4471
+    },
+    "plugin.json": {
+      "sha256": "13fc88de696a3977fe33ecd99fbc21b0ff07f553caa6368b1b1eeffffb6709f3",
+      "bytes": 1660
+    },
+    "sim/index.js": {
+      "sha256": "56215b7cd6958497b443fae6607d540e1f07e17b42b0c6aa08cf27e5a885b54d",
+      "bytes": 2379
+    }
+  },
+  "spine": {
+    "assets/spine/tribbie/tribbie.skel": {
+      "sha256": "f5fb67ec6c64c869e2d9b8a0c3d8d710315be37d14a7c2448e2e29b22fcb7a27",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3.333,
+        "AimRange": 3.333,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -191.484,
+        "y": 0,
+        "width": 303.559,
+        "height": 393.743
+      }
+    }
+  }
+}

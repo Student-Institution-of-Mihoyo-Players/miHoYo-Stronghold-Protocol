@@ -1,0 +1,149 @@
+{
+  "lock": 1,
+  "id": "hsr-mortenax-blade",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "9ba76206008844480457d687f9c1f48d71b8e3d2cc4afd746c3146f036795efc",
+      "bytes": 3206
+    },
+    "assets/art/mortenax-blade/avatar.webp": {
+      "sha256": "fa0ba24f590caac5a6375c9d311325cd4a08b0867025b77ba75533f274279190",
+      "bytes": 21778
+    },
+    "assets/art/mortenax-blade/illust.webp": {
+      "sha256": "9b0984eea407e181af45b8ff89a38f16b6d85324ba4d3bc60182a166f7411966",
+      "bytes": 288010
+    },
+    "assets/art/mortenax-blade/portrait.webp": {
+      "sha256": "ce7a375bf53dee9017321e38060e028b0514da2652adb841ca0b1d8bf109ead5",
+      "bytes": 97196
+    },
+    "assets/art/mortenax-blade/skill.png": {
+      "sha256": "3c0671d38e995a857f4cbbb2e20813a107ac811fa49b5f6c29196deb58adca77",
+      "bytes": 15907
+    },
+    "assets/spine/mortenax-blade/mortenax-blade.atlas": {
+      "sha256": "127a659b8861ac5c7bc29bed61bcdb2b940d9c833263ac7187155da394740671",
+      "bytes": 107
+    },
+    "assets/spine/mortenax-blade/mortenax-blade.png": {
+      "sha256": "6c076e4315eb8a5c40586792c787814784845a0e87b569852317942140eddafc",
+      "bytes": 172324
+    },
+    "assets/spine/mortenax-blade/mortenax-blade.skel": {
+      "sha256": "ec1bd99915960f0c091ad630425d36a43527b9292c4ff898434e4cb894471bbf",
+      "bytes": 10822
+    },
+    "data/operator.json": {
+      "sha256": "c3d1ac4c5b8a18d1dc3365fddb170990f32f1972ab0d937286cb4a990f9fd075",
+      "bytes": 2169
+    },
+    "data/trait.json": {
+      "sha256": "1665ec7352f65acedb951f447db42bdd176bcd5596e425f75848fbc134e8df33",
+      "bytes": 1152
+    },
+    "i18n/en.json": {
+      "sha256": "8c9bc82fa288e0d76424408c2e6ea0a0570dcb12d99fc956aba1fbbc6d16a1f5",
+      "bytes": 4884
+    },
+    "i18n/ja.json": {
+      "sha256": "57d63b72645ce54fc0aa5def50491f91a5d16cd91b9e6c1fd766d9f6e0e2a431",
+      "bytes": 5070
+    },
+    "i18n/ko.json": {
+      "sha256": "2e98314cdd136f8d1b301220dae2ffa8bebd1409def73a4adf46b8c549e77cdc",
+      "bytes": 5188
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "2f4f825fc29a17a71f11698379371102ec9fdd5e954be82162a0bd0f27bca082",
+      "bytes": 4511
+    },
+    "meta/index.js": {
+      "sha256": "3a79d84c5b85a8b68a3da8299b2ff2fd9d1ca3bb7b25cca4683a2c760c4013b7",
+      "bytes": 606
+    },
+    "plugin.json": {
+      "sha256": "f82ac7d9a752e130f6279568c0a837b0cdbe8f9e33e4e49d75bfcea3459991cc",
+      "bytes": 1699
+    },
+    "sim/index.js": {
+      "sha256": "70021e5f50842f2c8aebd105d7a38a993e2447c07688fc33d5d325199dfffb7f",
+      "bytes": 4900
+    }
+  },
+  "spine": {
+    "assets/spine/mortenax-blade/mortenax-blade.skel": {
+      "sha256": "ec1bd99915960f0c091ad630425d36a43527b9292c4ff898434e4cb894471bbf",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2,
+        "AimRange": 2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -165,
+        "y": 0,
+        "width": 330,
+        "height": 323.067
+      }
+    }
+  }
+}

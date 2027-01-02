@@ -1,0 +1,43 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_fu_xuan_prep_layers",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND_POSITION",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>使自身和身后1格角色已激活的羁绊层数+3。",
+        "descRaw": "<整备期结束时>使自身和身后1格角色已激活的羁绊层数<@ba.vup>+3</>。",
+        "bb": {
+          "count": 3
+        },
+        "bbStr": {
+          "dir": "behind",
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_fu_xuan_prep_layers_elite",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND_POSITION",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>使自身和身后1格角色已激活的羁绊层数+6。",
+        "descRaw": "<整备期结束时>使自身和身后1格角色已激活的羁绊层数<@ba.vup>+6</>。",
+        "bb": {
+          "count": 6
+        },
+        "bbStr": {
+          "dir": "behind",
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    }
+  ]
+}

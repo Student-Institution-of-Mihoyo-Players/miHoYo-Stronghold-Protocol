@@ -40,8 +40,8 @@ export default function setup(sp) {
         },
       },
       install(battle, unit) {
-        // The limit is the block count above one: five block gives four revivals per battle.
-        const limit = Math.max(0, unit.base.blockCnt - 1);
+        // Each revival costs one block, down to zero: five block gives five revivals per battle.
+        const limit = Math.max(0, unit.base.blockCnt);
         unit.mem.bladeRevives = 0;
         battle.on(
           'fatal',

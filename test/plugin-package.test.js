@@ -22,6 +22,8 @@ const HSR_META_SCRIPTS = new Set([
   'hsr-yunli',
   'hsr-summeretto-robin',
   'hsr-robin',
+  'hsr-jiaoqiu',
+  'hsr-mortenax-blade',
 ]);
 const REQUIRED = [
   'tools/plugin.mjs',
@@ -162,6 +164,21 @@ const REQUIRED = [
     'hsr-summeretto-robin',
     'hsr-bailu',
     'hsr-robin',
+    'hsr-jiaoqiu',
+    'hsr-mortenax-blade',
+    'hsr-luocha',
+    'hsr-jingliu',
+    'hsr-fu-xuan',
+    'hsr-the-dahlia',
+    'hsr-rappa',
+    'hsr-serval',
+    'hsr-hanya',
+    'hsr-huohuo',
+    'hsr-acheron',
+    'hsr-tribbie',
+    'hsr-cyrene',
+    'hsr-himeko-departure',
+    'hsr-waveflair-aventurine',
   ].flatMap((id) =>
     [
       'README.md',

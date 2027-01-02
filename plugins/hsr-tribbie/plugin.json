@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-tribbie",
+  "name": {
+    "zh": "星穹铁道 · 缇宝",
+    "en": "HSR · Tribbie"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台辅助，提高范围内角色造成的伤害，技能期间为其攻击附加真实伤害，并提高相邻角色的叠层上限。",
+    "en": "A ranged support who raises the damage of characters in range, adds True DMG to their hits during her skill and raises the layer caps of adjacent characters."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_tribbie_one": {
+        "avatar": "assets/art/tribbie/avatar.webp",
+        "portrait": "assets/art/tribbie/portrait.webp",
+        "illust": "assets/art/tribbie/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/tribbie/tribbie.skel",
+            "atlas": "assets/spine/tribbie/tribbie.atlas",
+            "textures": ["assets/spine/tribbie/tribbie.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_tribbie_guess_who": "assets/art/tribbie/skill.png"
+    }
+  }
+}

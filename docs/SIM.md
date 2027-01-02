@@ -41,7 +41,7 @@ so collisions remain active until the tail clears the lane.
 Only the strongest Benison applies. Engine and carriage hits keep a null damage source. The first non-reserve
 Silver Rail operator in the owner's starting lineup receives damage and kill credit for that player's trains.
 After the engine hits a surviving enemy,
-it emits `hsr:trainImpact` with `{ enemy, ownerId }` before displacement so Thorns counts the knockback.
+it emits `hsr:trainImpact` with `{ enemy, ownerId }` before displacement so Thorns counts the knockback. `hsr:trainPassed` with `{ ownerId }` fires once per train when its engine has crossed the lane.
 Carriages deal damage without refreshing Thorns.
 Snapshots expose the next departure times for client audio. Each anchor sends one `silverRailApproach` FX
 ahead of departure for the headlight, without advancing the collision schedule. A train emits one `silverRailImpact` FX at its
@@ -1044,8 +1044,7 @@ count as negative effects for the five-member payout, but are not eligible for g
 custom callbacks that close over the originating target (e.g. mixed-roster Arknights effects) from leaking state across
 targets. Catalogue statuses, engine DoTs and current HSR effects use their normal application paths.
 
-Cipher mark copies link to the original Patron assignment and clear with it; the original ledger remains exclusive to
-the designated Patron. Sunday's copied Thorns starts a separate movement window without inheriting accumulated distance.
+Sunday's copied Thorns starts a separate movement window without inheriting accumulated distance.
 
 AoE ATK uses `fixedTrue: true` with a true damage request. After target and hit checks, this bypasses ordinary calculation, damage modifiers and barriers. Leader hit cancellation, HP guards, transfers and attribution still apply. See the [AoE ATK rules](../plugins/currency-protocol/modules/bonds/area-attack/README.md) for debuff application and spread timing.
 `amount` and `hpRemoved` are different quantities: a positive damage instance can remove zero HP under special
@@ -1127,6 +1126,7 @@ consumes a once-hook. These are identity scopes, not predicate callbacks. `battl
 <!-- prettier-ignore -->
 | name | ctx | notes |
 | --- | --- | --- |
+| `beforeInitialDeploy` | `{}` | once, when every unit is set up with its kit, skill and equipment and nobody is deployed yet |
 | `battleStart` | `{}` | after the initial deployment |
 | `battleReady` | `{}` | once after opening effects and joint-defense carry restoration, before the first step |
 | `deploy` | `{ unit, initial, move? }` | ops/tokens (initial & redeploy), enemies (`initial:false`), devices; `move: true` = a 【移动】 (`moveRedeploy`: 乌尔比安 S3 — no exit before it, the unit keeps its buffs) |
@@ -2133,15 +2133,15 @@ immediately. See the [source record](https://github.com/Student-Institution-of-M
 
 ### Currency Protocol Break
 
-The test roster applies listed native Toughness Reduction once per basic attack per target on a successful damage hit: Xueyi reduces 20, Rappa 5, and Firefly, The Dahlia, Fugue and Boothill 10. Healing and follow-on damage do not count. Character-specific skill mechanics remain separate from this test-roster implementation. No active tier is required for the initial Break.
+The test roster applies listed native Toughness Reduction once per basic attack per target on a successful damage hit: Xueyi reduces 20, and Firefly, Fugue and Boothill 10. Healing and follow-on damage do not count. Character-specific skill mechanics remain separate from this test-roster implementation. No active tier is required for the initial Break.
 
 At three members, the source owner's active Break bond grants deployed Break members +50% Weakness Break Efficiency plus 0.2 percentage points per layer, and +35% Break DMG plus 0.8 percentage points per layer. Weakness Broken targets take 100% Super Break DMG. At five members, the multiplier against Weakness Broken targets is 150%, and reducing a target that was not Weakness Broken also deals 50% Super Break DMG. At that tier, non-Break characters gain a base Toughness Reduction of 5 on each instance of eligible attack damage, including skill attack damage but excluding damage over time and true damage. These attacks can trigger Super Break but do not receive the member-only efficiency or damage bonuses.
 
-The hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Super Break uses 5 times theoretical reduction times the applicable multiplier; both damage types scale with (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery prevents further Toughness loss and restores 20% of maximum Toughness per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
+The hit that empties Toughness causes the initial 4,000-base Break and 2 s stun (including bosses). Super Break uses 6 times theoretical reduction times the applicable multiplier; both damage types scale with (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery prevents further Toughness loss and restores 20% of maximum Toughness per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
 
 ### Currency Protocol: Thousand Stars Guild
 
-[Thousand Stars Guild](../plugins/currency-protocol/README.md#thousand-stars-guild-千星商会) at three members fixes each player's ATK and Max HP bonus when the battle installs its content. Count the player's starting Elite operators, including Elite command reserves, once. Summons and other Bench units do not count. Each Elite receives the keyed buff on deployment, so a reserve contributes immediately but receives the buff only on entry. Defeat and withdrawal leave the bonus unchanged for the rest of the team. Redeployment restores the same bonus without stacking it. Guild Elites receive 1.5× the base bonus. [ASSUMED] The plugin sets the base rate to 5% per Elite.
+[Thousand Stars Guild](../plugins/currency-protocol/README.md#thousand-stars-guild-千星商会) at five members fixes each player's ATK and Max HP bonus when the battle installs its content. Count the player's starting Elite operators, including Elite command reserves, once. Summons and other Bench units do not count. Each Elite receives the keyed buff on deployment, so a reserve contributes immediately but receives the buff only on entry. Defeat and withdrawal leave the bonus unchanged for the rest of the team. Redeployment restores the same bonus without stacking it. Guild Elites receive 1.5× the base bonus. The rate is 4% per Elite plus 0.1 percentage points per layer.
 
 ### Currency Protocol: Heal
 
@@ -2155,6 +2155,34 @@ The [Heal style](../plugins/currency-protocol/modules/bonds/healing/README.md) t
 
 After target validation, `hsr:beforeToughness` exposes `source`, `target` and two mutable bonuses for this hit. Add fractions to `efficiency` and Break Effect points to `effect`. These bonuses apply before the bond modifiers and are discarded after settlement.
 
+A buff with `data: { hsrBreak: { effect, efficiency } }` gives its holder Break Effect points and Break Efficiency (a fraction) for every Toughness reduction it causes. Values under different buff keys add up, on top of `bonuses`.
+
+### Taking damage over (代替承受)
+
+`battle.takeOver(ctx, unit, ratio)`, called from an `hpDamage` handler, moves that share of the settled damage to `unit` as True DMG with the same credit. The victim's mitigation and shields have already acted; the taker's shields and reductions do not (`fixedTrue`), while lethal prevention does. Several takers multiply in call order. True DMG, gauge fills and HP loss are never shared. It costs one plugin action and returns the amount taken. See `server/sim/content/hsr/takeOver.js`.
+
+### Capped layer traits
+
+`battle.traitLayers(unit, { id, gain, cap, key, source })` adds `gain` layers to every active bond of `unit`. The cap counts per bond, unit and `key` (default `id`) for one battle and survives a redeployment. Without `cap` the gain is unlimited. `source` (default `unit`) is the unit whose trait feeds the bonds. Extra layers added by a `layerGain` handler do not use the cap up. A buff with `data: { hsrLayerCap: n }` raises the caps of its holder's traits while it stands, official ones included. Values under different buff keys add up. A trait that hands out such buffs to its neighbours states the number as `hsr_layer_cap` in its garrison `bb`, so that the check of a client's battle report allows the extra layers.
+
+`battle.bondsOf(unit)` lists the bonds of a unit, those from equipment included.
+
+### Standing effects around a unit
+
+`battle.cover(unit, { id, buffs, attackSp, additionalRatio })` keeps effects on the operators around `unit` while it is on the field, whoever owns them. Each entry of `buffs` is `{ key, area, mods, data }` with `area` `range` (the attack range) or `beside` (the 4 adjacent tiles). Each operator holds one buff per key. `attackSp` is the energy `unit` gets per attack of another operator in range, except while its skill runs. `additionalRatio` adds True DMG worth that share of the unit's ATK to every attack damage instance of an operator in range. It acts after `additional(true)` on the returned object and ends with the skill. Of several units with the same `id` only the one with the highest ATK adds it. The whole call costs one plugin action, because the engine does the watching. See `server/sim/content/hsr/coverage.js`.
+
+### Longer damage over time
+
+`battle.extendDots(target, seconds, max)` lengthens every damage-over-time effect on `target` by `seconds`, to at most `max` seconds left, and adds the matching ticks. It never shortens one, keeps the tick limit of `applyDot`, and returns how many effects it lengthened.
+
+### Shared equipment
+
+`battle.shareItem(unit, itemId)` gives `unit` the battle effects of an item for the rest of the battle, without a slot or an entry in `unit.items`. Call it from `beforeInitialDeploy`, not while a kit is installed: some items change the skill, and the other unit may not have one yet. It returns a function that takes the item back, or null when the item has no battle effect.
+
+### Energy lost to a running skill
+
+`spBlocked` reports `{ unit, amount, reason, skill }` when a running timed skill turns an energy gift away. `amount` is the gift before any recovery bonus. Nothing is reported while SP recovery is prohibited (`noSp`), because no energy reaches the unit.
+
 ### Extra skill casts
 
 Use `skill.activate(reason, { extra: true })` for a repeat that ignores cooldown and spends no charge or SP. Target and deployment checks still apply. The `skillStart` event reports `extra` so repeat casts can grant team ATK without refreshing personal Combo chance. Normal casts read the owner's live Combo bond layers. Repeats never consume those layers.
@@ -2165,7 +2193,7 @@ While a player has the bond active, `battle.littleGiants.covers(unit)` tells whe
 
 ### Elation
 
-The shared bond emits `hsr:ahaMoment` every 30s from the first damaging contact per player. Each window lasts 14 + 0.01 × layers seconds (maximum 30). An early restart closes the previous window. Each member contributes actual positive SP gained after the cap, excluding initialization. `battle.elation.gain(unit, amount)` adds it, multiplied by the unit's `punchlineMul` (default 1, Sparxie sets 2). `teams.get(playerId).points` is the live pool. Every gain emits `hsr:punchlineGain` with `{ ownerId, unit, amount }` at that moment (`amount` after the multiplier): react to the event, not to changes of `points`, which a window's end reduces. That reduction emits `hsr:punchlineLoss` with `{ ownerId, amount }`. The team keeps half at five members and zero otherwise. During the window each member's direct basic attack (including skill-enhanced basic attacks) or direct skill hit uses its own multiplier × (800 + layers + purchased base bonuses) × (1 + 2 × P / (P + 300)), where P is [current Punchline](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#formulas), ignoring ATK, outgoing boosts, DEF and RES while preserving shields. The multiplier is the hit's amount × `mul` ÷ the source's ATK, read before `hit` handlers, so 40% ATK becomes 40% of the Elation base. A hit stated directly in Elation DMG sets `dmg.elationScale` instead (Silver Wolf LV.999). DoT ticks (including skill-applied DoT) and other non-attack damage retain their normal values. Explicitly tagged Elation damage, such as Trailblazer's train impact, still uses the formula outside the window, and without an active bond uses the plain base of 800. Shared Punchline adds 50 only during that battle's windows. A `hit` handler may set `dmg.elationMul` for a dedicated Elation DMG bonus (Yao Guang), which scales the formula result. The Trailblazer listens for the event without starting a second clock.
+The shared bond emits `hsr:ahaMoment` every 30s from the first damaging contact per player. Each window lasts 14 + 0.01 × layers seconds (maximum 30). An early restart closes the previous window. Each member contributes actual positive SP gained after the cap, excluding initialization. `battle.elation.gain(unit, amount)` adds it, multiplied by the unit's `punchlineMul` (default 1, Sparxie sets 2). `teams.get(playerId).points` is the live pool. `battle.elation.punchline(playerId)` is the value the formula counts, shared points included. It closes a window that has run out first, so use it for a multiplier of your own. Every gain emits `hsr:punchlineGain` with `{ ownerId, unit, amount }` at that moment (`amount` after the multiplier): react to the event, not to changes of `points`, which a window's end reduces. That reduction emits `hsr:punchlineLoss` with `{ ownerId, amount }`. The team keeps half at five members and zero otherwise. During the window each member's direct basic attack (including skill-enhanced basic attacks) or direct skill hit uses its own multiplier × (800 + layers + purchased base bonuses) × (1 + 2 × P / (P + 300)), where P is [current Punchline](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#formulas), ignoring ATK, outgoing boosts, DEF and RES while preserving shields. The multiplier is the hit's amount × `mul` ÷ the source's ATK, read before `hit` handlers, so 40% ATK becomes 40% of the Elation base. A hit stated directly in Elation DMG sets `dmg.elationScale` instead (Silver Wolf LV.999). DoT ticks (including skill-applied DoT) and other non-attack damage retain their normal values. Explicitly tagged Elation damage, such as Trailblazer's train impact, still uses the formula outside the window, and without an active bond uses the plain base of 800. Shared Punchline adds 50 only during that battle's windows. A `hit` handler may set `dmg.elationMul` for a dedicated Elation DMG bonus (Yao Guang), which scales the formula result. The Trailblazer listens for the event without starting a second clock.
 
 ### Ground patrol summons
 

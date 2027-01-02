@@ -3,166 +3,180 @@ import { constants, kit } from 'sp:sdk@1';
 const CHAR_ID = 'char_x_hsr_castorice_one';
 const TOKEN = 'token_x_hsr_castorice_pollux';
 const BREATH_FX = 'plugin:hsr-castorice:nether_breath';
-const COLS = constants.COLS;
-const ROWS = constants.ROWS;
+const GROWTH = 'plugin:hsr-castorice:decay';
+const FINALE = 'plugin:hsr-castorice:finale';
+const { COLS, ROWS } = constants;
 
-function spawnPolluxTile(battle, owner) {
-  const candidates = [];
-  for (let r = 0; r < ROWS; r++) {
+const live = (unit) => !!unit && unit.alive && unit.deployed;
+
+/** The free ground tile for a dragon whose prep tile is taken: in her range first, then the nearest one. */
+function freeTile(battle, owner) {
+  let best = null;
+  for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++) {
-      if (!battle.grid.inRect(r, c) || !battle.grid.groundPassable(r, c)) continue;
+      if (!battle.grid.inRect(r, c) || !battle.grid.groundPassable(r, c) || battle.unitAt(r, c)) continue;
       if (!battle.grid.canStand(r, c, { ranged: false }) || battle.isReservedTile(r, c)) continue;
-      const key = r * COLS + c;
-      const inRange = owner.rangeKeySet?.has(key) ? 0 : 1;
-      const dist = Math.abs(r - owner.tileR) + Math.abs(c - owner.tileC);
-      candidates.push({ r, c, inRange, dist, key });
+      const far = owner.rangeKeySet?.has(r * COLS + c) ? 0 : 100;
+      const rank = far + Math.abs(r - owner.tileR) + Math.abs(c - owner.tileC);
+      if (!best || rank < best.rank) best = { r, c, rank };
     }
-  }
-  candidates.sort((a, b) => a.inRange - b.inRange || a.dist - b.dist || a.key - b.key);
-  for (const cand of candidates) {
-    const unit = battle.spawnToken(owner, TOKEN, cand.r, cand.c, { dir: owner.dir });
-    if (unit) return unit;
-  }
-  return null;
+  return best;
 }
 
 export default function setup(sp) {
   sp.kits.register(CHAR_ID, (bb) => {
-    const drainPct = kit.num(bb?.drain_pct, 0.15);
-    const breathRatio = kit.num(bb?.breath_ratio, 1.8);
-    const deathburstRatio = kit.num(bb?.deathburst_ratio, 1.4);
-    const deathHealPct = kit.num(bb?.death_heal_pct, 0.15);
-    const endCooldown = kit.num(bb?.end_cooldown, 6);
+    const energyPerHp = kit.num(bb?.energy_per_hp, 0.001);
+    const breathRatio = kit.num(bb?.breath_ratio, 0.2);
+    const decayRatio = kit.num(bb?.decay_ratio, 0.25);
+    const growth = kit.num(bb?.growth, 0.1);
+    const finaleRatio = kit.num(bb?.finale_ratio, 0.3);
+    const finaleHits = kit.num(bb?.finale_hits, 6);
+    const finaleTime = kit.num(bb?.finale_time, 1);
+
+    /** Prepare a dragon that just arrived: breath attacks and the decay of every second. */
+    function wake(battle, unit, state, dragon) {
+      state.dragon = dragon;
+      state.pending = 0;
+      state.finale = false;
+      let seconds = 0;
+      dragon.profile.beforeAttack = (_battle, attacker, ctx) => {
+        ctx.profile.atk = attacker.s.maxHp * breathRatio;
+        battle.fx('plugin', { x: attacker.x, y: attacker.y, id: attacker.id, skill: BREATH_FX });
+      };
+      dragon.profile.noAttack = false; // the engine's default for a summon with 0 ATK
+      dragon.profile.maxTargets = 4;
+      battle.every(
+        1,
+        () => {
+          if (!live(dragon) || state.finale) return;
+          feed(battle, unit, state);
+          const amount = dragon.s.maxHp * decayRatio * (1 + growth * seconds);
+          seconds++;
+          battle.addBuff(dragon, {
+            key: GROWTH,
+            source: dragon,
+            refresh: 'replace',
+            mods: { dmgDealtMul: 1 + growth * seconds },
+          });
+          battle.dealHPLose({ source: null, target: dragon, amount, type: 'true', tags: ['plugin:hsr-castorice'] });
+        },
+        { owner: dragon },
+      );
+    }
+
+    /** Pass the HP changes since the last call on to the dragon. */
+    function feed(battle, unit, state) {
+      if (!(state.pending > 0) || !live(state.dragon) || state.finale) return;
+      const amount = state.pending;
+      state.pending = 0;
+      battle.heal({ source: unit, target: state.dragon, amount });
+    }
+
+    /** One second of invulnerability, six hits on random enemies in range, then it falls. */
+    function finale(battle, state, dragon) {
+      state.finale = true;
+      dragon.profile.noAttack = true;
+      battle.addBuff(dragon, {
+        key: FINALE,
+        source: dragon,
+        duration: finaleTime + 1,
+        visible: true,
+        flags: { invulnerable: true, noHpLoss: true },
+      });
+      for (let i = 0; i < finaleHits; i++)
+        battle.after(
+          (finaleTime * i) / finaleHits,
+          () => {
+            if (!live(dragon)) return;
+            const enemies = kit.enemiesInGrid(battle, dragon, null);
+            if (!enemies.length) return;
+            const target = battle.rng.pick(enemies);
+            battle.fx('plugin', { x: target.x, y: target.y, id: target.id, skill: BREATH_FX });
+            battle.dealDamage({
+              source: dragon,
+              target,
+              amount: dragon.s.maxHp * finaleRatio,
+              type: 'arts',
+              isSkill: true,
+              tags: ['plugin:hsr-castorice', 'pollux', 'finale'],
+            });
+          },
+          { owner: dragon },
+        );
+      battle.after(finaleTime, () => live(dragon) && battle.kill(dragon), { owner: dragon });
+    }
 
     return {
       skill: {
-        kind: 'instant',
-        trigger: 'SP_FULL',
+        kind: 'duration',
+        trigger: 'SEARCH',
         allyTargets: false,
-        endCooldown,
+        endCooldown: kit.num(bb?.end_cooldown, 9),
+        targeting: { maxTargets: 2 },
         onStart({ battle, unit }) {
           const state = unit.mem.castorice;
-          if (!state) return;
-          unit.skillAnimUntil = Math.max(unit.skillAnimUntil ?? 0, battle.time + 0.8);
-          state.casting = true;
-          try {
-            // Drain 15% current HP from living friendly deployed operators, keeping at least 1 HP.
-            for (const ally of [...battle.allyUnits]) {
-              if (!ally.alive || !ally.deployed || ally.hidden || ally.kind !== 'op') continue;
-              if (ally.ownerId !== unit.ownerId) continue;
-              const drain = Math.min(Math.floor(ally.hp * drainPct), Math.max(0, ally.hp - 1));
-              if (drain > 0) {
-                battle.dealHPLose({
-                  source: unit,
-                  credit: null,
-                  target: ally,
-                  amount: drain,
-                  type: 'true',
-                  tags: ['plugin:hsr-castorice', 'drain'],
-                });
-              }
-            }
-          } finally {
-            state.casting = false;
-          }
-
-          if (state.pollux && state.pollux.alive) {
-            battle.heal({ source: unit, target: state.pollux, amount: state.pollux.s.maxHp });
-          } else {
-            state.pollux = spawnPolluxTile(battle, unit);
-          }
-
-          const dragon = state.pollux;
-          if (dragon && dragon.alive) {
-            battle.fx('plugin', { x: dragon.x, y: dragon.y, id: dragon.id, skill: BREATH_FX });
-            const amount = dragon.s.atk * breathRatio;
-            if (amount > 0) {
-              for (const enemy of kit.enemiesInGrid(battle, dragon, null)) {
-                battle.dealDamage({
-                  source: dragon,
-                  credit: unit,
-                  target: enemy,
-                  amount,
-                  type: 'arts',
-                  attackType: 'BUFF',
-                  calculation: 'precomputed',
-                  isSkill: true,
-                  canDodge: false,
-                  ignoreSelect: true,
-                  tags: ['plugin:hsr-castorice', 'pollux', 'breath'],
-                });
-              }
-            }
-          }
+          const { home } = state;
+          if (!home || live(state.dragon)) return; // never placed in prep, or still standing
+          if (battle.spawnToken(unit, TOKEN, home.r, home.c, { dir: home.dir })) return;
+          const tile = freeTile(battle, unit);
+          if (tile) battle.spawnToken(unit, TOKEN, tile.r, tile.c, { dir: unit.dir });
         },
       },
       install(battle, unit) {
-        const stacks = { id: 'newbud', count: 0, max: 100 };
-        const state = { stacks, pollux: null, casting: false, skipBurst: false };
-        unit.mem.traitStacks = [stacks];
+        const state = { dragon: null, home: null, pending: 0, finale: false };
         unit.mem.castorice = state;
+        const mine = (other) => other.kind === 'token' && other.defId === TOKEN && other.ownerUnit === unit;
 
         battle.on(
-          'hpChanged',
-          (ctx) => {
-            if (!unit.alive || !unit.deployed) return;
-            if (!(ctx.delta < 0)) return;
-            const target = ctx.target;
-            if (!target || target.side !== 'ally' || target.kind === 'device' || target.ownerId !== unit.ownerId) {
+          'deploy',
+          ({ unit: arrived, initial, move }) => {
+            if (move || !mine(arrived)) return;
+            if (!live(unit)) {
+              battle.retreat(arrived, { permanent: true, reason: 'expired' });
               return;
             }
-            const maxHp = Math.max(1, target.s?.maxHp ?? 1);
-            const gain = Math.max(1, Math.round((-ctx.delta / maxHp) * 40));
-            stacks.count = Math.min(stacks.max, stacks.count + gain);
-            if (!state.casting) kit.giveSp(unit, 0.5, 'talent');
+            if (initial) state.home = { r: arrived.homeR, c: arrived.homeC, dir: arrived.dir };
+            wake(battle, unit, state, arrived);
           },
           { owner: unit },
         );
-
+        battle.on(
+          'hpChanged',
+          ({ target, delta }) => {
+            if (!live(unit) || target.side !== 'ally' || target.kind === 'device' || target.defId === TOKEN) return;
+            state.pending += Math.abs(delta);
+            if (live(state.dragon)) return;
+            // Full hundreds only. The rest stays for the next change.
+            const hundreds = Math.floor(state.pending / 100 + 1e-9);
+            if (!hundreds) return;
+            state.pending -= hundreds * 100;
+            kit.giveSp(unit, hundreds * 100 * energyPerHp, 'talent');
+          },
+          { owner: unit },
+        );
+        battle.every(0.25, () => feed(battle, unit, state), { owner: unit });
+        battle.on(
+          'fatal',
+          (ctx) => {
+            if (ctx.unit !== state.dragon || ctx.prevented) return;
+            ctx.prevented = true;
+            ctx.unit.hp = 1;
+            if (!state.finale) finale(battle, state, ctx.unit);
+          },
+          { owner: unit },
+        );
         battle.on(
           'death',
           ({ unit: departed }) => {
             if (departed === unit) {
-              if (state.pollux && state.pollux.alive) {
-                state.skipBurst = true;
-                battle.retreat(state.pollux, { permanent: true });
-              }
-              return;
-            }
-            if (state.pollux && departed === state.pollux) {
-              const shouldBurst = !state.skipBurst;
-              state.pollux = null;
-              state.skipBurst = false;
-              if (!shouldBurst) return;
-              battle.fx('plugin', { x: departed.x, y: departed.y, id: departed.id, skill: BREATH_FX });
-              const burstAmount = (departed.s?.atk ?? 0) * deathburstRatio;
-              if (burstAmount > 0) {
-                for (const enemy of [...battle.enemies]) {
-                  if (!enemy.alive || !enemy.deployed) continue;
-                  if (kit.cheb(departed, enemy) <= 2) {
-                    battle.dealDamage({
-                      source: unit.alive ? unit : departed,
-                      credit: unit,
-                      target: enemy,
-                      amount: burstAmount,
-                      type: 'arts',
-                      attackType: 'BUFF',
-                      calculation: 'precomputed',
-                      isSkill: true,
-                      canDodge: false,
-                      ignoreSelect: true,
-                      tags: ['plugin:hsr-castorice', 'pollux', 'deathburst'],
-                    });
-                  }
-                }
-              }
-              for (const ally of [...battle.allyUnits]) {
-                if (!ally.alive || !ally.deployed || ally.hidden || ally.kind === 'device') continue;
-                if (ally.ownerId !== unit.ownerId) continue;
-                if (kit.cheb(departed, ally) <= 2) {
-                  battle.heal({ source: departed, target: ally, amount: ally.s.maxHp * deathHealPct });
-                }
-              }
+              const { dragon } = state;
+              state.dragon = null;
+              state.pending = 0;
+              if (live(dragon)) battle.retreat(dragon, { permanent: true, reason: 'expired' });
+            } else if (departed === state.dragon) {
+              state.dragon = null;
+              state.pending = 0;
+              if (unit.skill.active) unit.skill.end('pollux');
             }
           },
           { owner: unit },

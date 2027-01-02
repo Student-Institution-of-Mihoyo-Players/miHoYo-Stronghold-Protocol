@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_jingliu_one_a": {
+        "name": "Jingliu",
+        "skill": {
+          "name": "Shine of Truth",
+          "desc": "Deals Physical damage equal to 50% of her Max HP to ground enemies in range and applies Cold for 3s.",
+          "descRaw": "Deals Physical damage equal to 50% of her Max HP to ground enemies in range and applies Cold for 3s."
+        },
+        "skills": [
+          {
+            "name": "Shine of Truth",
+            "desc": "Deals Physical damage equal to 50% of her Max HP to ground enemies in range and applies Cold for 3s.",
+            "descRaw": "Deals Physical damage equal to 50% of her Max HP to ground enemies in range and applies Cold for 3s."
+          }
+        ],
+        "trait": {
+          "desc": "Strikes with her sword, dealing Physical damage equal to 100% ATK. Talent: While her HP is not at its maximum, every second drains HP equal to 1% of current HP from each character on the 4 adjacent tiles.",
+          "descRaw": "Strikes with her sword, dealing Physical damage equal to 100% ATK. Talent: While her HP is not at its maximum, every second drains HP equal to 1% of current HP from each character on the 4 adjacent tiles."
+        }
+      },
+      "chess_x_hsr_jingliu_one_b": {
+        "name": "Jingliu",
+        "skill": {
+          "name": "Shine of Truth",
+          "desc": "Deals Physical damage equal to 50% of her Max HP to ground enemies in range and applies Cold for 3s.",
+          "descRaw": "Deals Physical damage equal to 50% of her Max HP to ground enemies in range and applies Cold for 3s."
+        },
+        "skills": [
+          {
+            "name": "Shine of Truth",
+            "desc": "Deals Physical damage equal to 50% of her Max HP to ground enemies in range and applies Cold for 3s.",
+            "descRaw": "Deals Physical damage equal to 50% of her Max HP to ground enemies in range and applies Cold for 3s."
+          }
+        ],
+        "trait": {
+          "desc": "Strikes with her sword, dealing Physical damage equal to 100% ATK. Talent: While her HP is not at its maximum, every second drains HP equal to 1% of current HP from each character on the 4 adjacent tiles.",
+          "descRaw": "Strikes with her sword, dealing Physical damage equal to 100% ATK. Talent: While her HP is not at its maximum, every second drains HP equal to 1% of current HP from each character on the 4 adjacent tiles."
+        },
+        "traitBase": {
+          "desc": "Strikes with her sword, dealing Physical damage equal to 100% ATK. Talent: While her HP is not at its maximum, every second drains HP equal to 1% of current HP from each character on the 4 adjacent tiles.",
+          "descRaw": "Strikes with her sword, dealing Physical damage equal to 100% ATK. Talent: While her HP is not at its maximum, every second drains HP equal to 1% of current HP from each character on the 4 adjacent tiles."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_jingliu_quintet_hp": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> For every 3 High-Cloud Quintet layers, this character gains +1% Max HP.",
+        "descRaw": "<In battle> For every 3 High-Cloud Quintet layers, this character gains <@ba.vup>+1%</> Max HP."
+      },
+      "garrison_x_hsr_jingliu_quintet_hp_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> For every 2 High-Cloud Quintet layers, this character gains +1% Max HP.",
+        "descRaw": "<In battle> For every 2 High-Cloud Quintet layers, this character gains <@ba.vup>+1%</> Max HP."
+      }
+    }
+  }
+}

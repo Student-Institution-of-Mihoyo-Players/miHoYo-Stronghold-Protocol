@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_serval_one_a": {
+        "name": "Serval",
+        "skill": {
+          "name": "Here Comes the Mechanical Fever",
+          "desc": "Deals damage equal to 50% ATK to all enemies in range, applies 1 stack of Palsy and extends all Damage over Time currently on them by 1s (up to 10s).",
+          "descRaw": "Deals damage equal to 50% ATK to all enemies in range, applies 1 stack of Palsy and extends all Damage over Time currently on them by 1s (up to 10s)."
+        },
+        "skills": [
+          {
+            "name": "Here Comes the Mechanical Fever",
+            "desc": "Deals damage equal to 50% ATK to all enemies in range, applies 1 stack of Palsy and extends all Damage over Time currently on them by 1s (up to 10s).",
+            "descRaw": "Deals damage equal to 50% ATK to all enemies in range, applies 1 stack of Palsy and extends all Damage over Time currently on them by 1s (up to 10s)."
+          }
+        ],
+        "trait": {
+          "desc": "Calls down lightning with sound waves, dealing Arts damage equal to 100% ATK to 1 enemy and 50% splash damage to other enemies within 1 tile of it. Talent: After a basic attack hits, applies Damage over Time equal to 20% ATK for 2s. After the skill hits, applies Damage over Time equal to 100% ATK for 3s.",
+          "descRaw": "Calls down lightning with sound waves, dealing Arts damage equal to 100% ATK to 1 enemy and 50% splash damage to other enemies within 1 tile of it. Talent: After a basic attack hits, applies Damage over Time equal to 20% ATK for 2s. After the skill hits, applies Damage over Time equal to 100% ATK for 3s."
+        }
+      },
+      "chess_x_hsr_serval_one_b": {
+        "name": "Serval",
+        "skill": {
+          "name": "Here Comes the Mechanical Fever",
+          "desc": "Deals damage equal to 50% ATK to all enemies in range, applies 1 stack of Palsy and extends all Damage over Time currently on them by 1s (up to 10s).",
+          "descRaw": "Deals damage equal to 50% ATK to all enemies in range, applies 1 stack of Palsy and extends all Damage over Time currently on them by 1s (up to 10s)."
+        },
+        "skills": [
+          {
+            "name": "Here Comes the Mechanical Fever",
+            "desc": "Deals damage equal to 50% ATK to all enemies in range, applies 1 stack of Palsy and extends all Damage over Time currently on them by 1s (up to 10s).",
+            "descRaw": "Deals damage equal to 50% ATK to all enemies in range, applies 1 stack of Palsy and extends all Damage over Time currently on them by 1s (up to 10s)."
+          }
+        ],
+        "trait": {
+          "desc": "Calls down lightning with sound waves, dealing Arts damage equal to 100% ATK to 1 enemy and 50% splash damage to other enemies within 1 tile of it. Talent: After a basic attack hits, applies Damage over Time equal to 20% ATK for 2s. After the skill hits, applies Damage over Time equal to 100% ATK for 3s.",
+          "descRaw": "Calls down lightning with sound waves, dealing Arts damage equal to 100% ATK to 1 enemy and 50% splash damage to other enemies within 1 tile of it. Talent: After a basic attack hits, applies Damage over Time equal to 20% ATK for 2s. After the skill hits, applies Damage over Time equal to 100% ATK for 3s."
+        },
+        "traitBase": {
+          "desc": "Calls down lightning with sound waves, dealing Arts damage equal to 100% ATK to 1 enemy and 50% splash damage to other enemies within 1 tile of it. Talent: After a basic attack hits, applies Damage over Time equal to 20% ATK for 2s. After the skill hits, applies Damage over Time equal to 100% ATK for 3s.",
+          "descRaw": "Calls down lightning with sound waves, dealing Arts damage equal to 100% ATK to 1 enemy and 50% splash damage to other enemies within 1 tile of it. Talent: After a basic attack hits, applies Damage over Time equal to 20% ATK for 2s. After the skill hits, applies Damage over Time equal to 100% ATK for 3s."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_serval_front_extra": {
+        "eventTypeDesc": "Combat",
+        "desc": "<During battle> Whenever the character 1 tile in front gains bond layers, each gain gives +1 extra (not affected by layer caps).",
+        "descRaw": "<During battle> Whenever the character 1 tile in front gains bond layers, each gain gives <@ba.vup>+1</> extra (not affected by layer caps)."
+      },
+      "garrison_x_hsr_serval_front_extra_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<During battle> Whenever the character 1 tile in front gains bond layers, each gain gives +2 extra (not affected by layer caps).",
+        "descRaw": "<During battle> Whenever the character 1 tile in front gains bond layers, each gain gives <@ba.vup>+2</> extra (not affected by layer caps)."
+      }
+    }
+  }
+}

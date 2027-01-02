@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_luocha_one_a": {
+        "name": "Luocha",
+        "skill": {
+          "name": "Prayer of Abyss Flower",
+          "desc": "For the duration, after an allied unit in range attacks, Luocha heals it for 10% ATK. This can trigger once every 0.4s for each character.",
+          "descRaw": "For the duration, after an allied unit in range attacks, Luocha heals it for 10% ATK. This can trigger once every 0.4s for each character."
+        },
+        "skills": [
+          {
+            "name": "Prayer of Abyss Flower",
+            "desc": "For the duration, after an allied unit in range attacks, Luocha heals it for 10% ATK. This can trigger once every 0.4s for each character.",
+            "descRaw": "For the duration, after an allied unit in range attacks, Luocha heals it for 10% ATK. This can trigger once every 0.4s for each character."
+          }
+        ],
+        "trait": {
+          "desc": "Displays the pendant and heals one ally for 50% ATK. Talent: When the HP percentage of an allied character in range drops below 50%, immediately heals that character for 100% ATK, removes 1 debuff from it and restores 10 Energy to Luocha. This can trigger once per battle and resets when he activates his skill.",
+          "descRaw": "Displays the pendant and heals one ally for 50% ATK. Talent: When the HP percentage of an allied character in range drops below 50%, immediately heals that character for 100% ATK, removes 1 debuff from it and restores 10 Energy to Luocha. This can trigger once per battle and resets when he activates his skill."
+        }
+      },
+      "chess_x_hsr_luocha_one_b": {
+        "name": "Luocha",
+        "skill": {
+          "name": "Prayer of Abyss Flower",
+          "desc": "For the duration, after an allied unit in range attacks, Luocha heals it for 10% ATK. This can trigger once every 0.4s for each character.",
+          "descRaw": "For the duration, after an allied unit in range attacks, Luocha heals it for 10% ATK. This can trigger once every 0.4s for each character."
+        },
+        "skills": [
+          {
+            "name": "Prayer of Abyss Flower",
+            "desc": "For the duration, after an allied unit in range attacks, Luocha heals it for 10% ATK. This can trigger once every 0.4s for each character.",
+            "descRaw": "For the duration, after an allied unit in range attacks, Luocha heals it for 10% ATK. This can trigger once every 0.4s for each character."
+          }
+        ],
+        "trait": {
+          "desc": "Displays the pendant and heals one ally for 50% ATK. Talent: When the HP percentage of an allied character in range drops below 50%, immediately heals that character for 100% ATK, removes 1 debuff from it and restores 10 Energy to Luocha. This can trigger once per battle and resets when he activates his skill.",
+          "descRaw": "Displays the pendant and heals one ally for 50% ATK. Talent: When the HP percentage of an allied character in range drops below 50%, immediately heals that character for 100% ATK, removes 1 debuff from it and restores 10 Energy to Luocha. This can trigger once per battle and resets when he activates his skill."
+        },
+        "traitBase": {
+          "desc": "Displays the pendant and heals one ally for 50% ATK. Talent: When the HP percentage of an allied character in range drops below 50%, immediately heals that character for 100% ATK, removes 1 debuff from it and restores 10 Energy to Luocha. This can trigger once per battle and resets when he activates his skill.",
+          "descRaw": "Displays the pendant and heals one ally for 50% ATK. Talent: When the HP percentage of an allied character in range drops below 50%, immediately heals that character for 100% ATK, removes 1 debuff from it and restores 10 Energy to Luocha. This can trigger once per battle and resets when he activates his skill."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_luocha_front_layers": {
+        "eventTypeDesc": "Combat",
+        "desc": "<At the start of battle> Grants the character 1 tile in front the trait \"<When the skill is activated> This character's own active bonds gain +1 layer (up to 6 per round)\".",
+        "descRaw": "<At the start of battle> Grants the character 1 tile in front the trait \"<When the skill is activated> This character's own active bonds gain <@ba.vup>+1</> layer (up to 6 per round)\"."
+      },
+      "garrison_x_hsr_luocha_front_layers_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<At the start of battle> Grants the character 1 tile in front the trait \"<When the skill is activated> This character's own active bonds gain +2 layers (up to 12 per round)\".",
+        "descRaw": "<At the start of battle> Grants the character 1 tile in front the trait \"<When the skill is activated> This character's own active bonds gain <@ba.vup>+2</> layers (up to 12 per round)\"."
+      }
+    }
+  }
+}

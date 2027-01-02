@@ -1,0 +1,37 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_tribbie_layer_cap",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>周围4格内的角色回合叠层上限+7。",
+        "descRaw": "<战斗中>周围4格内的角色回合叠层上限<@ba.vup>+7</>。",
+        "bb": {
+          "hsr_layer_cap": 7
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_tribbie_layer_cap_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>周围4格内的角色回合叠层上限+14。",
+        "descRaw": "<战斗中>周围4格内的角色回合叠层上限<@ba.vup>+14</>。",
+        "bb": {
+          "hsr_layer_cap": 14
+        },
+        "bbStr": {}
+      }
+    }
+  ]
+}

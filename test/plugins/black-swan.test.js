@@ -263,21 +263,21 @@ test('Black Swan basic attack applies 3s 20% Vulnerability and skill deals 5s 10
   assert.ok(Math.abs(vuln.mods.dmgTakenMul - 1.2) < 1e-9);
   h.step(95); // > 3s -> Vulnerability expires
   assert.equal(eIn.findBuff('plugin:hsr-black-swan:vuln'), null, 'Vulnerability expires after 3s');
-  bs.base.bat = 1.6;
+  bs.base.bat = 1.9;
   bs.markDirty();
 
   // Skill activates at SP = 24, deals 5 ticks of 100% ATK Arts DoT to enemies in range only.
   bs.skill.gainSp(24, 'talent');
   h.step(5);
   assert.equal(casts, 1);
-  assert.deepEqual(impacts, [[eIn.id, 288]]);
+  assert.deepEqual(impacts, [[eIn.id, 384]]);
   assert.ok(eIn.findBuff('plugin:hsr-black-swan:arcana'), 'in-range enemy receives Arcana DoT marker');
   assert.equal(eOut.findBuff('plugin:hsr-black-swan:arcana'), null, 'out-of-range enemy does not receive Arcana');
 
   const outHpBefore = eOut.hp;
   h.step(30 * 5 + 5);
   assert.equal(dotHits.length, 5, 'Arcana DoT settles 5 times across 5 seconds');
-  const expectedPerSec = 360 * 1.0 * 0.8; // 288 Arts damage vs 20 RES
+  const expectedPerSec = 480 * 1.0 * 0.8; // 384 Arts damage vs 20 RES
   for (const dmg of dotHits) {
     assert.ok(Math.abs(dmg - expectedPerSec) < 2, `expected ~${expectedPerSec} Arts DoT, got ${dmg}`);
   }

@@ -23,18 +23,12 @@ function syncEquipInterval(battle, unit, perItemBatPct) {
   });
 }
 
-function enemyInFeixiaoRange(battle, unit, enemy) {
-  if (!enemy || enemy.side !== 'enemy' || !unit.rangeKeys) return false;
-  if (unit.rangeKeySet?.has(Math.round(enemy.y) * COLS + Math.round(enemy.x))) return true;
-  return battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true }).includes(enemy);
-}
-
 export default function setup(sp) {
   sp.kits.register(CHAR_ID, (bb) => {
     const ammoCount = Math.max(1, Math.round(kit.num(bb?.ammo, 6)));
     const baseBonus = kit.num(bb?.base_bonus, 1);
     const stackBonus = kit.num(bb?.stack_bonus, 0.02);
-    const spOnHit = kit.num(bb?.sp_on_hit, 0.5);
+    const spOnAttack = kit.num(bb?.sp_on_attack, 0.5);
     const equipBatPct = kit.num(bb?.equip_bat_pct, -0.2);
     const endCooldown = kit.num(bb?.end_cooldown, 6);
 
@@ -45,18 +39,23 @@ export default function setup(sp) {
         ammo: ammoCount,
         allyTargets: false,
         endCooldown,
+        // Airborne: ground enemies walk past her and cannot target her.
+        flags: { liftoff: true, noBlock: true },
+        attack: { canHitFly: true },
         onStart({ battle, unit }) {
           const state = unit.mem.feixiao;
           if (!state) return;
           const consumed = state.stacks.count;
           state.stacks.count = 0;
+          battle.releaseBlocked(unit);
+          battle.fx('takeoff', { x: unit.x, y: unit.y, id: unit.id });
           battle.addBuff(unit, {
             key: SKILL_AMP_KEY,
             source: unit,
             refresh: 'replace',
             visible: true,
             tags: ['plugin:hsr-feixiao', 'skill'],
-            mods: { dmgDealtMul: 1 + baseBonus + stackBonus * consumed },
+            mods: { atkScaleMul: 1 + baseBonus + stackBonus * consumed },
             data: { consumed },
           });
         },
@@ -86,16 +85,13 @@ export default function setup(sp) {
         );
 
         battle.on(
-          'damageApplied',
-          (ctx) => {
-            if (!unit.alive || !unit.deployed) return;
-            const enemy = ctx?.target;
-            if (!enemy || enemy.side !== 'enemy' || !(ctx.amount > 0)) return;
-            const dmgType = ctx.dmg?.type ?? 'phys';
-            if (dmgType === 'true') return;
-            if (!enemyInFeixiaoRange(battle, unit, enemy)) return;
+          'attack',
+          ({ attacker, targets }) => {
+            if (!unit.alive || !unit.deployed || attacker?.side !== 'ally' || attacker.kind !== 'op') return;
+            if (targets[0]?.side !== 'enemy') return;
+            if (attacker !== unit && !unit.rangeKeySet?.has(attacker.tileR * COLS + attacker.tileC)) return;
             if (stacks.count < stacks.max) stacks.count += 1;
-            kit.giveSp(unit, spOnHit, 'talent');
+            kit.giveSp(unit, spOnAttack, 'talent');
           },
           { owner: unit },
         );

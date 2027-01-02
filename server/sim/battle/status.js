@@ -20,7 +20,13 @@ export class BattleStatus {
     const buff = makeBuff(b);
     const result = this._insertBuff(unit, buff, b.durationResolved);
     if (result && !buff.status && this._hooks.debuffApplied && this.areaAttack?.isDebuff(unit, buff)) {
-      this.emit('debuffApplied', { source: buff.source, target: unit, buff: result, spread: !!b.spread });
+      this.emit('debuffApplied', {
+        source: buff.source,
+        target: unit,
+        buff: result,
+        duration: buff.duration,
+        spread: !!b.spread,
+      });
     }
     return result;
   }
@@ -312,7 +318,7 @@ export class BattleStatus {
     if (f && target.side === 'enemy' && (f.levitate || f.unblockable || f.fear || f.sleep)) this._unblock(target);
     if (f && target.side === 'ally' && f.noBlock) this.releaseBlocked(target);
     if (this._hooks.debuffApplied && this.areaAttack?.isDebuff(target, { status: key, source })) {
-      this.emit('debuffApplied', { source, target, buff: target.findBuff(key), spread: !!opts.spread });
+      this.emit('debuffApplied', { source, target, buff: target.findBuff(key), duration, spread: !!opts.spread });
     }
     if (this._hooks.statusApplied)
       this.emit('statusApplied', { source, target, status: key, duration, value, entered });
@@ -386,7 +392,7 @@ export class BattleStatus {
       this._hooks.debuffApplied &&
       this.areaAttack?.isDebuff(target, before)
     )
-      this.emit('debuffApplied', { source, target, buff: before, spread: true });
+      this.emit('debuffApplied', { source, target, buff: before, duration: Number(duration) * scale, spread: true });
     return true;
   }
 
@@ -395,6 +401,8 @@ export class BattleStatus {
    * `buff.data.tail` links the waiting effects, with decreasing strength and increasing expiry times. A
    * `plain` template (applyStrongest) is an ordinary invisible buff, not a status. `stackAs` (finite): the strength this
    * application competes with instead of its value (applyStatus opts.stackAs); kept in `data.stackAs` / the tail.
+   * `buff.application` is one object per application. It moves into the tail with a waiting effect and back to the buff
+   * that resumes it, so a handler can tell a resumed effect from a new one (昔涟).
    */
   _applyValuedStatus(target, key, tpl, duration, value, source, stackAs = null) {
     const as = Number.isFinite(stackAs) ? stackAs : null;
@@ -416,7 +424,7 @@ export class BattleStatus {
       const kept = incoming.until > tail.until ? incoming : tail;
       return { ...kept, tail: after(tail.tail, kept.until) };
     };
-    const make = (v, dur, tail, s = null, src = source, modFn = tpl.mods, spread = false) => ({
+    const make = (v, dur, tail, s = null, src = source, modFn = tpl.mods, spread = false, application = {}) => ({
       durationResolved: true,
       ...(tpl.buff || null), // extra buff fields of the status (抵抗: the 麻痹 decay tick)
       key,
@@ -427,6 +435,7 @@ export class BattleStatus {
       status: tpl.plain ? null : key,
       visible: !tpl.plain,
       source: src,
+      application,
       spread,
       data: entry(v, s, { tail, ...(tpl.plain ? { modFn } : null) }),
       onSpread: tpl.plain
@@ -452,6 +461,8 @@ export class BattleStatus {
               t.stackAs,
               tpl.plain ? t.source : source,
               t.modFn ?? tpl.mods,
+              false,
+              t.application,
             ),
           );
       },
@@ -472,6 +483,7 @@ export class BattleStatus {
         entry(oldV, oldAs, {
           until: oldEnd,
           tail: oldTail,
+          application: old.application,
           ...(tpl.plain ? { source: old.source, modFn: old.data.modFn ?? tpl.mods } : null),
         }),
         newEnd,
@@ -485,7 +497,7 @@ export class BattleStatus {
           value: oldV,
           tail: insertTail(
             oldTail,
-            entry(value, as, { until: newEnd, ...(tpl.plain ? { source, modFn: tpl.mods } : null) }),
+            entry(value, as, { until: newEnd, application: {}, ...(tpl.plain ? { source, modFn: tpl.mods } : null) }),
           ),
         };
     } else if (duration > old.timeLeft) {

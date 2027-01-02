@@ -18,12 +18,12 @@
   "forms": {
     "normal": {
       "stats": {
-        "maxHp": 2150,
-        "atk": 590,
-        "def": 280,
+        "maxHp": 2300,
+        "atk": 480,
+        "def": 240,
         "res": 10,
         "aspd": 100,
-        "bat": 1.3,
+        "bat": 1.25,
         "cost": 16,
         "blockCnt": 2
       },
@@ -42,12 +42,12 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 2800,
-        "atk": 760,
-        "def": 360,
+        "maxHp": 2950,
+        "atk": 595,
+        "def": 300,
         "res": 15,
         "aspd": 100,
-        "bat": 1.3,
+        "bat": 1.25,
         "cost": 16,
         "blockCnt": 2
       },
@@ -67,7 +67,7 @@
         {
           "skillId": "skx_hsr_feixiao_terrasplit",
           "name": "凿破大荒",
-          "desc": "消耗所有【飞黄】，并获得6次强化普攻次数，消耗完后结束。强化普攻造成的伤害提高100%，每消耗1层【飞黄】额外使造成的伤害提高2%。",
+          "desc": "立刻起飞，消耗所有【飞黄】，强化接下来的6次普通攻击：可以攻击空中的单位，倍率提高100%，每消耗1层【飞黄】额外使倍率提高2%。持续期间内，不再阻挡敌人。",
           "skillType": "AUTO",
           "spType": "INCREASE_WHEN_ATTACK",
           "duration": 0,
@@ -77,7 +77,7 @@
             "ammo": 6,
             "base_bonus": 1,
             "stack_bonus": 0.02,
-            "sp_on_hit": 0.5,
+            "sp_on_attack": 0.5,
             "equip_bat_pct": -0.3,
             "end_cooldown": 6
           },
@@ -96,7 +96,7 @@
     {
       "skillId": "skx_hsr_feixiao_terrasplit",
       "name": "凿破大荒",
-      "desc": "消耗所有【飞黄】，并获得6次强化普攻次数，消耗完后结束。强化普攻造成的伤害提高100%，每消耗1层【飞黄】额外使造成的伤害提高2%。",
+      "desc": "立刻起飞，消耗所有【飞黄】，强化接下来的6次普通攻击：可以攻击空中的单位，倍率提高100%，每消耗1层【飞黄】额外使倍率提高2%。持续期间内，不再阻挡敌人。",
       "skillType": "AUTO",
       "spType": "INCREASE_WHEN_ATTACK",
       "duration": 0,
@@ -106,7 +106,7 @@
         "ammo": 6,
         "base_bonus": 1,
         "stack_bonus": 0.02,
-        "sp_on_hit": 0.5,
+        "sp_on_attack": 0.5,
         "equip_bat_pct": -0.2,
         "end_cooldown": 6
       },
@@ -117,7 +117,7 @@
   "talents": [
     {
       "name": "飞黄",
-      "desc": "范围内的敌人每受到1次非真实伤害，飞霄回复0.5点能量，并获得1层【飞黄】，使技能倍率提高。"
+      "desc": "范围内的友方角色每进行一次攻击，飞霄回复0.5点能量，并获得1层【飞黄】，使技能倍率提高。"
     }
   ]
 }

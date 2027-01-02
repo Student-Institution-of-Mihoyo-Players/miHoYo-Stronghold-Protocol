@@ -18,12 +18,12 @@
   "forms": {
     "normal": {
       "stats": {
-        "maxHp": 1150,
-        "atk": 360,
-        "def": 85,
+        "maxHp": 1000,
+        "atk": 480,
+        "def": 60,
         "res": 15,
         "aspd": 100,
-        "bat": 1.6,
+        "bat": 1.9,
         "cost": 11,
         "blockCnt": 1
       },
@@ -42,12 +42,12 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 1500,
-        "atk": 470,
-        "def": 110,
+        "maxHp": 1280,
+        "atk": 600,
+        "def": 75,
         "res": 20,
         "aspd": 100,
-        "bat": 1.6,
+        "bat": 1.9,
         "cost": 11,
         "blockCnt": 1
       },

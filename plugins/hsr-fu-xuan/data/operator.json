@@ -1,0 +1,67 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_fu_xuan_one",
+  "name": "符玄",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": ["bond_x_currency_protocol_guard", "bond_x_currency_protocol_little_giants"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_fu_xuan_prep_layers"],
+      "golden": ["garrison_x_hsr_fu_xuan_prep_layers_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 3000,
+        "atk": 240,
+        "def": 400,
+        "aspd": 100,
+        "bat": 1.5,
+        "blockCnt": 3
+      },
+      "rangeGrid": [[0, 0]]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 3780,
+        "atk": 295,
+        "def": 500,
+        "aspd": 100,
+        "bat": 1.5,
+        "blockCnt": 3
+      },
+      "rangeGrid": [[0, 0]]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_fu_xuan_woes_of_many",
+      "name": "天律大衍，历劫归一",
+      "desc": "停止攻击，恢复1次天赋的触发次数，阻挡所有敌人，其他友方单位受到伤害时，符玄会代替承受其中40%的伤害。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WHEN_TAKEN_DAMAGE",
+      "duration": 12,
+      "spCost": 36,
+      "initSp": 12,
+      "bb": {
+        "protect": 0.2,
+        "saves": 2,
+        "save_hp": 0.5,
+        "restore": 1,
+        "take_over": 0.4,
+        "end_cooldown": 12
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "用指尖点拨敌人，造成100%攻击力的物理伤害。天赋：场上的友方单位获得20%的庇护。符玄受到致命效果时，防止之，并将生命值设为50%，该效果每场战斗至多触发2次。"
+  },
+  "kit": "generic"
+}

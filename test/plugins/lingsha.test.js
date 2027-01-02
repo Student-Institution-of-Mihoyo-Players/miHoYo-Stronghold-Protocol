@@ -146,7 +146,7 @@ test('records of both forms and Fuyuan follow the archive', () => {
 
     const h = battle([lingsha(1, 10, 5, id), fuyuan(2, 1, 10, 6)]);
     const u = h.unit(1);
-    assert.deepEqual([u.skill.spCost, u.skill.initSp], [12, 6]);
+    assert.deepEqual([u.skill.spCost, u.skill.initSp], [22, 12]);
     const t = token(h, u);
     assert.deepEqual([t.tileR, t.tileC], [10, 6]);
     assert.deepEqual([t.base.maxHp, t.base.atk, t.base.def, t.base.bat, t.base.blockCnt], [hp2, atk2, def2, 1.5, 2]);
@@ -194,7 +194,7 @@ test('basic attacks heal one ally in range for 50% ATK and never splash', () => 
   }
 });
 
-test('the eleventh Toughness Reduction in range clears the stacks and heals everyone in range', () => {
+test('the tenth Toughness Reduction in range clears the stacks and heals everyone in range', () => {
   const h = battle([lingsha(1, 10, 5), lingsha(2, 10, 6), lingsha(3, 10, 9), lingsha(4, 12, 6, E)]);
   const [u, ally, far, elite] = [1, 2, 3, 4].map((uid) => h.unit(uid));
   hold(u, ally, far, elite);
@@ -204,9 +204,9 @@ test('the eleventh Toughness Reduction in range clears the stacks and heals ever
   hurt(u, ally, far);
   h.b.reduceToughness(far, outside, 1);
   assert.equal(stacks(u), 0, 'an enemy out of range does not count');
-  for (let i = 0; i < 10; i++) h.b.reduceToughness(far, inside, 1);
-  assert.deepEqual([stacks(u), stacks(elite)], [10, 10], 'any source counts, each copy on its own');
-  assert.deepEqual([u.hp, ally.hp, far.hp], [100, 100, 100], 'ten stacks are not enough');
+  for (let i = 0; i < 9; i++) h.b.reduceToughness(far, inside, 1);
+  assert.deepEqual([stacks(u), stacks(elite)], [9, 9], 'any source counts, each copy on its own');
+  assert.deepEqual([u.hp, ally.hp, far.hp], [100, 100, 100], 'nine stacks are not enough');
   ally.mem.traitStacks[0].count = 0; // the ally is a Lingsha too: keep her own heal out of this
   h.b.reduceToughness(far, inside, 1);
   assert.equal(stacks(u), 0);
@@ -227,7 +227,7 @@ test('the skill hits every enemy in range, reduces Toughness, heals once and fee
   const [u, ally] = [h.unit(1), h.unit(2)];
   hold(u, ally);
   hurt(u, ally);
-  u.skill.setSpTotal(12);
+  u.skill.setSpTotal(22);
   h.run(1);
   assert.equal(u.skill.activations, 0, 'injured allies alone never trigger it');
   assert.ok(!u.skill.activate('test'), 'and it cannot start without an enemy in range');
@@ -245,7 +245,7 @@ test('the skill hits every enemy in range, reduces Toughness, heals once and fee
   assert.deepEqual([far.hp, far.toughness], [1e6, far.toughnessMax]);
   assert.equal(stacks(u), 2, 'the defeated enemy has no Toughness left to reduce');
   assert.deepEqual([u.hp, ally.hp], [270, 270], 'one heal, stacks kept');
-  u.skill.setSpTotal(12);
+  u.skill.setSpTotal(22);
   h.run(3.8);
   assert.equal(u.skill.activations, 1, '4s cooldown');
   h.run(0.5);
@@ -253,7 +253,7 @@ test('the skill hits every enemy in range, reduces Toughness, heals once and fee
   assert.equal(stacks(u), 4);
 
   // Crossing the threshold inside a cast adds the Talent heal to the skill heal.
-  u.mem.traitStacks[0].count = 10;
+  u.mem.traitStacks[0].count = 9;
   hurt(u, ally);
   assert.ok(u.skill.activate('test', { free: true, extra: true }));
   assert.deepEqual([u.hp, ally.hp], [440, 440]);
@@ -300,13 +300,21 @@ test('Fuyuan strikes its own tile only, blocks two and reduces 10 Toughness per 
 
   // Healed by her Talent like any ally, and it can be hit and defeated.
   t.hp = 100;
-  u.mem.traitStacks[0].count = 10;
+  u.mem.traitStacks[0].count = 9;
   h.b.reduceToughness(u, on, 1);
   near(t.hp, 270, 'healed');
   h.b.dealDamage({ source: on, target: t, type: 'true', amount: 1e6 });
   assert.equal(t.alive, false);
   h.run(5);
-  assert.equal(token(h, u), undefined, 'no return in the same battle');
+  assert.equal(token(h, u), undefined, 'it does not return by itself');
+  u.skill.setSpTotal(22);
+  h.step(2);
+  assert.equal(u.skill.activations, 1);
+  const back = token(h, u);
+  assert.deepEqual([back.tileR, back.tileC, back.hp], [10, 6, 810], 'her skill brings it back to its tile');
+  assert.ok(u.skill.activate('test', { free: true, extra: true }));
+  assert.equal(token(h, u), back, 'a living Fuyuan stays');
+  assert.deepEqual(h.b.errors, []);
 });
 
 test('two walking enemies are blocked on the tile of Fuyuan, a third passes', () => {

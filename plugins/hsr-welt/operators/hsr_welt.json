@@ -21,13 +21,13 @@
   "forms": {
     "normal": {
       "stats": {
-        "maxHp": 1100,
-        "atk": 320,
+        "maxHp": 1050,
+        "atk": 380,
         "def": 85,
         "res": 10,
-        "bat": 1.65,
+        "bat": 1.9,
         "cost": 13,
-        "blockCnt": 0
+        "blockCnt": 1
       },
       "rangeGrid": [
         [0, 0],
@@ -73,13 +73,13 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 1440,
-        "atk": 435,
-        "def": 110,
+        "maxHp": 1330,
+        "atk": 475,
+        "def": 105,
         "res": 10,
-        "bat": 1.65,
+        "bat": 1.9,
         "cost": 13,
-        "blockCnt": 0
+        "blockCnt": 1
       },
       "rangeGrid": [
         [0, 0],

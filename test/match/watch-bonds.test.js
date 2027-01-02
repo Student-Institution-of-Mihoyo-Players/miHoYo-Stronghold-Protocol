@@ -552,7 +552,7 @@ test('runner: quintet counter publishes a reset even with layer gains disabled',
 });
 
 test('server-run Quintet snapshots stream 9 to 0 and restore a silenced member on field re-entry', (t) => {
-  const set = composed(t, ['hsr-bailu']);
+  const set = composed(t, ['hsr-jing-yuan', 'hsr-jingliu']);
   const id = 'bond_x_currency_protocol_high_cloud_quintet';
   const spectator = 's_quintet';
   const h = makeMatch({
@@ -569,17 +569,19 @@ test('server-run Quintet snapshots stream 9 to 0 and restore a silenced member o
   t.after(() => h.m.dispose());
   h.toPrep(1, { band: h.m.gd.bandIds()[0] });
   const ps = h.ps('p_0');
-  for (const chessId of ['chess_x_currency_roster_test_025_a', 'chess_x_hsr_bailu_one_a']) {
+  for (const chessId of ['chess_x_hsr_jing_yuan_one_a', 'chess_x_hsr_jingliu_one_a']) {
     give(h.m, ps, chessId, 'board', legalTileFor(h.m, ps, chessId));
   }
   assert.equal(ps.bonds[id].tier, 1);
   assert.ok(h.drive(() => h.m.phase === PHASE.COMBAT && h.m.fields.length === 2));
   const battle = h.m.fields.find((f) => f.fieldId === 'n:p_0').battle;
   h.sched.advance(100);
-  const leader = battle.allyUnits.find((u) => u.defId.endsWith('025_a'));
-  const waiting = battle.allyUnits.find((u) => u.defId.endsWith('bailu_one_a'));
+  const leader = battle.allyUnits.find((u) => u.defId.endsWith('jing_yuan_one_a'));
+  const waiting = battle.allyUnits.find((u) => u.defId.endsWith('jingliu_one_a'));
   assert.ok(leader?.deployed && waiting?.deployed);
-  // Only the silence may hold the extra cast back.
+  // Jingliu's own kit needs an enemy in range, and the data-only fixture has no Lightning-Lord kit. Only the silence
+  // may hold the extra cast back.
+  leader.skill.rule = 'SP_FULL';
   waiting.skill.rule = 'SP_FULL';
   battle.addBuff(waiting, { key: 'test:silence', flags: { silence: true } });
   const capture = (pid) => h.lastTo(pid, 'b.snap');

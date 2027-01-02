@@ -1,6 +1,6 @@
 import { bondLayers, bondState, isMember } from './support/index.js';
 import { bodyDist } from '../body.js';
-import { detonateDots, transferDots } from '../battle/periodicDamage.js';
+import { detonateDots, extendDots, transferDots } from '../battle/periodicDamage.js';
 
 export const DOT_BOND = 'bond_x_currency_protocol_damage_over_time';
 const exposure = 'bond:damage-over-time:exposure';
@@ -14,6 +14,7 @@ function members(battle, owner) {
 export function install(battle) {
   // For character kits that trigger damage over time without the bond.
   battle.detonateDots = (targets, scale = 1) => detonateDots(targets, scale);
+  battle.extendDots = (target, seconds, max) => extendDots(target, seconds, max);
   const teams = battle.players.map((p) => members(battle, p.playerId));
   if (!teams.some((n) => n >= 2)) return;
   // [ASSUMED] One shared debuff in joint defense. Use the strongest eligible team, never sum teams.

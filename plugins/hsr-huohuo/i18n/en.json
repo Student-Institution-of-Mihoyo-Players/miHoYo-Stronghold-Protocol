@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_huohuo_one_a": {
+        "name": "Huohuo",
+        "skill": {
+          "name": "Tail: Spiritual Domination",
+          "desc": "Heals each other allied character in range for 100% ATK, restores 20% of their Energy and increases their ATK by 40% for 10s.",
+          "descRaw": "Heals each other allied character in range for 100% ATK, restores 20% of their Energy and increases their ATK by 40% for 10s."
+        },
+        "skills": [
+          {
+            "name": "Tail: Spiritual Domination",
+            "desc": "Heals each other allied character in range for 100% ATK, restores 20% of their Energy and increases their ATK by 40% for 10s.",
+            "descRaw": "Heals each other allied character in range for 100% ATK, restores 20% of their Energy and increases their ATK by 40% for 10s."
+          }
+        ],
+        "trait": {
+          "desc": "Waves the command flag and heals an ally for 50% ATK. Allies within 1 tile of it are healed for 50% of that amount. Talent: When an allied character in range activates a skill, heals that character for 50% ATK, then heals the allied unit in range with the lowest HP percentage for 50% ATK.",
+          "descRaw": "Waves the command flag and heals an ally for 50% ATK. Allies within 1 tile of it are healed for 50% of that amount. Talent: When an allied character in range activates a skill, heals that character for 50% ATK, then heals the allied unit in range with the lowest HP percentage for 50% ATK."
+        }
+      },
+      "chess_x_hsr_huohuo_one_b": {
+        "name": "Huohuo",
+        "skill": {
+          "name": "Tail: Spiritual Domination",
+          "desc": "Heals each other allied character in range for 100% ATK, restores 20% of their Energy and increases their ATK by 40% for 10s.",
+          "descRaw": "Heals each other allied character in range for 100% ATK, restores 20% of their Energy and increases their ATK by 40% for 10s."
+        },
+        "skills": [
+          {
+            "name": "Tail: Spiritual Domination",
+            "desc": "Heals each other allied character in range for 100% ATK, restores 20% of their Energy and increases their ATK by 40% for 10s.",
+            "descRaw": "Heals each other allied character in range for 100% ATK, restores 20% of their Energy and increases their ATK by 40% for 10s."
+          }
+        ],
+        "trait": {
+          "desc": "Waves the command flag and heals an ally for 50% ATK. Allies within 1 tile of it are healed for 50% of that amount. Talent: When an allied character in range activates a skill, heals that character for 50% ATK, then heals the allied unit in range with the lowest HP percentage for 50% ATK.",
+          "descRaw": "Waves the command flag and heals an ally for 50% ATK. Allies within 1 tile of it are healed for 50% of that amount. Talent: When an allied character in range activates a skill, heals that character for 50% ATK, then heals the allied unit in range with the lowest HP percentage for 50% ATK."
+        },
+        "traitBase": {
+          "desc": "Waves the command flag and heals an ally for 50% ATK. Allies within 1 tile of it are healed for 50% of that amount. Talent: When an allied character in range activates a skill, heals that character for 50% ATK, then heals the allied unit in range with the lowest HP percentage for 50% ATK.",
+          "descRaw": "Waves the command flag and heals an ally for 50% ATK. Allies within 1 tile of it are healed for 50% of that amount. Talent: When an allied character in range activates a skill, heals that character for 50% ATK, then heals the allied unit in range with the lowest HP percentage for 50% ATK."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_huohuo_survivor_layers": {
+        "eventTypeDesc": "Combat",
+        "desc": "<At the end of battle> For each surviving allied character, that character's own active bonds gain +1 layer.",
+        "descRaw": "<At the end of battle> For each surviving allied character, that character's own active bonds gain <@ba.vup>+1</> layer."
+      },
+      "garrison_x_hsr_huohuo_survivor_layers_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<At the end of battle> For each surviving allied character, that character's own active bonds gain +2 layers.",
+        "descRaw": "<At the end of battle> For each surviving allied character, that character's own active bonds gain <@ba.vup>+2</> layers."
+      }
+    }
+  }
+}

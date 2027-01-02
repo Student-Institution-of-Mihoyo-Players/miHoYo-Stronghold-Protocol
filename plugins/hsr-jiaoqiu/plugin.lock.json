@@ -1,0 +1,149 @@
+{
+  "lock": 1,
+  "id": "hsr-jiaoqiu",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "e0dbe3aba1e5c916ce15cf9712968ae52937eb4a7cee26d35778e52631b3da3f",
+      "bytes": 3048
+    },
+    "assets/art/jiaoqiu/avatar.webp": {
+      "sha256": "55e4f0634bcfcb8845eb53e5369c089fc38d3609c822d02fc2258663b4a83c50",
+      "bytes": 21302
+    },
+    "assets/art/jiaoqiu/illust.webp": {
+      "sha256": "96bb0378328a3acdea886eea0ae8faea4a49810fd657cd4a72c9c0f0a012b122",
+      "bytes": 180736
+    },
+    "assets/art/jiaoqiu/portrait.webp": {
+      "sha256": "2472c33cf2e6b03700f6fa65db3e68030253bf7c2a72edee1d2c5e906ed174b0",
+      "bytes": 87904
+    },
+    "assets/art/jiaoqiu/skill.png": {
+      "sha256": "da8b1b12153246f794e73f893736a6b621594b7e40c6bdeece536d9305d033fe",
+      "bytes": 25323
+    },
+    "assets/spine/jiaoqiu/jiaoqiu.atlas": {
+      "sha256": "ffd0ed56b58c1e78ef21b13df0e6338e63882bc7dcae18179bdafa41e0b7b559",
+      "bytes": 2920
+    },
+    "assets/spine/jiaoqiu/jiaoqiu.png": {
+      "sha256": "132f93c3f05b1639d604501c9b582808550bd7582da67fc54a77ad46981cc8d0",
+      "bytes": 310967
+    },
+    "assets/spine/jiaoqiu/jiaoqiu.skel": {
+      "sha256": "128d770dc89df10365c1895c3a75d915f1dff440db231a7938fa080d990df6c9",
+      "bytes": 344642
+    },
+    "data/operator.json": {
+      "sha256": "b8294e789a5f03596f24847bcdb6943b719aa9d89a355a79c30d2521e0f0a08b",
+      "bytes": 2210
+    },
+    "data/trait.json": {
+      "sha256": "ba1cee15e7ae1e4b54a7dd887f243bdd02526f1ee93acef8d8ac7e1aa32836cb",
+      "bytes": 1499
+    },
+    "i18n/en.json": {
+      "sha256": "d729fff830c965b5db84a80a019b9e9873c59b174c2005dd5ce19b744b04069d",
+      "bytes": 4414
+    },
+    "i18n/ja.json": {
+      "sha256": "baf79ec92dd75ba6a82aa72f40490a2b399620fa2c7334e6685af63e34caae13",
+      "bytes": 5460
+    },
+    "i18n/ko.json": {
+      "sha256": "c224d12d7236dc07c97f41821d543fa7a20f0ebd522c4e1681cbc6fa227c23f7",
+      "bytes": 5352
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "8956ad0d39dff28008ca592a1321e6d02a7a7639a52a6361f6e776e52899d4ef",
+      "bytes": 4621
+    },
+    "meta/index.js": {
+      "sha256": "20ad444898746f9572908f3fe87661402087a7e71fbedde5506a383b9ff68246",
+      "bytes": 1060
+    },
+    "plugin.json": {
+      "sha256": "421031b5d775186e6752208671e1bffbf3f05fcb347c657f3861a03703a3aa2e",
+      "bytes": 1673
+    },
+    "sim/index.js": {
+      "sha256": "386492cc22bbf3ec23a56048aa5ec1c2f7a258419a07c0a9fbdf5ec465b4fb3a",
+      "bytes": 3782
+    }
+  },
+  "spine": {
+    "assets/spine/jiaoqiu/jiaoqiu.skel": {
+      "sha256": "128d770dc89df10365c1895c3a75d915f1dff440db231a7938fa080d990df6c9",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "AimRange": 4,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -162.332,
+        "y": 0,
+        "width": 268.001,
+        "height": 423.282
+      }
+    }
+  }
+}

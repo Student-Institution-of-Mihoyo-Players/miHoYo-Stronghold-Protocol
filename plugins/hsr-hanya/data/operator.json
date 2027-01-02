@@ -1,0 +1,93 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_hanya_one",
+  "name": "寒鸦",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": ["bond_x_currency_protocol_combo", "bond_x_currency_protocol_xianzhou_fleet"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_hanya_front_layers"],
+      "golden": ["garrison_x_hsr_hanya_front_layers_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1250,
+        "atk": 270,
+        "def": 95,
+        "aspd": 100,
+        "bat": 1.9,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1575,
+        "atk": 340,
+        "def": 120,
+        "aspd": 100,
+        "bat": 1.9,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_hanya_samsara",
+      "name": "生灭系缚",
+      "desc": "范围内的所有友方单位攻击速度+50，且每5秒回复2点能量。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 10,
+      "spCost": 30,
+      "initSp": 20,
+      "bb": {
+        "attack_speed": 50,
+        "sp": 2,
+        "interval": 5,
+        "talent_sp": 3,
+        "talent_extend": 1,
+        "end_cooldown": 10
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "挥动判罚之笔，对敌方单体造成100%攻击力的物理伤害。天赋：周围4格内的角色每开启1次技能，使寒鸦回复3点能量，若寒鸦已开启技能，则改为令持续时间+1秒。"
+  },
+  "kit": "generic"
+}

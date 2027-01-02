@@ -11,21 +11,21 @@
         },
         "skill": {
           "name": "Yours Truly, Kitty Phantom Thief!",
-          "desc": "The highest-Max-HP enemy in skill range is the Patron and takes 10% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%.",
-          "descRaw": "The highest-Max-HP enemy in skill range is the Patron and takes 10% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%."
+          "desc": "Deals 100% ATK as Arts damage to one enemy within the 8 surrounding tiles, then inflicts 20% Vulnerability and 20% Weaken for 10s. Cooldown 10s.",
+          "descRaw": "Deals 100% ATK as Arts damage to one enemy within the 8 surrounding tiles, then inflicts 20% Vulnerability and 20% Weaken for 10s. Cooldown 10s."
         },
         "skills": [
           {
             "name": "Yours Truly, Kitty Phantom Thief!",
-            "desc": "The highest-Max-HP enemy in skill range is the Patron and takes 10% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%.",
-            "descRaw": "The highest-Max-HP enemy in skill range is the Patron and takes 10% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%."
+            "desc": "Deals 100% ATK as Arts damage to one enemy within the 8 surrounding tiles, then inflicts 20% Vulnerability and 20% Weaken for 10s. Cooldown 10s.",
+            "descRaw": "Deals 100% ATK as Arts damage to one enemy within the 8 surrounding tiles, then inflicts 20% Vulnerability and 20% Weaken for 10s. Cooldown 10s."
           }
         ],
         "talents": [
           {
             "name": "Damage Ledger",
-            "desc": "Record 10% of non-True damage taken by all enemies in attack range. Cash out the full ledger as True damage to the primary skill target, then clear it.",
-            "descRaw": "Record 10% of non-True damage taken by all enemies in attack range. Cash out the full ledger as True damage to the primary skill target, then clear it."
+            "desc": "Records 10% of the non-True damage enemies in attack range take. When her skill deals damage, it also deals the full record as True damage and clears it.",
+            "descRaw": "Records 10% of the non-True damage enemies in attack range take. When her skill deals damage, it also deals the full record as True damage and clears it."
           }
         ]
       },
@@ -37,21 +37,21 @@
         },
         "skill": {
           "name": "Yours Truly, Kitty Phantom Thief!",
-          "desc": "The highest-Max-HP enemy in skill range is the Patron and takes 15% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%.",
-          "descRaw": "The highest-Max-HP enemy in skill range is the Patron and takes 15% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%."
+          "desc": "Deals 100% ATK as Arts damage to one enemy within the 8 surrounding tiles, then inflicts 20% Vulnerability and 20% Weaken for 10s. Cooldown 10s.",
+          "descRaw": "Deals 100% ATK as Arts damage to one enemy within the 8 surrounding tiles, then inflicts 20% Vulnerability and 20% Weaken for 10s. Cooldown 10s."
         },
         "skills": [
           {
             "name": "Yours Truly, Kitty Phantom Thief!",
-            "desc": "The highest-Max-HP enemy in skill range is the Patron and takes 15% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%.",
-            "descRaw": "The highest-Max-HP enemy in skill range is the Patron and takes 15% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%."
+            "desc": "Deals 100% ATK as Arts damage to one enemy within the 8 surrounding tiles, then inflicts 20% Vulnerability and 20% Weaken for 10s. Cooldown 10s.",
+            "descRaw": "Deals 100% ATK as Arts damage to one enemy within the 8 surrounding tiles, then inflicts 20% Vulnerability and 20% Weaken for 10s. Cooldown 10s."
           }
         ],
         "talents": [
           {
             "name": "Damage Ledger",
-            "desc": "Record 10% of non-True damage taken by all enemies in attack range. Cash out the full ledger as True damage to the primary skill target, then clear it.",
-            "descRaw": "Record 10% of non-True damage taken by all enemies in attack range. Cash out the full ledger as True damage to the primary skill target, then clear it."
+            "desc": "Records 10% of the non-True damage enemies in attack range take. When her skill deals damage, it also deals the full record as True damage and clears it.",
+            "descRaw": "Records 10% of the non-True damage enemies in attack range take. When her skill deals damage, it also deals the full record as True damage and clears it."
           }
         ]
       }
